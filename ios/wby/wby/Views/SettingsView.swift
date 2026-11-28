@@ -42,6 +42,15 @@ struct SettingsView: View {
             } footer: {
                 Text("Removes cached weather and climate data. Fresh data will be fetched on next load.")
             }
+
+            Section("Credits") {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Moon Imagery")
+                    Text("Surface brightness from the Clementine 750 nm global mosaic (NASA, U.S. Department of Defense, USGS Astrogeology Science Center). Relief from Lunar Reconnaissance Orbiter LOLA elevation data (NASA Goddard Space Flight Center).")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.large)

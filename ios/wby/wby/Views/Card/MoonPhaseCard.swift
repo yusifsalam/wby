@@ -32,10 +32,7 @@ struct MoonPhaseCard: View {
                 ("Next Full Moon", data.daysToFullMoonText),
             ]
         ) {
-            Image(systemName: data.sfSymbolName)
-                .symbolRenderingMode(.palette)
-                .foregroundStyle(.primary, .secondary)
-                .font(.system(size: 110))
+            MoonDiscView(phase: data.phaseFraction)
                 .frame(width: 120, height: 120)
         }
     }
@@ -45,6 +42,7 @@ struct MoonPhaseCard: View {
     private struct MoonData {
         let phaseName: String
         let sfSymbolName: String
+        let phaseFraction: Double
         let illumination: Double
         let moonset: Date?
         let daysToFullMoon: Double
@@ -84,6 +82,7 @@ struct MoonPhaseCard: View {
         return MoonData(
             phaseName: phaseName,
             sfSymbolName: sfSymbol,
+            phaseFraction: phaseFraction,
             illumination: illumination,
             moonset: moonset,
             daysToFullMoon: daysToFull,
