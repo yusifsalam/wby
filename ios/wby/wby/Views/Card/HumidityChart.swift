@@ -114,15 +114,7 @@ struct HumidityChart: View {
         }
         .chartXScale(domain: 0...24)
         .chartYScale(domain: 0...100)
-        .chartXAxis {
-            AxisMarks(values: [0.5, 6.5, 12.5, 18.5]) { value in
-                AxisValueLabel {
-                    if let x = value.as(Double.self) {
-                        Text(String(format: "%02d", Int(x)))
-                    }
-                }
-            }
-        }
+        .chartXAxis { HourAxis.marks }
         .chartYAxis {
             AxisMarks(position: .trailing, values: [0, 20, 40, 60, 80, 100]) { value in
                 AxisGridLine()

@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 
 /// Temperature and feels-like curves over a precipitation histogram for one
@@ -6,10 +7,11 @@ import SwiftUI
 struct DayDetailChart: View {
     let detail: DayDetail
 
-    private static let hourTicks = stride(from: 0, to: 24, by: 3).map { $0 }
-    private static let axisWidth: CGFloat = 40
+    private static let hourTicks = stride(from: 0, to: 24, by: 3).map { Double($0) + 0.5 }
+    private static let labelWidth: CGFloat = 30
 
-    private struct Sample {
+    private struct Sample: Identifiable {
+        let id: Int
         let x: Double
         let temperature: Double?
         let feelsLike: Double?
@@ -17,9 +19,10 @@ struct DayDetailChart: View {
     }
 
     private var samples: [Sample] {
-        detail.hours.map { hour in
+        detail.hours.enumerated().map { i, hour in
             Sample(
-                x: (Double(detail.localHour(of: hour.time)) + 0.5) / 24,
+                id: i,
+                x: Double(detail.localHour(of: hour.time)) + 0.5,
                 temperature: hour.temperature,
                 feelsLike: hour.feelsLike,
                 precipitation: hour.precipitation1h ?? 0
@@ -29,39 +32,21 @@ struct DayDetailChart: View {
 
     var body: some View {
         let samples = samples
-        let temperatureScale = temperatureScale(samples)
-        let precipitationScale = precipitationScale(samples)
         VStack(alignment: .leading, spacing: 8) {
-            if let temperatureScale {
+            if let temperatureScale = temperatureScale(samples) {
                 Text("Temperature")
                     .font(.subheadline)
                     .fontWeight(.medium)
-                HStack(spacing: 0) {
-                    temperaturePlot(samples, scale: temperatureScale)
-                        .frame(height: 140)
-                    axisLabels(temperatureScale.ticks, scale: temperatureScale) { "\($0.displayText())°" }
-                        .frame(width: Self.axisWidth, height: 140)
-                }
-                HStack(spacing: 14) {
-                    legendItem("Temperature", color: .orange, dashed: false)
-                    legendItem("Feels like", color: .blue, dashed: true)
-                }
-                .padding(.bottom, 8)
+                temperatureChart(samples, scale: temperatureScale)
+                    .frame(height: 166)
+                    .padding(.bottom, 8)
             }
 
             Text("Precipitation")
                 .font(.subheadline)
                 .fontWeight(.medium)
-            HStack(spacing: 0) {
-                precipitationPlot(samples, scale: precipitationScale)
-                    .frame(height: 80)
-                axisLabels(precipitationScale.ticks, scale: precipitationScale) { DayDetail.formatPrecip($0) }
-                    .frame(width: Self.axisWidth, height: 80)
-            }
-            HStack(spacing: 0) {
-                hourAxis
-                Color.clear.frame(width: Self.axisWidth)
-            }
+            precipitationChart(samples, scale: precipitationScale(samples))
+                .frame(height: 100)
         }
     }
 
@@ -85,117 +70,81 @@ struct DayDetailChart: View {
         return ChartScale(min: 0, max: max, ticks: ChartScale.ticks(from: step, to: max, step: step))
     }
 
-    // MARK: - Plots
+    // MARK: - Charts
 
-    private func temperaturePlot(_ samples: [Sample], scale: ChartScale) -> some View {
-        GeometryReader { geo in
-            let width = geo.size.width
-            let height = geo.size.height
-            ZStack(alignment: .topLeading) {
-                gridlines(scale.ticks, scale: scale, width: width, height: height)
-                line(samples, pick: \.feelsLike, scale: scale, width: width, height: height)
-                    .stroke(.blue.opacity(0.8), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
-                line(samples, pick: \.temperature, scale: scale, width: width, height: height)
-                    .stroke(.orange, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
-                nowMarker(width: width, height: height)
+    private func temperatureChart(_ samples: [Sample], scale: ChartScale) -> some View {
+        Chart {
+            ForEach(samples.filter { $0.feelsLike != nil }) { sample in
+                LineMark(x: .value("Hour", sample.x), y: .value("Temperature", sample.feelsLike ?? 0))
+                    .foregroundStyle(by: .value("Series", "Feels like"))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
             }
+            ForEach(samples.filter { $0.temperature != nil }) { sample in
+                LineMark(x: .value("Hour", sample.x), y: .value("Temperature", sample.temperature ?? 0))
+                    .foregroundStyle(by: .value("Series", "Temperature"))
+                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineJoin: .round))
+            }
+            nowMark
         }
+        .chartForegroundStyleScale(["Temperature": Color.orange, "Feels like": Color.blue.opacity(0.8)])
+        .chartLegend(position: .bottom, alignment: .leading)
+        .chartXScale(domain: 0...24)
+        .chartYScale(domain: scale.min...scale.max)
+        .chartXAxis(.hidden)
+        .chartYAxis { valueAxis(scale.ticks) { "\($0.displayText())°" } }
     }
 
-    private func precipitationPlot(_ samples: [Sample], scale: ChartScale) -> some View {
-        GeometryReader { geo in
-            let width = geo.size.width
-            let height = geo.size.height
-            let barWidth = width / 24 * 0.7
-            ZStack(alignment: .topLeading) {
-                gridlines(scale.ticks, scale: scale, width: width, height: height)
-                ForEach(Array(samples.enumerated()), id: \.offset) { _, sample in
-                    if sample.precipitation > 0 {
-                        let top = scale.y(sample.precipitation, height: height)
-                        RoundedRectangle(cornerRadius: 2, style: .continuous)
-                            .fill(.blue.opacity(0.85))
-                            .frame(width: barWidth, height: Swift.max(height - top, 2))
-                            .position(x: CGFloat(sample.x) * width, y: height - Swift.max(height - top, 2) / 2)
+    private func precipitationChart(_ samples: [Sample], scale: ChartScale) -> some View {
+        Chart {
+            ForEach(samples.filter { $0.precipitation > 0 }) { sample in
+                RectangleMark(
+                    xStart: .value("Start", sample.x - 0.35),
+                    xEnd: .value("End", sample.x + 0.35),
+                    yStart: .value("Base", 0),
+                    yEnd: .value("Precipitation", Swift.max(sample.precipitation, scale.max / 40))
+                )
+                .foregroundStyle(.blue.opacity(0.85))
+                .cornerRadius(2, style: .continuous)
+            }
+            nowMark
+        }
+        .chartXScale(domain: 0...24)
+        .chartYScale(domain: scale.min...scale.max)
+        .chartXAxis {
+            AxisMarks(values: Self.hourTicks) { value in
+                AxisValueLabel(anchor: .top) {
+                    if let x = value.as(Double.self) {
+                        let hour = Int(x)
+                        Text(String(format: "%02d", hour))
+                            .font(.system(size: 9))
+                            .foregroundStyle(hour % 6 == 0 ? .secondary : .tertiary)
                     }
                 }
-                nowMarker(width: width, height: height)
             }
+        }
+        .chartYAxis { valueAxis(scale.ticks) { DayDetail.formatPrecip($0) } }
+    }
+
+    @ChartContentBuilder
+    private var nowMark: some ChartContent {
+        if let fraction = detail.nowFraction {
+            RuleMark(x: .value("Now", fraction * 24))
+                .foregroundStyle(.primary.opacity(0.35))
+                .lineStyle(StrokeStyle(lineWidth: 1))
         }
     }
 
-    private func line(_ samples: [Sample], pick: KeyPath<Sample, Double?>, scale: ChartScale, width: CGFloat, height: CGFloat) -> Path {
-        Path { path in
-            var started = false
-            for sample in samples {
-                guard let value = sample[keyPath: pick] else { continue }
-                let point = CGPoint(x: CGFloat(sample.x) * width, y: scale.y(value, height: height))
-                if started {
-                    path.addLine(to: point)
-                } else {
-                    path.move(to: point)
-                    started = true
+    /// Fixed-width labels so both charts' plot areas line up.
+    private func valueAxis(_ ticks: [Double], format: @escaping (Double) -> String) -> some AxisContent {
+        AxisMarks(position: .trailing, values: ticks) { value in
+            AxisGridLine()
+            AxisValueLabel {
+                if let tick = value.as(Double.self) {
+                    Text(format(tick))
+                        .foregroundStyle(.tertiary)
+                        .frame(width: Self.labelWidth, alignment: .leading)
                 }
             }
-        }
-    }
-
-    private func gridlines(_ ticks: [Double], scale: ChartScale, width: CGFloat, height: CGFloat) -> some View {
-        Path { path in
-            for tick in ticks {
-                let y = scale.y(tick, height: height)
-                path.move(to: CGPoint(x: 0, y: y))
-                path.addLine(to: CGPoint(x: width, y: y))
-            }
-        }
-        .stroke(.primary.opacity(0.08), lineWidth: 1)
-    }
-
-    @ViewBuilder
-    private func nowMarker(width: CGFloat, height: CGFloat) -> some View {
-        if let fraction = detail.nowFraction {
-            Rectangle()
-                .fill(.primary.opacity(0.35))
-                .frame(width: 1, height: height)
-                .position(x: CGFloat(fraction) * width, y: height / 2)
-        }
-    }
-
-    private func axisLabels(_ ticks: [Double], scale: ChartScale, format: @escaping (Double) -> String) -> some View {
-        GeometryReader { geo in
-            ForEach(ticks, id: \.self) { tick in
-                let y = scale.y(tick, height: geo.size.height)
-                Text(format(tick))
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .position(x: geo.size.width / 2 + 4, y: min(max(y, 6), geo.size.height - 6))
-            }
-        }
-    }
-
-    private var hourAxis: some View {
-        GeometryReader { geo in
-            ForEach(Self.hourTicks, id: \.self) { hour in
-                let x = (CGFloat(hour) + 0.5) / 24 * geo.size.width
-                Text(String(format: "%02d", hour))
-                    .font(.system(size: 9))
-                    .foregroundStyle(hour % 6 == 0 ? .secondary : .tertiary)
-                    .position(x: x, y: 6)
-            }
-        }
-        .frame(height: 12)
-    }
-
-    private func legendItem(_ title: String, color: Color, dashed: Bool) -> some View {
-        HStack(spacing: 6) {
-            Path { path in
-                path.move(to: CGPoint(x: 0, y: 1))
-                path.addLine(to: CGPoint(x: 18, y: 1))
-            }
-            .stroke(color, style: StrokeStyle(lineWidth: 2, dash: dashed ? [3, 3] : []))
-            .frame(width: 18, height: 2)
-            Text(title)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
         }
     }
 }

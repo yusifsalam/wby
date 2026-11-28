@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 
 /// One local day of hourly precipitation as bars on a light/moderate/heavy
@@ -6,95 +7,92 @@ struct PrecipitationAmountChart: View {
     let detail: DayDetail
     @Binding var selectedHour: HourlyForecast?
 
-    @State private var scrubbing: Bool?
+    @State private var selectedX: Double?
 
-    private static let plotHeight: CGFloat = 150
+    private struct Bar: Identifiable {
+        let hour: HourlyForecast
+        let x: Double
+        let fraction: Double
+        let color: Color
+        let isPast: Bool
+
+        var id: Date { hour.time }
+    }
+
+    private func hourX(_ hour: HourlyForecast) -> Double {
+        Double(detail.localHour(of: hour.time)) + 0.5
+    }
+
+    private var bars: [Bar] {
+        let now = Date()
+        return detail.hours.compactMap { hour in
+            guard let mm = hour.precipitation1h, mm > 0 else { return nil }
+            return Bar(
+                hour: hour,
+                x: hourX(hour),
+                fraction: max(PrecipitationIntensity.fraction(mm), 0.02),
+                color: PrecipitationKind.of(hour).color,
+                isPast: hour.time.addingTimeInterval(3600) <= now
+            )
+        }
+    }
 
     var body: some View {
-        VStack(spacing: 6) {
-            plot
-                .frame(height: Self.plotHeight)
-            HourAxis()
-        }
-    }
-
-    private func xFraction(_ hour: HourlyForecast) -> Double {
-        (Double(detail.localHour(of: hour.time)) + 0.5) / 24
-    }
-
-    private var plot: some View {
-        GeometryReader { geo in
-            let width = geo.size.width
-            let height = geo.size.height
-            let bands = PrecipitationIntensity.bands
-            let barWidth = width / 24 * 0.6
-            let now = Date()
-            ZStack(alignment: .topLeading) {
-                Path { path in
-                    for i in 0...bands.count {
-                        let y = height * (1 - CGFloat(i) / CGFloat(bands.count))
-                        path.move(to: CGPoint(x: 0, y: y))
-                        path.addLine(to: CGPoint(x: width, y: y))
+        let bands = PrecipitationIntensity.bands
+        Chart {
+            RuleMark(y: .value("Band", 0.0))
+                .foregroundStyle(.primary.opacity(0.08))
+                .lineStyle(StrokeStyle(lineWidth: 1))
+            ForEach(bands.indices, id: \.self) { i in
+                RuleMark(y: .value("Band", Double(i + 1) / Double(bands.count)))
+                    .foregroundStyle(.primary.opacity(0.08))
+                    .lineStyle(StrokeStyle(lineWidth: 1))
+                    .annotation(position: .bottom, alignment: .leading, spacing: 4) {
+                        Text(bands[i].label)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.secondary)
                     }
-                }
-                .stroke(.primary.opacity(0.08), lineWidth: 1)
-
-                ForEach(Array(bands.enumerated()), id: \.offset) { i, band in
-                    Text(band.label)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .offset(y: height * (1 - CGFloat(i + 1) / CGFloat(bands.count)) + 4)
-                }
-
-                ForEach(detail.hours) { hour in
-                    if let mm = hour.precipitation1h, mm > 0 {
-                        let barHeight = max(height * PrecipitationIntensity.fraction(mm), 3)
-                        let selected = selectedHour?.time == hour.time
-                        UnevenRoundedRectangle(topLeadingRadius: 2, topTrailingRadius: 2, style: .continuous)
-                            .fill(PrecipitationKind.of(hour).color)
-                            .frame(width: barWidth, height: barHeight)
-                            .position(x: xFraction(hour) * width, y: height - barHeight / 2)
-                            .opacity(selectedHour == nil
-                                ? (hour.time.addingTimeInterval(3600) <= now ? 0.4 : 1)
-                                : (selected ? 1 : 0.4))
-                    }
-                }
-
-                if let fraction = detail.nowFraction, selectedHour == nil {
-                    Rectangle()
-                        .fill(.primary.opacity(0.3))
-                        .frame(width: 1, height: height)
-                        .position(x: CGFloat(fraction) * width, y: height / 2)
-                }
-                if let selectedHour {
-                    Rectangle()
-                        .fill(.primary.opacity(0.6))
-                        .frame(width: 1.5, height: height)
-                        .position(x: xFraction(selectedHour) * width, y: height / 2)
-                }
             }
-            .contentShape(Rectangle())
-            .simultaneousGesture(scrubGesture(width: width))
+            ForEach(bars) { bar in
+                RectangleMark(
+                    xStart: .value("Start", bar.x - 0.3),
+                    xEnd: .value("End", bar.x + 0.3),
+                    yStart: .value("Base", 0),
+                    yEnd: .value("Amount", bar.fraction)
+                )
+                .foregroundStyle(bar.color)
+                .cornerRadius(2, style: .continuous)
+                .opacity(selectedHour == nil
+                    ? (bar.isPast ? 0.4 : 1)
+                    : (selectedHour?.time == bar.hour.time ? 1 : 0.4))
+            }
+            if let now = detail.nowFraction, selectedHour == nil {
+                RuleMark(x: .value("Now", now * 24))
+                    .foregroundStyle(.primary.opacity(0.3))
+                    .lineStyle(StrokeStyle(lineWidth: 1))
+            }
+            if let selectedHour {
+                RuleMark(x: .value("Selected", hourX(selectedHour)))
+                    .foregroundStyle(.primary.opacity(0.6))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5))
+            }
         }
-    }
-
-    private func scrubGesture(width: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 6)
-            .onChanged { value in
-                if scrubbing == nil {
-                    scrubbing = abs(value.translation.width) > abs(value.translation.height)
-                }
-                guard scrubbing == true else { return }
-                let fraction = Double(min(max(value.location.x / max(width, 1), 0), 1))
-                let hour = detail.hours.min { abs(xFraction($0) - fraction) < abs(xFraction($1) - fraction) }
-                if hour?.time != selectedHour?.time {
-                    selectedHour = hour
-                }
-            }
-            .onEnded { _ in
-                scrubbing = nil
+        .chartXScale(domain: 0...24)
+        .chartYScale(domain: 0...1)
+        .chartXAxis { HourAxis.marks }
+        .chartYAxis(.hidden)
+        .chartXSelection(value: $selectedX)
+        .onChange(of: selectedX) {
+            guard let selectedX else {
                 selectedHour = nil
+                return
             }
+            let nearest = detail.hours.min { abs(hourX($0) - selectedX) < abs(hourX($1) - selectedX) }
+            if nearest?.time != selectedHour?.time {
+                selectedHour = nearest
+            }
+        }
+        .frame(height: 170)
     }
 }
 

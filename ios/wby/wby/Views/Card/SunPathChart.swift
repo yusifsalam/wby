@@ -1,3 +1,4 @@
+import Charts
 import CoreLocation
 import SwiftUI
 
@@ -11,22 +12,116 @@ struct SunPathChart: View {
     var now: Date?
     @Binding var selectedTime: Date?
 
-    @State private var scrubbing: Bool?
+    @State private var rawSelection: Date?
 
-    private struct Sample {
+    private struct Sample: Identifiable {
         let time: Date
         let elevation: Double
+
+        var id: Date { time }
+    }
+
+    /// A stretch of the curve on one side of the horizon, ending on its crossings.
+    private struct Segment: Identifiable {
+        let id: Int
+        let isDay: Bool
+        let samples: [Sample]
     }
 
     var body: some View {
         let samples = samples
-        VStack(spacing: 4) {
-            plot(samples)
-                .frame(height: 180)
-            axis
+        let marks = hourMarks
+        Chart {
+            ForEach(Self.segments(samples).filter(\.isDay)) { segment in
+                ForEach(segment.samples) { sample in
+                    AreaMark(
+                        x: .value("Time", sample.time),
+                        yStart: .value("Horizon", 0.0),
+                        yEnd: .value("Elevation", sample.elevation),
+                        series: .value("Part", "area \(segment.id)")
+                    )
+                    .foregroundStyle(LinearGradient(
+                        colors: [Color.yellow.opacity(0.28), Color.yellow.opacity(0.04)],
+                        startPoint: .top,
+                        endPoint: UnitPoint(x: 0.5, y: 0.5)
+                    ))
+                    .alignsMarkStylesWithPlotArea()
+                }
+            }
+            ForEach(samples) { sample in
+                LineMark(x: .value("Time", sample.time), y: .value("Elevation", sample.elevation), series: .value("Part", "curve"))
+                    .foregroundStyle(.primary.opacity(0.28))
+                    .lineStyle(Self.curveStyle)
+            }
+            ForEach(Self.segments(samples).filter(\.isDay)) { segment in
+                ForEach(segment.samples) { sample in
+                    LineMark(
+                        x: .value("Time", sample.time),
+                        y: .value("Elevation", sample.elevation),
+                        series: .value("Part", "day \(segment.id)")
+                    )
+                    .foregroundStyle(.primary.opacity(0.85))
+                    .lineStyle(Self.curveStyle)
+                }
+            }
+            RuleMark(y: .value("Horizon", 0.0))
+                .foregroundStyle(.primary.opacity(0.6))
+                .lineStyle(StrokeStyle(lineWidth: 1.5))
+            ForEach([day.firstLight, day.lastLight].compactMap { $0 }, id: \.self) { time in
+                PointMark(x: .value("Time", time), y: .value("Elevation", Sun.elevation(at: time, coordinate: coordinate)))
+                    .symbolSize(20)
+                    .foregroundStyle(.primary.opacity(0.7))
+            }
+            if let now {
+                let elevation = Sun.elevation(at: now, coordinate: coordinate)
+                PointMark(x: .value("Time", now), y: .value("Elevation", elevation))
+                    .symbol { sunMarker(elevation: elevation) }
+            }
+            if let selectedTime {
+                RuleMark(x: .value("Selected", selectedTime))
+                    .foregroundStyle(.primary.opacity(0.85))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5))
+                PointMark(x: .value("Selected", selectedTime), y: .value("Elevation", Sun.elevation(at: selectedTime, coordinate: coordinate)))
+                    .symbol {
+                        Circle()
+                            .fill(.white)
+                            .frame(width: 14, height: 14)
+                            .overlay { Circle().stroke(Color.black.opacity(0.7), lineWidth: 1.5) }
+                    }
+            }
         }
+        .chartXScale(domain: day.start...max(day.end, day.start.addingTimeInterval(1)))
+        .chartYScale(domain: -scale...scale)
+        .chartYAxis(.hidden)
+        .chartXAxis {
+            AxisMarks(values: marks.map(\.time)) { value in
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 1))
+                    .foregroundStyle(value.index == 0 ? Color.clear : Color.primary.opacity(0.1))
+                AxisValueLabel(anchor: .topLeading) {
+                    Text(String(format: "%02d", marks[value.index].hour))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+            }
+        }
+        .chartXSelection(value: $rawSelection)
+        .onChange(of: rawSelection) {
+            guard let rawSelection else {
+                selectedTime = nil
+                return
+            }
+            let offset = (rawSelection.timeIntervalSince(day.start) / 60).rounded() * 60
+            let time = day.start.addingTimeInterval(min(max(offset, 0), length - 60))
+            if time != selectedTime {
+                selectedTime = time
+            }
+        }
+        .frame(height: 198)
         .accessibilityHidden(true)
     }
+
+    private static let curveStyle = StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round)
 
     private var length: TimeInterval {
         max(day.end.timeIntervalSince(day.start), 1)
@@ -46,127 +141,33 @@ struct SunPathChart: View {
         }
     }
 
+    private static func segments(_ samples: [Sample]) -> [Segment] {
+        var segments: [Segment] = []
+        var current: [Sample] = []
+        for sample in samples {
+            if let last = current.last, (last.elevation > 0) != (sample.elevation > 0) {
+                let t = last.elevation / (last.elevation - sample.elevation)
+                let crossing = Sample(
+                    time: last.time.addingTimeInterval(sample.time.timeIntervalSince(last.time) * t),
+                    elevation: 0
+                )
+                segments.append(Segment(id: segments.count, isDay: last.elevation > 0, samples: current + [crossing]))
+                current = [crossing]
+            }
+            current.append(sample)
+        }
+        if let last = current.last {
+            segments.append(Segment(id: segments.count, isDay: last.elevation > 0, samples: current))
+        }
+        return segments
+    }
+
     private var hourMarks: [(hour: Int, time: Date)] {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         return [0, 6, 12, 18].compactMap { hour in
             calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day.start).map { (hour, $0) }
         }
-    }
-
-    private func x(_ time: Date, width: CGFloat) -> CGFloat {
-        CGFloat(min(max(time.timeIntervalSince(day.start) / length, 0), 1)) * width
-    }
-
-    private func y(_ elevation: Double, height: CGFloat) -> CGFloat {
-        height / 2 - CGFloat(elevation / scale) * height / 2
-    }
-
-    private func plot(_ samples: [Sample]) -> some View {
-        GeometryReader { geo in
-            let width = geo.size.width
-            let height = geo.size.height
-            let horizonY = height / 2
-            let points = samples.map { CGPoint(x: x($0.time, width: width), y: y($0.elevation, height: height)) }
-            let curve = Path { path in path.addLines(points) }
-            let aboveHorizon = Rectangle()
-                .frame(height: horizonY)
-                .frame(maxHeight: .infinity, alignment: .top)
-
-            ZStack(alignment: .topLeading) {
-                Path { path in
-                    for mark in hourMarks where mark.hour > 0 {
-                        let markX = x(mark.time, width: width)
-                        path.move(to: CGPoint(x: markX, y: 0))
-                        path.addLine(to: CGPoint(x: markX, y: height))
-                    }
-                }
-                .stroke(.primary.opacity(0.1), lineWidth: 1)
-
-                Path { path in
-                    path.move(to: CGPoint(x: 0, y: horizonY))
-                    path.addLines(points)
-                    path.addLine(to: CGPoint(x: width, y: horizonY))
-                    path.closeSubpath()
-                }
-                .fill(
-                    LinearGradient(
-                        colors: [Color.yellow.opacity(0.28), Color.yellow.opacity(0.04)],
-                        startPoint: .top,
-                        endPoint: UnitPoint(x: 0.5, y: 0.5)
-                    )
-                )
-                .mask(aboveHorizon)
-
-                curve
-                    .stroke(.primary.opacity(0.28), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-                curve
-                    .stroke(.primary.opacity(0.85), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-                    .mask(aboveHorizon)
-
-                Path { path in
-                    path.move(to: CGPoint(x: 0, y: horizonY))
-                    path.addLine(to: CGPoint(x: width, y: horizonY))
-                }
-                .stroke(.primary.opacity(0.6), lineWidth: 1.5)
-
-                ForEach([day.firstLight, day.lastLight].compactMap { $0 }, id: \.self) { time in
-                    Circle()
-                        .fill(.primary.opacity(0.7))
-                        .frame(width: 5, height: 5)
-                        .position(
-                            x: x(time, width: width),
-                            y: y(Sun.elevation(at: time, coordinate: coordinate), height: height)
-                        )
-                }
-
-                if let now {
-                    sunMarker(elevation: Sun.elevation(at: now, coordinate: coordinate))
-                        .position(
-                            x: x(now, width: width),
-                            y: y(Sun.elevation(at: now, coordinate: coordinate), height: height)
-                        )
-                }
-
-                if let selectedTime {
-                    let selectedX = x(selectedTime, width: width)
-                    Rectangle()
-                        .fill(.primary.opacity(0.85))
-                        .frame(width: 1.5, height: height)
-                        .position(x: selectedX, y: height / 2)
-                    Circle()
-                        .fill(.white)
-                        .frame(width: 14, height: 14)
-                        .overlay { Circle().stroke(Color.black.opacity(0.7), lineWidth: 1.5) }
-                        .position(
-                            x: selectedX,
-                            y: y(Sun.elevation(at: selectedTime, coordinate: coordinate), height: height)
-                        )
-                }
-            }
-            .contentShape(Rectangle())
-            .simultaneousGesture(scrubGesture(width: width))
-        }
-    }
-
-    private func scrubGesture(width: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 6)
-            .onChanged { value in
-                if scrubbing == nil {
-                    scrubbing = abs(value.translation.width) > abs(value.translation.height)
-                }
-                guard scrubbing == true else { return }
-                let fraction = Double(min(max(value.location.x / max(width, 1), 0), 1))
-                let offset = (fraction * length / 60).rounded() * 60
-                let time = day.start.addingTimeInterval(min(offset, length - 60))
-                if time != selectedTime {
-                    selectedTime = time
-                }
-            }
-            .onEnded { _ in
-                scrubbing = nil
-                selectedTime = nil
-            }
     }
 
     @ViewBuilder
@@ -183,19 +184,6 @@ struct SunPathChart: View {
                 .frame(width: 14, height: 14)
                 .overlay { Circle().stroke(Color.primary.opacity(0.75), lineWidth: 1.2) }
         }
-    }
-
-    private var axis: some View {
-        GeometryReader { geo in
-            ForEach(hourMarks, id: \.hour) { mark in
-                Text(String(format: "%02d", mark.hour))
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .position(x: x(mark.time, width: geo.size.width) + 9, y: 7)
-            }
-        }
-        .frame(height: 14)
     }
 }
 

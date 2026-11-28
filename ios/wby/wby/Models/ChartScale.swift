@@ -1,16 +1,10 @@
-import CoreGraphics
 import Foundation
 
-/// A linear value axis with evenly spaced ticks for the hand-drawn charts.
+/// A linear value axis with evenly spaced ticks.
 struct ChartScale {
     let min: Double
     let max: Double
     let ticks: [Double]
-
-    func y(_ value: Double, height: CGFloat) -> CGFloat {
-        let range = Swift.max(max - min, 0.001)
-        return height * (1 - CGFloat((value - min) / range))
-    }
 
     /// Covers `low`...`high` with a margin, snapped outward to whole steps.
     static func covering(_ low: Double, _ high: Double, divisions: Double) -> ChartScale {

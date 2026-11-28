@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 
 /// One line of a `DayLineChart`.
@@ -22,10 +23,7 @@ struct DayLineChart<HourMarker: View>: View {
     @Binding var selectedHour: HourlyForecast?
     let hourMarker: (HourlyForecast) -> HourMarker
 
-    @State private var scrubbing: Bool?
-
-    private let axisWidth: CGFloat = 36
-    private let plotHeight: CGFloat = 180
+    @State private var selectedX: Double?
 
     init(
         detail: DayDetail,
@@ -43,44 +41,23 @@ struct DayLineChart<HourMarker: View>: View {
         self.hourMarker = hourMarker
     }
 
-    var body: some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 0) {
-                markerRow
-                    .frame(height: 18)
-                Color.clear.frame(width: axisWidth, height: 1)
-            }
-            HStack(spacing: 0) {
-                plot
-                    .frame(height: plotHeight)
-                axisLabels
-                    .frame(width: axisWidth, height: plotHeight)
-            }
-            HStack(spacing: 0) {
-                HourAxis()
-                Color.clear.frame(width: axisWidth, height: 1)
-            }
-        }
-    }
-
-    // MARK: - Geometry
-
-    private struct Point {
+    private struct Point: Identifiable {
+        let id: Int
         let x: Double
         let value: Double
     }
 
-    private func xFraction(_ hour: HourlyForecast) -> Double {
-        (Double(detail.localHour(of: hour.time)) + 0.5) / 24
+    private func hourX(_ hour: HourlyForecast) -> Double {
+        Double(detail.localHour(of: hour.time)) + 0.5
     }
 
     private func points(_ series: DayChartSeries) -> [Point] {
-        detail.hours.compactMap { hour in
-            series.value(hour).map { Point(x: xFraction(hour), value: $0) }
+        detail.hours.enumerated().compactMap { i, hour in
+            series.value(hour).map { Point(id: i, x: hourX(hour), value: $0) }
         }
     }
 
-    private func interpolate(_ points: [Point], at x: Double) -> Double? {
+    private static func interpolate(_ points: [Point], at x: Double) -> Double? {
         guard let first = points.first, let last = points.last else { return nil }
         if x <= first.x { return first.value }
         for (a, b) in zip(points, points.dropFirst()) where x <= b.x {
@@ -90,190 +67,167 @@ struct DayLineChart<HourMarker: View>: View {
         return last.value
     }
 
+    /// The points before and after `x`, each ending at the interpolated value at `x`.
+    private static func split(_ points: [Point], at x: Double?) -> (past: [Point], future: [Point]) {
+        guard let x, let first = points.first, let last = points.last else { return ([], points) }
+        if x <= first.x { return ([], points) }
+        if x >= last.x { return (points, []) }
+        let pivot = Point(id: -1, x: x, value: interpolate(points, at: x) ?? first.value)
+        return (points.filter { $0.x < x } + [pivot], [pivot] + points.filter { $0.x > x })
+    }
+
     private func isPast(_ hour: HourlyForecast) -> Bool {
         hour.time.addingTimeInterval(3600) <= Date()
     }
 
-    // MARK: - Marker row
+    var body: some View {
+        let nowX = detail.nowFraction.map { $0 * 24 }
+        let tracked = series.first { $0.tracksSelection }
+        let markerHours = detail.hours.filter { detail.localHour(of: $0.time) % 2 == 0 }
 
-    private var markerRow: some View {
-        GeometryReader { geo in
-            ForEach(detail.hours.filter { detail.localHour(of: $0.time) % 2 == 0 }) { hour in
-                hourMarker(hour)
-                    .opacity(isPast(hour) ? 0.4 : 1)
-                    .position(x: xFraction(hour) * geo.size.width, y: geo.size.height / 2)
+        Chart {
+            ForEach(series.indices, id: \.self) { i in
+                seriesContent(series[i], index: i, nowX: nowX)
+            }
+            if let nowX {
+                RuleMark(x: .value("Now", nowX))
+                    .foregroundStyle(.primary.opacity(0.3))
+                    .lineStyle(StrokeStyle(lineWidth: 1))
+                if selectedHour == nil, let tracked, let value = Self.interpolate(points(tracked), at: nowX) {
+                    PointMark(x: .value("Hour", nowX), y: .value("Value", value))
+                        .symbol { Self.marker }
+                }
+            }
+            ForEach(series.indices.filter { series[$0].marksExtremes }, id: \.self) { i in
+                extremes(points(series[i]))
+            }
+            if let selectedHour {
+                RuleMark(x: .value("Selected", hourX(selectedHour)))
+                    .foregroundStyle(.primary.opacity(0.6))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5))
+                if let value = tracked?.value(selectedHour) {
+                    PointMark(x: .value("Selected", hourX(selectedHour)), y: .value("Value", value))
+                        .symbol { Self.marker }
+                }
             }
         }
-    }
-
-    // MARK: - Plot
-
-    private var plot: some View {
-        GeometryReader { geo in
-            let width = geo.size.width
-            let height = geo.size.height
-            let nowX = detail.nowFraction.map { CGFloat($0) * width }
-            let tracked = series.first { $0.tracksSelection }.map(points) ?? []
-            ZStack(alignment: .topLeading) {
-                gridlines(width: width, height: height)
-                ForEach(series.indices, id: \.self) { i in
-                    seriesView(series[i], width: width, height: height, nowX: nowX)
-                }
-                if let nowX {
-                    Rectangle()
-                        .fill(.primary.opacity(0.3))
-                        .frame(width: 1, height: height)
-                        .position(x: nowX, y: height / 2)
-                    if selectedHour == nil, let fraction = detail.nowFraction, let value = interpolate(tracked, at: fraction) {
-                        marker(at: CGPoint(x: nowX, y: scale.y(value, height: height)))
-                    }
-                }
-                ForEach(series.indices.filter { series[$0].marksExtremes }, id: \.self) { i in
-                    extremes(points(series[i]), width: width, height: height)
-                }
-                if let selectedHour {
-                    let x = xFraction(selectedHour) * width
-                    Rectangle()
-                        .fill(.primary.opacity(0.6))
-                        .frame(width: 1.5, height: height)
-                        .position(x: x, y: height / 2)
-                    if let value = series.first(where: { $0.tracksSelection })?.value(selectedHour) {
-                        marker(at: CGPoint(x: x, y: scale.y(value, height: height)))
+        .chartXScale(domain: 0...24)
+        .chartYScale(domain: scale.min...scale.max)
+        .chartXAxis {
+            AxisMarks(position: .top, values: markerHours.map(hourX)) { value in
+                AxisValueLabel(anchor: .bottom, collisionResolution: .disabled) {
+                    if let x = value.as(Double.self), let hour = markerHours.first(where: { hourX($0) == x }) {
+                        hourMarker(hour)
+                            .opacity(isPast(hour) ? 0.4 : 1)
                     }
                 }
             }
-            .contentShape(Rectangle())
-            .simultaneousGesture(scrubGesture(width: width))
+            HourAxis.marks
         }
+        .chartYAxis {
+            AxisMarks(position: .trailing, values: scale.ticks) { value in
+                AxisGridLine()
+                AxisValueLabel {
+                    if let tick = value.as(Double.self) {
+                        Text(axisLabel(tick))
+                    }
+                }
+            }
+        }
+        .chartXSelection(value: $selectedX)
+        .onChange(of: selectedX) {
+            guard let selectedX else {
+                selectedHour = nil
+                return
+            }
+            let nearest = detail.hours.min { abs(hourX($0) - selectedX) < abs(hourX($1) - selectedX) }
+            if nearest?.time != selectedHour?.time {
+                selectedHour = nearest
+            }
+        }
+        .frame(height: 224)
     }
 
-    @ViewBuilder
-    private func seriesView(_ series: DayChartSeries, width: CGFloat, height: CGFloat, nowX: CGFloat?) -> some View {
+    @ChartContentBuilder
+    private func seriesContent(_ series: DayChartSeries, index: Int, nowX: Double?) -> some ChartContent {
         let points = points(series)
-        let line = linePath(points, width: width, height: height)
+        let parts = Self.split(points, at: nowX)
         let solid = StrokeStyle(lineWidth: series.lineWidth, lineCap: .round, lineJoin: .round)
         let dashed = StrokeStyle(lineWidth: series.lineWidth, lineCap: .round, lineJoin: .round, dash: [series.lineWidth + 1, series.lineWidth + 3])
+
         if let fill = series.fill {
-            let area = areaPath(points, width: width, height: height)
-            if let nowX {
-                area.fill(fill).opacity(0.45).clipped(from: 0, to: nowX)
-                area.fill(fill).clipped(from: nowX, to: width)
-            } else {
-                area.fill(fill)
+            ForEach(parts.past) { point in
+                AreaMark(
+                    x: .value("Hour", point.x),
+                    yStart: .value("Base", scale.min),
+                    yEnd: .value("Value", point.value),
+                    series: .value("Series", "\(index) past area")
+                )
+                .foregroundStyle(fill)
+                .alignsMarkStylesWithPlotArea()
+                .opacity(0.45)
+            }
+            ForEach(parts.future) { point in
+                AreaMark(
+                    x: .value("Hour", point.x),
+                    yStart: .value("Base", scale.min),
+                    yEnd: .value("Value", point.value),
+                    series: .value("Series", "\(index) future area")
+                )
+                .foregroundStyle(fill)
+                .alignsMarkStylesWithPlotArea()
             }
         }
-        if let nowX, series.dashesPast {
-            line.stroke(series.stroke, style: dashed).opacity(0.6).clipped(from: 0, to: nowX)
-            line.stroke(series.stroke, style: solid).clipped(from: nowX, to: width)
+        if series.dashesPast {
+            ForEach(parts.past) { point in
+                LineMark(x: .value("Hour", point.x), y: .value("Value", point.value), series: .value("Series", "\(index) past"))
+                    .foregroundStyle(series.stroke)
+                    .alignsMarkStylesWithPlotArea()
+                    .lineStyle(dashed)
+                    .opacity(0.6)
+            }
+            ForEach(parts.future) { point in
+                LineMark(x: .value("Hour", point.x), y: .value("Value", point.value), series: .value("Series", "\(index) future"))
+                    .foregroundStyle(series.stroke)
+                    .alignsMarkStylesWithPlotArea()
+                    .lineStyle(solid)
+            }
         } else {
-            line.stroke(series.stroke, style: solid)
-        }
-    }
-
-    private func linePath(_ points: [Point], width: CGFloat, height: CGFloat) -> Path {
-        Path { path in
-            for (i, point) in points.enumerated() {
-                let p = CGPoint(x: CGFloat(point.x) * width, y: scale.y(point.value, height: height))
-                if i == 0 { path.move(to: p) } else { path.addLine(to: p) }
+            ForEach(points) { point in
+                LineMark(x: .value("Hour", point.x), y: .value("Value", point.value), series: .value("Series", "\(index)"))
+                    .foregroundStyle(series.stroke)
+                    .alignsMarkStylesWithPlotArea()
+                    .lineStyle(solid)
             }
         }
     }
 
-    private func areaPath(_ points: [Point], width: CGFloat, height: CGFloat) -> Path {
-        var path = linePath(points, width: width, height: height)
-        if let first = points.first, let last = points.last {
-            path.addLine(to: CGPoint(x: CGFloat(last.x) * width, y: height))
-            path.addLine(to: CGPoint(x: CGFloat(first.x) * width, y: height))
-            path.closeSubpath()
+    @ChartContentBuilder
+    private func extremes(_ points: [Point]) -> some ChartContent {
+        if let high = points.max(by: { $0.value < $1.value }),
+           let low = points.min(by: { $0.value < $1.value }),
+           high.value - low.value >= 1 {
+            extremeMark(high, label: "H", position: .top)
+            extremeMark(low, label: "L", position: .bottom)
         }
-        return path
     }
 
-    private func gridlines(width: CGFloat, height: CGFloat) -> some View {
-        Path { path in
-            for tick in scale.ticks {
-                let y = scale.y(tick, height: height)
-                path.move(to: CGPoint(x: 0, y: y))
-                path.addLine(to: CGPoint(x: width, y: y))
+    private func extremeMark(_ point: Point, label: String, position: AnnotationPosition) -> some ChartContent {
+        PointMark(x: .value("Hour", point.x), y: .value("Value", point.value))
+            .symbolSize(14)
+            .foregroundStyle(.black.opacity(0.45))
+            .annotation(position: position, spacing: 3) {
+                Text(label)
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.secondary)
             }
-        }
-        .stroke(.primary.opacity(0.08), lineWidth: 1)
     }
 
-    private func marker(at point: CGPoint) -> some View {
+    private static var marker: some View {
         Circle()
             .fill(.white)
             .frame(width: 10, height: 10)
             .overlay(Circle().stroke(.black.opacity(0.25), lineWidth: 1))
-            .position(point)
-    }
-
-    @ViewBuilder
-    private func extremes(_ points: [Point], width: CGFloat, height: CGFloat) -> some View {
-        if let high = points.max(by: { $0.value < $1.value }),
-           let low = points.min(by: { $0.value < $1.value }),
-           high.value - low.value >= 1 {
-            extremeDot(high, width: width, height: height)
-            extremeDot(low, width: width, height: height)
-            extremeLabel("H", at: high, width: width, y: max(scale.y(high.value, height: height) - 13, 6))
-            extremeLabel("L", at: low, width: width, y: min(scale.y(low.value, height: height) + 13, height - 6))
-        }
-    }
-
-    private func extremeDot(_ point: Point, width: CGFloat, height: CGFloat) -> some View {
-        Circle()
-            .fill(.black.opacity(0.45))
-            .frame(width: 4, height: 4)
-            .position(x: CGFloat(point.x) * width, y: scale.y(point.value, height: height))
-    }
-
-    private func extremeLabel(_ text: String, at point: Point, width: CGFloat, y: CGFloat) -> some View {
-        Text(text)
-            .font(.caption2.weight(.bold))
-            .foregroundStyle(.secondary)
-            .position(x: min(max(CGFloat(point.x) * width, 6), width - 6), y: y)
-    }
-
-    private var axisLabels: some View {
-        GeometryReader { geo in
-            ForEach(scale.ticks, id: \.self) { tick in
-                Text(axisLabel(tick))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .position(x: geo.size.width / 2 + 4, y: min(max(scale.y(tick, height: geo.size.height), 6), geo.size.height - 6))
-            }
-        }
-    }
-
-    // MARK: - Scrubbing
-
-    private func scrubGesture(width: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 6)
-            .onChanged { value in
-                if scrubbing == nil {
-                    scrubbing = abs(value.translation.width) > abs(value.translation.height)
-                }
-                guard scrubbing == true else { return }
-                let fraction = Double(min(max(value.location.x / max(width, 1), 0), 1))
-                let hour = detail.hours.min { abs(xFraction($0) - fraction) < abs(xFraction($1) - fraction) }
-                if hour?.time != selectedHour?.time {
-                    selectedHour = hour
-                }
-            }
-            .onEnded { _ in
-                scrubbing = nil
-                selectedHour = nil
-            }
-    }
-}
-
-private extension View {
-    func clipped(from start: CGFloat, to end: CGFloat) -> some View {
-        mask(alignment: .leading) {
-            Rectangle()
-                .frame(width: max(end - start, 0))
-                .offset(x: start)
-        }
     }
 }
 

@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 
 /// The hourly UV index as a histogram per local day, with a day strip for
@@ -8,8 +9,6 @@ struct UVIndexDetailView: View {
     let timeZone: TimeZone
 
     @State private var selection: String
-
-    private static let axisWidth: CGFloat = 36
 
     init(details: [DayDetail], points: [UVPoint], timeZone: TimeZone) {
         self.details = details
@@ -148,84 +147,64 @@ struct UVIndexDetailView: View {
     }
 
     private func chart(_ bars: [UVIndex.DayBar]) -> some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 0) {
-                plot(bars)
-                    .frame(height: 180)
-                scaleAxis
-                    .frame(width: Self.axisWidth, height: 180)
+        Chart {
+            ForEach(boundaries.indices, id: \.self) { i in
+                RuleMark(y: .value("Boundary", boundaries[i]))
+                    .foregroundStyle(.primary.opacity(0.08))
+                    .lineStyle(StrokeStyle(lineWidth: 1))
             }
-            HStack(spacing: 0) {
-                HourAxis()
-                Color.clear.frame(width: Self.axisWidth)
-            }
-        }
-    }
-
-    private func plot(_ bars: [UVIndex.DayBar]) -> some View {
-        GeometryReader { geo in
-            let width = geo.size.width
-            let height = geo.size.height
-            let slot = width / 24
-            let barWidth = slot * 0.72
-            ZStack(alignment: .topLeading) {
-                Path { path in
-                    for value in boundaries {
-                        let y = height * (1 - UVIndex.barFraction(value))
-                        path.move(to: CGPoint(x: 0, y: y))
-                        path.addLine(to: CGPoint(x: width, y: y))
+            ForEach(UVIndex.bands.indices, id: \.self) { i in
+                let from = i == 0 ? 0 : boundaries[i - 1]
+                let to = boundaries[i]
+                RuleMark(y: .value("Band", from == to ? to : (from + to) / 2))
+                    .foregroundStyle(.clear)
+                    .annotation(position: .overlay, alignment: .leading) {
+                        Text(UVIndex.bands[i].label)
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(.tertiary)
                     }
-                }
-                .stroke(.primary.opacity(0.08), lineWidth: 1)
-
-                ForEach(Array(UVIndex.bands.enumerated()), id: \.offset) { i, band in
-                    let from = i == 0 ? 0 : boundaries[i - 1]
-                    let to = boundaries[i]
-                    let mid = from == to ? to : (from + to) / 2
-                    Text(band.label)
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(.tertiary)
-                        .position(x: 24, y: height * (1 - UVIndex.barFraction(mid)))
-                }
-
-                ForEach(bars) { bar in
-                    let x = slot * (CGFloat(bar.hour) + 0.5)
-                    if let uv = bar.uv {
-                        let barHeight = max(height * UVIndex.barFraction(uv), 2)
-                        RoundedRectangle(cornerRadius: 2, style: .continuous)
-                            .fill(UVIndex.color(for: uv))
-                            .frame(width: barWidth, height: barHeight)
-                            .position(x: x, y: height - barHeight / 2)
-                            .opacity(bar.past ? 0.35 : 1)
+            }
+            ForEach(bars) { bar in
+                let x = Double(bar.hour) + 0.5
+                if let uv = bar.uv {
+                    RectangleMark(
+                        xStart: .value("Start", x - 0.36),
+                        xEnd: .value("End", x + 0.36),
+                        yStart: .value("Base", 0),
+                        yEnd: .value("UV", max(min(uv, UVIndex.scaleMax), UVIndex.scaleMax / 90))
+                    )
+                    .foregroundStyle(UVIndex.color(for: uv))
+                    .cornerRadius(2, style: .continuous)
+                    .opacity(bar.past ? 0.35 : 1)
+                    .annotation(position: .top, spacing: 2) {
                         if uv >= 0.5 {
                             Text("\(Int(uv.rounded()))")
                                 .font(.system(size: 8, weight: .semibold))
                                 .foregroundStyle(bar.past ? .tertiary : .secondary)
-                                .position(x: x, y: max(height - barHeight - 7, 5))
                         }
                     }
-                    if bar.current {
-                        Rectangle()
-                            .fill(.primary.opacity(0.35))
-                            .frame(width: 1, height: height)
-                            .position(x: x, y: height / 2)
+                }
+                if bar.current {
+                    RuleMark(x: .value("Now", x))
+                        .foregroundStyle(.primary.opacity(0.35))
+                        .lineStyle(StrokeStyle(lineWidth: 1))
+                }
+            }
+        }
+        .chartXScale(domain: 0...24)
+        .chartYScale(domain: 0...UVIndex.scaleMax)
+        .chartXAxis { HourAxis.marks }
+        .chartYAxis {
+            AxisMarks(position: .trailing, values: Array(0...Int(UVIndex.scaleMax))) { value in
+                AxisValueLabel {
+                    if let uv = value.as(Int.self) {
+                        Text("\(uv)")
+                            .foregroundStyle(uv == 0 || boundaries.contains(Double(uv)) ? .secondary : .quaternary)
                     }
                 }
             }
         }
-    }
-
-    private var scaleAxis: some View {
-        GeometryReader { geo in
-            ForEach(0...Int(UVIndex.scaleMax), id: \.self) { value in
-                let major = value == 0 || boundaries.contains(Double(value))
-                let y = geo.size.height * (1 - UVIndex.barFraction(Double(value)))
-                Text("\(value)")
-                    .font(.caption2)
-                    .foregroundStyle(major ? .secondary : .quaternary)
-                    .position(x: geo.size.width / 2 + 4, y: min(max(y, 5), geo.size.height - 5))
-            }
-        }
+        .frame(height: 200)
     }
 
     private static func timeLabel(_ date: Date, timeZone: TimeZone) -> String {

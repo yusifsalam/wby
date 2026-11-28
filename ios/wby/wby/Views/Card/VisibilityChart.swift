@@ -83,15 +83,7 @@ struct VisibilityChart: View {
         }
         .chartXScale(domain: 0...24)
         .chartYScale(domain: scale.min...scale.max)
-        .chartXAxis {
-            AxisMarks(values: [0.5, 6.5, 12.5, 18.5]) { value in
-                AxisValueLabel {
-                    if let x = value.as(Double.self) {
-                        Text(String(format: "%02d", Int(x)))
-                    }
-                }
-            }
-        }
+        .chartXAxis { HourAxis.marks }
         .chartYAxis {
             AxisMarks(position: .trailing, values: scale.ticks) { value in
                 AxisGridLine()

@@ -1,21 +1,26 @@
+import Charts
 import SwiftUI
 
-/// "00 06 12 18" under a full-day plot, each label centered on its hour slot.
-struct HourAxis: View {
-    var body: some View {
-        GeometryReader { geo in
-            ForEach([0, 6, 12, 18], id: \.self) { hour in
-                Text(String(format: "%02d", hour))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .position(x: (CGFloat(hour) + 0.5) / 24 * geo.size.width, y: 7)
+/// "00 06 12 18" under a full-day chart whose x values are hours 0–24, each
+/// label centered on its hour slot.
+enum HourAxis {
+    static var marks: some AxisContent {
+        AxisMarks(values: [0.5, 6.5, 12.5, 18.5]) { value in
+            AxisValueLabel(anchor: .top) {
+                if let x = value.as(Double.self) {
+                    Text(String(format: "%02d", Int(x)))
+                }
             }
         }
-        .frame(height: 14)
     }
 }
 
 #Preview {
-    HourAxis()
+    Chart {
+        RuleMark(y: .value("Base", 0))
+    }
+        .chartXScale(domain: 0...24)
+        .chartXAxis { HourAxis.marks }
+        .frame(height: 40)
         .padding()
 }
