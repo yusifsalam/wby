@@ -41,7 +41,7 @@ struct DayStripView: View {
     private func numberStyle(selected: Bool, today: Bool) -> AnyShapeStyle {
         switch (selected, today) {
         case (true, true): AnyShapeStyle(.white)
-        case (true, false): AnyShapeStyle(Color(uiColor: .systemBackground))
+        case (true, false): AnyShapeStyle(Color.platformBackground)
         case (false, true): AnyShapeStyle(.tint)
         case (false, false): AnyShapeStyle(.primary)
         }

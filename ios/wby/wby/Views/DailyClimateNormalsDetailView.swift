@@ -53,7 +53,7 @@ struct DailyClimateNormalsDetailView: View {
             .padding()
         }
         .navigationTitle("Climate Normals")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Done") { dismiss() }

@@ -88,10 +88,10 @@ struct MoonDetailView: View {
             .padding()
         }
         .navigationTitle("Moon")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .toolbar {
             if hour != nowHour {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .trailingBar) {
                     Button("Now") {
                         withAnimation(.snappy) { hour = nowHour }
                     }

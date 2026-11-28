@@ -28,7 +28,7 @@ struct HumidityDetailView: View {
             content(detail)
         }
         .navigationTitle("Humidity")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .onChange(of: selection) { selectedHour = nil }
     }
 

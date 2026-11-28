@@ -17,7 +17,7 @@ struct ComparisonBar: View {
                     .overlay(alignment: .leading) {
                         Text(label)
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(highlighted ? AnyShapeStyle(Color(uiColor: .systemBackground)) : AnyShapeStyle(.primary))
+                            .foregroundStyle(highlighted ? AnyShapeStyle(Color.platformBackground) : AnyShapeStyle(.primary))
                             .padding(.leading, 8)
                     }
             }

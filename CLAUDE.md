@@ -32,8 +32,8 @@ cd server && docker compose -p wby -f docker-compose.yml -f docker-compose.prod.
 docker network create edge   # one-time
 cd infra && docker compose -p infra --profile logging up -d
 
-# iOS (use Xcode MCP tools, NOT xcodebuild CLI)
-# Build:  mcp__xcode__BuildProject (scheme: "wby")
+# iOS + macOS (use Xcode MCP tools, NOT xcodebuild CLI)
+# Build:  mcp__xcode__BuildProject (scheme: "wby" for iOS, "wbyMac" for macOS)
 # Tests:  mcp__xcode__RunAllTests / mcp__xcode__RunSomeTests
 # Issues: mcp__xcode__XcodeListNavigatorIssues
 ```
@@ -109,6 +109,18 @@ the override, so `.dev.yml` is self-contained.
 - `APIDay`: parses and formats the API's `yyyy-MM-dd` days in the place time zone, independent of device calendar and locale
 - `SmartSymbol`: maps FMI SmartSymbol codes (1-77, 100+ for night) to SF Symbols
 - No third-party dependencies
+
+### macOS Architecture
+
+`wbyMac` (macOS 26+, `ios/wby/wbyMac/`) is a second target in the same project.
+It compiles all of `wby/` except five iOS-only files (`wbyApp`, `ContentView`,
+`LocationsListView`, `WeatherMapView`, `WeatherMapUIKitBridge`; see the
+exception set in the pbxproj); platform differences in shared files go through
+`Components/Platform.swift` or `#if os(...)`.
+
+- `AppModel` owns the shared services and the sidebar selection
+- `Window` scenes: main (`NavigationSplitView`, sidebar of locations + search, detail = `WeatherPageView` laid out as an Apple Weather–style square-tile grid via `TileMetrics`: 6 columns on wide windows, 4 on medium, the stacked iOS column when narrow), Weather Map (`WeatherMapAppKitBridge`; right-click or press-and-hold drops a pin), Leaderboard; plus `Settings` and a `MenuBarExtra`
+- ⌘R refreshes through the `weatherRefreshRequest` environment value; ⌘1–9 and ⌘[ / ⌘] switch locations
 
 ## Key Conventions
 

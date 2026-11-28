@@ -84,7 +84,7 @@ struct LeaderboardView: View {
                         ContentUnavailableView(
                             "No Leaderboard Data",
                             systemImage: "chart.bar",
-                            description: Text(errorMessage ?? "Pull down to refresh")
+                            description: Text(errorMessage ?? PlatformText.refreshHint)
                         )
                         .foregroundStyle(foreground)
                     }
@@ -96,6 +96,7 @@ struct LeaderboardView: View {
                 guard !disableAutoLoad else { return }
                 await fetchLeaderboard()
             }
+            #if os(iOS)
             .safeAreaBar(edge: .top) {
                 HStack {
                     Button("Close", systemImage: "xmark", role: .close) { dismiss() }
@@ -108,22 +109,41 @@ struct LeaderboardView: View {
 
                     Spacer()
 
-                    Picker("Timeframe", selection: $timeframe) {
-                        ForEach(LeaderboardTimeframe.allCases, id: \.self) { tf in
-                            Text(tf.label).tag(tf)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(width: 200)
+                    timeframePicker
+                        .frame(width: 200)
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 8)
             }
+            #endif
         }
+        #if os(macOS)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                timeframePicker
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button("Refresh", systemImage: "arrow.clockwise") {
+                    Task { await fetchLeaderboard() }
+                }
+                .keyboardShortcut("r")
+                .disabled(disableAutoLoad)
+            }
+        }
+        #endif
         .task(id: timeframe) {
             guard !disableAutoLoad else { return }
             await fetchLeaderboard()
         }
+    }
+
+    private var timeframePicker: some View {
+        Picker("Timeframe", selection: $timeframe) {
+            ForEach(LeaderboardTimeframe.allCases, id: \.self) { tf in
+                Text(tf.label).tag(tf)
+            }
+        }
+        .pickerStyle(.segmented)
     }
 
     private func leaderboardCard(_ entry: LeaderboardEntry) -> some View {
@@ -235,12 +255,12 @@ private struct StationMapSnapshot: View {
     let lat: Double
     let lon: Double
 
-    @State private var image: UIImage?
+    @State private var image: RenderedImage?
 
     var body: some View {
         Group {
             if let image {
-                Image(uiImage: image)
+                image.image
                     .resizable()
                     .scaledToFill()
             } else {
@@ -259,9 +279,9 @@ private struct StationMapSnapshot: View {
 
 @MainActor
 private final class MapSnapshotCache {
-    private var cache: [String: UIImage] = [:]
+    private var cache: [String: RenderedImage] = [:]
 
-    func snapshot(lat: Double, lon: Double) async -> UIImage? {
+    func snapshot(lat: Double, lon: Double) async -> RenderedImage? {
         let key = "\(lat),\(lon)"
         if let cached = cache[key] { return cached }
 
@@ -274,31 +294,14 @@ private final class MapSnapshotCache {
         options.size = CGSize(width: 300, height: 360)
         options.pointOfInterestFilter = .excludingAll
 
-        do {
-            let snapshot = try await MKMapSnapshotter(options: options).start()
-            let pin = snapshot.point(for: CLLocationCoordinate2D(latitude: lat, longitude: lon))
-
-            let renderer = UIGraphicsImageRenderer(size: options.size)
-            let image = renderer.image { ctx in
-                snapshot.image.draw(at: .zero)
-                let dotSize: CGFloat = 16
-                let dotRect = CGRect(
-                    x: pin.x - dotSize / 2,
-                    y: pin.y - dotSize / 2,
-                    width: dotSize,
-                    height: dotSize
-                )
-                ctx.cgContext.setFillColor(UIColor.systemRed.cgColor)
-                ctx.cgContext.fillEllipse(in: dotRect)
-                ctx.cgContext.setStrokeColor(UIColor.white.cgColor)
-                ctx.cgContext.setLineWidth(3)
-                ctx.cgContext.strokeEllipse(in: dotRect)
-            }
-            cache[key] = image
-            return image
-        } catch {
-            return nil
-        }
+        guard let snapshot = try? await MKMapSnapshotter(options: options).start(),
+              let image = MapSnapshotCompositor.compose(snapshot, draw: { canvas in
+                  let pin = canvas.point(for: CLLocationCoordinate2D(latitude: lat, longitude: lon))
+                  canvas.drawDot(at: pin, diameter: 16, fill: MapSnapshotCompositor.systemRed)
+              })
+        else { return nil }
+        cache[key] = image
+        return image
     }
 }
 

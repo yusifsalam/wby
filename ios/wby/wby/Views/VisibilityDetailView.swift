@@ -37,7 +37,7 @@ struct VisibilityDetailView: View {
             content(detail)
         }
         .navigationTitle("Visibility")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .onChange(of: selection) { selectedHour = nil }
     }
 

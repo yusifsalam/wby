@@ -2,7 +2,11 @@ import SwiftUI
 
 struct CurrentConditionsCard: View {
     let current: CurrentConditions
+    #if os(iOS)
     private let columns = [GridItem(.flexible(), alignment: .top), GridItem(.flexible(), alignment: .top)]
+    #else
+    private let columns = [GridItem(.adaptive(minimum: 130), spacing: 16, alignment: .top)]
+    #endif
 
     var body: some View {
         LazyVGrid(columns: columns, spacing: 12) {

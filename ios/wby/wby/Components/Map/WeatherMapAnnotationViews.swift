@@ -1,6 +1,10 @@
 import MapKit
 import SwiftUI
+#if os(iOS)
 import UIKit
+#else
+import AppKit
+#endif
 
 private struct FavoriteWeatherPinBubbleView: View {
     let currentText: String
@@ -95,7 +99,11 @@ final class BubbleAnnotationView: MKAnnotationView {
     static let previewReuseID = "PreviewPin"
 
     private var onPreviewTap: (() -> Void)?
+    #if os(iOS)
     private var hostingController: UIHostingController<AnyView>?
+    #else
+    private var hostingView: NSHostingView<AnyView>?
+    #endif
 
     override init(annotation: (any MKAnnotation)?, reuseIdentifier: String?) {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
@@ -111,7 +119,7 @@ final class BubbleAnnotationView: MKAnnotationView {
         super.prepareForReuse()
         onPreviewTap = nil
         isHidden = false
-        alpha = 1
+        setOpacity(1)
         setHostedContent(AnyView(EmptyView()), isUserInteractionEnabled: false)
     }
 
@@ -132,9 +140,8 @@ final class BubbleAnnotationView: MKAnnotationView {
         )
 
         isHidden = !annotation.isVisibleAtCurrentZoom
-        alpha = annotation.isVisibleAtCurrentZoom ? 1 : 0
-        accessibilityLabel = annotation.title ?? "Favorite location"
-        accessibilityValue = "\(currentText), \(rangeText)"
+        setOpacity(annotation.isVisibleAtCurrentZoom ? 1 : 0)
+        setAccessibility(label: annotation.title ?? "Favorite location", value: "\(currentText), \(rangeText)")
     }
 
     func configurePreview(with annotation: PreviewPinAnnotation, onTap: (() -> Void)? = nil) {
@@ -179,17 +186,37 @@ final class BubbleAnnotationView: MKAnnotationView {
             isUserInteractionEnabled: true
         )
 
-        accessibilityLabel = placeName
-        accessibilityValue = "\(tempText), \(conditionText)"
+        setAccessibility(label: placeName, value: "\(tempText), \(conditionText)")
     }
 
     private func setupView() {
+        #if os(iOS)
         backgroundColor = .clear
+        #endif
         canShowCallout = false
         collisionMode = .none
         displayPriority = .required
     }
 
+    func setOpacity(_ value: CGFloat) {
+        #if os(iOS)
+        alpha = value
+        #else
+        alphaValue = value
+        #endif
+    }
+
+    private func setAccessibility(label: String, value: String) {
+        #if os(iOS)
+        accessibilityLabel = label
+        accessibilityValue = value
+        #else
+        setAccessibilityLabel(label)
+        setAccessibilityValue(value)
+        #endif
+    }
+
+    #if os(iOS)
     private func setHostedContent(_ rootView: AnyView, isUserInteractionEnabled: Bool) {
         if let hostingController {
             hostingController.rootView = rootView
@@ -206,6 +233,28 @@ final class BubbleAnnotationView: MKAnnotationView {
         addSubview(controller.view)
         hostingController = controller
     }
+    #else
+    private var passesThroughClicks = true
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        passesThroughClicks ? nil : super.hitTest(point)
+    }
+
+    private func setHostedContent(_ rootView: AnyView, isUserInteractionEnabled: Bool) {
+        passesThroughClicks = !isUserInteractionEnabled
+        if let hostingView {
+            hostingView.rootView = rootView
+            hostingView.frame = bounds
+            return
+        }
+
+        let view = NSHostingView(rootView: rootView)
+        view.frame = bounds
+        view.autoresizingMask = [.width, .height]
+        addSubview(view)
+        hostingView = view
+    }
+    #endif
 }
 
 #Preview("Favorite Pin Bubble") {

@@ -42,7 +42,7 @@ struct UVIndexDetailView: View {
             }
         }
         .navigationTitle("UV Index")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
     }
 
     // MARK: - Day data

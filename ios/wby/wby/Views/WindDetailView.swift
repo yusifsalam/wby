@@ -23,7 +23,7 @@ struct WindDetailView: View {
             content(detail)
         }
         .navigationTitle("Wind")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .onChange(of: selection) { selectedHour = nil }
     }
 

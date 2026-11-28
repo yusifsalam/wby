@@ -33,11 +33,15 @@ struct PrecipitationMapCard: View {
                         .foregroundStyle(.tertiary)
                 }
                 mapImage
+                    #if os(iOS)
                     .frame(maxWidth: .infinity)
                     .aspectRatio(
                         PrecipitationMapSnapshotLoader.size.width / PrecipitationMapSnapshotLoader.size.height,
                         contentMode: .fit
                     )
+                    #else
+                    .frame(maxWidth: .infinity, minHeight: 180, maxHeight: .infinity)
+                    #endif
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 HStack {
                     if let statusText {
@@ -58,7 +62,7 @@ struct PrecipitationMapCard: View {
             guard !disableAutoLoad else { return }
             let result = await PrecipitationMapSnapshotLoader.shared.snapshot(
                 for: coordinate,
-                style: colorScheme == .dark ? .dark : .light,
+                colorScheme: colorScheme,
                 weatherService: weatherService
             )
             guard !Task.isCancelled else { return }
@@ -70,7 +74,7 @@ struct PrecipitationMapCard: View {
     @ViewBuilder
     private var mapImage: some View {
         if let snapshot {
-            Image(uiImage: snapshot.image)
+            snapshot.image.image
                 .resizable()
                 .scaledToFill()
         } else {
@@ -90,8 +94,16 @@ struct PrecipitationMapCard: View {
     }
 
     private var statusText: String? {
-        guard let snapshot else { return failed ? "Tap to open the map" : "Loading radar…" }
+        guard let snapshot else { return failed ? Self.openMapHint : "Loading radar…" }
         return snapshot.dataTime == nil ? "Radar unavailable" : nil
+    }
+
+    private static var openMapHint: String {
+        #if os(iOS)
+        "Tap to open the map"
+        #else
+        "Click to open the map"
+        #endif
     }
 
     private var timeFormat: Date.FormatStyle {

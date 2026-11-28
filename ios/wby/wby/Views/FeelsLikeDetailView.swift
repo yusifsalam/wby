@@ -35,7 +35,7 @@ struct FeelsLikeDetailView: View {
             content(detail)
         }
         .navigationTitle("Feels Like")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .onChange(of: selection) { selectedHour = nil }
     }
 

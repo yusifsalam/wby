@@ -46,6 +46,7 @@ struct UVIndexCard: View {
                         points: uvForecast,
                         timeZone: timeZone
                     )
+                    .detailSheetChrome()
                 }
             }
         } else {

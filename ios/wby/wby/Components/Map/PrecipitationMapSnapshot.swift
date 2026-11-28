@@ -1,9 +1,9 @@
 import CoreLocation
 import MapKit
-import UIKit
+import SwiftUI
 
 struct PrecipitationMapSnapshot {
-    let image: UIImage
+    let image: RenderedImage
     let dataTime: Date?
 }
 
@@ -14,7 +14,11 @@ struct PrecipitationMapSnapshot {
 @MainActor
 final class PrecipitationMapSnapshotLoader {
     static let shared = PrecipitationMapSnapshotLoader()
+    #if os(iOS)
     static let size = CGSize(width: 360, height: 210)
+    #else
+    static let size = CGSize(width: 440, height: 400)
+    #endif
 
     private struct CacheEntry {
         let snapshot: PrecipitationMapSnapshot
@@ -28,25 +32,25 @@ final class PrecipitationMapSnapshotLoader {
 
     func snapshot(
         for coordinate: CLLocationCoordinate2D,
-        style: UIUserInterfaceStyle,
+        colorScheme: ColorScheme,
         weatherService: WeatherService,
         force: Bool = false
     ) async -> PrecipitationMapSnapshot? {
         let ramp = MapRampStyle.load()
         let key = String(
-            format: "%.2f,%.2f,%d,%@",
-            coordinate.latitude, coordinate.longitude, style.rawValue, ramp.rawValue
+            format: "%.2f,%.2f,%@,%@",
+            coordinate.latitude, coordinate.longitude, colorScheme == .dark ? "dark" : "light", ramp.rawValue
         )
         if !force, let entry = cache[key], Date().timeIntervalSince(entry.createdAt) < maxAge {
             return entry.snapshot
         }
 
         async let radar = loadRadar(around: coordinate, weatherService: weatherService)
-        guard let base = await baseSnapshot(for: coordinate, style: style) else { return nil }
+        guard let base = await baseSnapshot(for: coordinate, colorScheme: colorScheme) else { return nil }
         let response = await radar
 
         let overlay = response.flatMap { render($0, ramp: ramp) }
-        let image = compose(base: base, coordinate: coordinate, overlay: overlay)
+        guard let image = compose(base: base, coordinate: coordinate, overlay: overlay) else { return nil }
         let snapshot = PrecipitationMapSnapshot(
             image: image,
             dataTime: overlay == nil ? nil : response?.dataTime
@@ -56,7 +60,7 @@ final class PrecipitationMapSnapshotLoader {
     }
 
     private struct RenderedOverlay {
-        let image: UIImage
+        let image: CGImage
         let minLat: Double
         let maxLat: Double
         let minLon: Double
@@ -65,7 +69,7 @@ final class PrecipitationMapSnapshotLoader {
 
     private func baseSnapshot(
         for coordinate: CLLocationCoordinate2D,
-        style: UIUserInterfaceStyle
+        colorScheme: ColorScheme
     ) async -> MKMapSnapshotter.Snapshot? {
         let options = MKMapSnapshotter.Options()
         options.region = MKCoordinateRegion(
@@ -77,7 +81,7 @@ final class PrecipitationMapSnapshotLoader {
         options.mapType = .mutedStandard
         options.pointOfInterestFilter = .excludingAll
         options.showsBuildings = false
-        options.traitCollection = UITraitCollection(userInterfaceStyle: style)
+        MapSnapshotCompositor.configure(options, colorScheme: colorScheme)
         return try? await MKMapSnapshotter(options: options).start()
     }
 
@@ -120,34 +124,20 @@ final class PrecipitationMapSnapshotLoader {
         base: MKMapSnapshotter.Snapshot,
         coordinate: CLLocationCoordinate2D,
         overlay: RenderedOverlay?
-    ) -> UIImage {
-        let size = base.image.size
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = base.image.scale
-        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
-            base.image.draw(at: .zero)
-
+    ) -> RenderedImage? {
+        MapSnapshotCompositor.compose(base) { canvas in
             if let overlay {
-                let topLeft = base.point(for: CLLocationCoordinate2D(latitude: overlay.maxLat, longitude: overlay.minLon))
-                let bottomRight = base.point(for: CLLocationCoordinate2D(latitude: overlay.minLat, longitude: overlay.maxLon))
+                let topLeft = canvas.point(for: CLLocationCoordinate2D(latitude: overlay.maxLat, longitude: overlay.minLon))
+                let bottomRight = canvas.point(for: CLLocationCoordinate2D(latitude: overlay.minLat, longitude: overlay.maxLon))
                 let rect = CGRect(
                     x: topLeft.x,
                     y: topLeft.y,
                     width: bottomRight.x - topLeft.x,
                     height: bottomRight.y - topLeft.y
                 )
-                ctx.cgContext.interpolationQuality = .high
-                overlay.image.draw(in: rect)
+                canvas.draw(overlay.image, in: rect)
             }
-
-            let pin = base.point(for: coordinate)
-            let dotSize: CGFloat = 14
-            let dotRect = CGRect(x: pin.x - dotSize / 2, y: pin.y - dotSize / 2, width: dotSize, height: dotSize)
-            ctx.cgContext.setFillColor(UIColor.systemBlue.cgColor)
-            ctx.cgContext.fillEllipse(in: dotRect)
-            ctx.cgContext.setStrokeColor(UIColor.white.cgColor)
-            ctx.cgContext.setLineWidth(3)
-            ctx.cgContext.strokeEllipse(in: dotRect)
+            canvas.drawDot(at: canvas.point(for: coordinate), diameter: 14, fill: MapSnapshotCompositor.systemBlue)
         }
     }
 }

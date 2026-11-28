@@ -37,6 +37,7 @@ struct WeatherMapUIKitBridge: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
         private let viewModel: WeatherMapViewModel
+        private let previewHaptic = UIImpactFeedbackGenerator(style: .light)
 
         init(viewModel: WeatherMapViewModel) {
             self.viewModel = viewModel
@@ -112,7 +113,12 @@ struct WeatherMapUIKitBridge: UIViewRepresentable {
         }
 
         @objc func handleLongPress(_ recognizer: UILongPressGestureRecognizer) {
-            viewModel.handleLongPress(recognizer)
+            guard recognizer.state == .began,
+                  let mapView = recognizer.view as? MKMapView
+            else { return }
+            let point = recognizer.location(in: mapView)
+            viewModel.dropPreviewPin(at: mapView.convert(point, toCoordinateFrom: mapView), on: mapView)
+            previewHaptic.impactOccurred()
         }
 
         func gestureRecognizer(

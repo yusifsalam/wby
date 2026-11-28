@@ -24,6 +24,7 @@ struct MoonPhaseCard: View {
         .sheet(isPresented: $showingDetail) {
             NavigationStack {
                 MoonDetailView(coordinate: coordinate, timeZone: timeZone)
+                    .detailSheetChrome()
             }
         }
     }

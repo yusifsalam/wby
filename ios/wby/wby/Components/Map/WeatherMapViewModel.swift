@@ -1,6 +1,5 @@
 import CoreLocation
 import MapKit
-import UIKit
 
 struct OverlayMeta: Equatable {
     let dataTime: Date?
@@ -63,14 +62,14 @@ struct PreviewWeather: Equatable {
 }
 
 struct OverlaySeed {
-    let image: UIImage
+    let image: CGImage
     let bbox: MapBBox
 }
 
 /// One precipitation timeline frame as a ready-to-apply overlay image,
 /// rendered client-side from a radar, nowcast, or GRIB grid.
 private struct PrecipFrame {
-    let image: UIImage
+    let image: CGImage
     let dataTime: Date?
     let bbox: MapBBox
 }
@@ -119,7 +118,6 @@ final class WeatherMapViewModel {
     @ObservationIgnored private var previewAnnotation: PreviewPinAnnotation?
     @ObservationIgnored private var previewWeatherTask: Task<Void, Never>?
     @ObservationIgnored private var previewGeocodeTask: Task<Void, Never>?
-    private let previewHaptic = UIImpactFeedbackGenerator(style: .light)
     @ObservationIgnored private var favoriteLocations: [FavoriteLocation] = []
     @ObservationIgnored private var preferredCenter: CLLocationCoordinate2D?
     @ObservationIgnored private var didCenterOnPreferredLocation = false
@@ -226,14 +224,7 @@ final class WeatherMapViewModel {
         }
     }
 
-    func handleLongPress(_ recognizer: UILongPressGestureRecognizer) {
-        guard recognizer.state == .began,
-              let mapView = recognizer.view as? MKMapView
-        else { return }
-
-        let point = recognizer.location(in: mapView)
-        let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
-
+    func dropPreviewPin(at coordinate: CLLocationCoordinate2D, on mapView: MKMapView) {
         cancelPreviewTasks()
         removePreviewAnnotation(from: mapView)
 
@@ -242,7 +233,6 @@ final class WeatherMapViewModel {
         previewAnnotation = annotation
         mapView.addAnnotation(annotation)
 
-        previewHaptic.impactOccurred()
         guard networkEnabled else {
             annotation.loadState = .failed
             refreshPreviewView(for: annotation, on: mapView)
@@ -818,7 +808,7 @@ final class WeatherMapViewModel {
     }
 
     private func applyOverlay(
-        image: UIImage,
+        image: CGImage,
         bbox: MapBBox,
         clipsToFinland: Bool = false,
         on mapView: MKMapView

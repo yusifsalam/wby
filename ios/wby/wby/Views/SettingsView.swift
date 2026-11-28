@@ -5,9 +5,20 @@ struct SettingsView: View {
     @AppStorage(MapRampStyle.storageKey) private var mapRamp: MapRampStyle = .smooth
     @State private var showingPurgeConfirmation = false
     @State private var cachePurged = false
+    #if os(macOS)
+    @AppStorage("showsMenuBarExtra") private var showsMenuBarExtra = true
+    #endif
 
     var body: some View {
         Form {
+            #if os(macOS)
+            Section {
+                Toggle("Show in Menu Bar", isOn: $showsMenuBarExtra)
+            } footer: {
+                Text("Keeps the temperature at your location in the menu bar.")
+            }
+            #endif
+
             Section {
                 Toggle("Dynamic Background Effects", isOn: $dynamicEffectsEnabled)
             } footer: {
@@ -59,7 +70,9 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        #if os(iOS)
         .navigationBarTitleDisplayMode(.large)
+        #endif
     }
 }
 

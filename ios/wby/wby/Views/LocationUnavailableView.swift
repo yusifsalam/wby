@@ -1,5 +1,7 @@
 import SwiftUI
+#if os(iOS)
 import UIKit
+#endif
 
 struct LocationUnavailableView: View {
     let isDenied: Bool
@@ -16,7 +18,7 @@ struct LocationUnavailableView: View {
                     Text("Allow location access in Settings to see weather here.")
                 } actions: {
                     Button("Open Settings") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                        if let url = Self.settingsURL {
                             openURL(url)
                         }
                     }
@@ -25,7 +27,7 @@ struct LocationUnavailableView: View {
                 ContentUnavailableView(
                     "Location Unavailable",
                     systemImage: "location.slash",
-                    description: Text("Pull down to try again.")
+                    description: Text(PlatformText.retryHint)
                 )
             } else {
                 ProgressView("Finding your location...")
@@ -34,6 +36,14 @@ struct LocationUnavailableView: View {
                     .padding(.top, 100)
             }
         }
+    }
+
+    private static var settingsURL: URL? {
+        #if os(iOS)
+        URL(string: UIApplication.openSettingsURLString)
+        #else
+        URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices")
+        #endif
     }
 }
 

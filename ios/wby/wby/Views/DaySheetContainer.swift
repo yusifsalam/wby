@@ -32,16 +32,40 @@ struct DaySheetContainer<Content: View>: View {
             DayStripView(details: details, selection: $selection)
                 .padding([.horizontal, .top])
                 .padding(.bottom, 8)
-            TabView(selection: $selection) {
-                ForEach(details.enumerated(), id: \.element.id) { i, detail in
-                    Tab(value: detail.id) {
-                        page(detail, at: i)
-                    }
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: .never))
+            pages
         }
     }
+
+    @ViewBuilder
+    private var pages: some View {
+        #if os(iOS)
+        TabView(selection: $selection) {
+            ForEach(details.enumerated(), id: \.element.id) { i, detail in
+                Tab(value: detail.id) {
+                    page(detail, at: i)
+                }
+            }
+        }
+        .tabViewStyle(.page(indexDisplayMode: .never))
+        #else
+        if let i = details.firstIndex(where: { $0.id == selection }) {
+            page(details[i], at: i)
+                .id(details[i].id)
+                .focusable()
+                .focusEffectDisabled()
+                .onKeyPress(.leftArrow) { step(to: i - 1) }
+                .onKeyPress(.rightArrow) { step(to: i + 1) }
+        }
+        #endif
+    }
+
+    #if os(macOS)
+    private func step(to target: Int) -> KeyPress.Result {
+        guard details.indices.contains(target) else { return .ignored }
+        withAnimation(.snappy) { selection = details[target].id }
+        return .handled
+    }
+    #endif
 
     private func page(_ detail: DayDetail, at i: Int) -> some View {
         ScrollView {

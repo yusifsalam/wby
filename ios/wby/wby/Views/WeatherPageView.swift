@@ -10,6 +10,7 @@ struct WeatherPageView: View {
     let disableAutoLoad: Bool
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.weatherRefreshRequest) private var refreshRequest
 
     @State private var displayedKey: WeatherStore.Key?
     @State private var climateNormals: ClimateNormalsResponse?
@@ -22,6 +23,9 @@ struct WeatherPageView: View {
     @State private var hourlyWindow: [HourlyForecast]?
     @State private var observedVisibility: ObservedVisibility?
     @State private var detailSheet: DetailSheet?
+    #if os(macOS)
+    @State private var tileMetrics: TileMetrics?
+    #endif
 
     private enum DetailSheet: String, Identifiable {
         case feelsLike
@@ -141,94 +145,16 @@ struct WeatherPageView: View {
             VStack(spacing: 8) {
                 if let weather, let coordinate {
                     headerSection(weather, scene: scene)
-                    if !weather.hourlyForecast.isEmpty {
-                        HourlyForecastCard(
-                            hourly: weather.hourlyForecast,
-                            timeZone: weather.resolvedTimeZone,
-                            coordinate: coordinate,
-                            elevationMeters: elevationMeters ?? 0,
-                            note: forecastNote(weather),
-                            current: weather.current
-                        )
+                    #if os(macOS)
+                    if let tileMetrics {
+                        tiledCards(weather, coordinate: coordinate, metrics: tileMetrics)
+                            .padding(.top, 12)
+                    } else {
+                        stackedCards(weather, coordinate: coordinate)
                     }
-                    CurrentConditionsCard(current: weather.current)
-                    dailyForecastSection(weather.dailyForecast, note: forecastNote(weather))
-                    HStack(alignment: .top, spacing: 12) {
-                        FeelsLikeCard(
-                            current: weather.current,
-                            onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .feelsLike }
-                        )
-                        UVIndexCard(
-                            uvIndex: weather.hourlyForecast.compactMap(\.uvCumulated).first
-                                ?? weather.dailyForecast.compactMap(\.uvIndexAvg).first,
-                            radiationGlobal: weather.current.resolvedRadiationGlobal
-                                ?? dailyResolvedRadiationGlobal(weather.dailyForecast),
-                            uvForecast: weather.uvForecast,
-                            timeZone: weather.resolvedTimeZone,
-                            days: weather.dailyForecast
-                        )
-                    }
-                    WindCard(
-                        current: weather.current,
-                        onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .wind }
-                    )
-                    HStack(alignment: .top, spacing: 12) {
-                        SunriseCard(
-                            coordinate: coordinate,
-                            referenceDate: weather.current.observedAt,
-                            elevationMeters: elevationMeters,
-                            timeZone: weather.resolvedTimeZone,
-                            days: weather.dailyForecast
-                        )
-                        PrecipitationCard(
-                            forecasts: weather.dailyForecast,
-                            timeZone: weather.resolvedTimeZone,
-                            onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .precipitation }
-                        )
-                    }
-                    PrecipitationMapCard(
-                        coordinate: coordinate,
-                        weatherService: weatherStore.service,
-                        timeZone: weather.resolvedTimeZone,
-                        refreshToken: lastUpdated,
-                        disableAutoLoad: disableAutoLoad,
-                        onOpenMap: { pager.showingMap = true }
-                    )
-                    HStack(alignment: .top, spacing: 12) {
-                        VisibilityCard(
-                            current: weather.current,
-                            onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .visibility }
-                        )
-                        HumidityCard(
-                            current: weather.current,
-                            onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .humidity }
-                        )
-                    }
-                    MoonPhaseCard(
-                        coordinate: coordinate,
-                        referenceDate: weather.current.observedAt,
-                        timeZone: weather.resolvedTimeZone
-                    )
-                    if let dailyClimateNormals {
-                        DailyClimateNormalsCard(
-                            normals: dailyClimateNormals,
-                            currentTemp: weather.current.resolvedTemperature,
-                            currentFeelsLike: weather.current.resolvedFeelsLike,
-                            currentWind: weather.current.resolvedWindSpeed,
-                            currentHumidity: weather.current.resolvedHumidity,
-                            currentSnowDepth: weather.current.snowDepth,
-                            todayForecast: weather.dailyForecast.first,
-                            timeZone: weather.resolvedTimeZone
-                        )
-                    } else if let climateNormals {
-                        ClimateNormalsCard(
-                            normals: climateNormals,
-                            currentTemp: weather.current.resolvedTemperature,
-                            todayWeatherHigh: weather.dailyForecast.first?.high,
-                            todayWeatherLow: weather.dailyForecast.first?.low,
-                            timeZone: weather.resolvedTimeZone
-                        )
-                    }
+                    #else
+                    stackedCards(weather, coordinate: coordinate)
+                    #endif
                     Text(observedCaption(weather))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -247,12 +173,25 @@ struct WeatherPageView: View {
                     ContentUnavailableView(
                         "No Weather Data",
                         systemImage: "cloud",
-                        description: Text(errorMessage ?? "Pull down to refresh")
+                        description: Text(errorMessage ?? PlatformText.refreshHint)
                     )
                 }
             }
+            #if os(iOS)
             .padding()
+            #else
+            .padding(TileMetrics.pagePadding)
+            .frame(maxWidth: TileMetrics.maxPageWidth)
+            .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity)
+            #endif
         }
+        #if os(macOS)
+        .onGeometryChange(for: TileMetrics?.self) { TileMetrics(pageWidth: $0.size.width) } action: { tileMetrics = $0 }
+        .onChange(of: refreshRequest) {
+            guard !disableAutoLoad else { return }
+            Task { await refresh(reload: true) }
+        }
+        #endif
         .onScrollGeometryChange(for: CGFloat.self) { geometry in
             geometry.contentOffset.y
         } action: { _, newValue in
@@ -277,6 +216,7 @@ struct WeatherPageView: View {
                         coordinate: coordinate,
                         elevationMeters: elevationMeters ?? 0
                     )
+                    .detailSheetChrome()
                 }
                 .task { await loadHourlyWindow(coord: coordinate) }
             }
@@ -289,40 +229,43 @@ struct WeatherPageView: View {
                     timeZone: weather.resolvedTimeZone
                 )
                 NavigationStack {
-                    switch sheet {
-                    case .feelsLike:
-                        FeelsLikeDetailView(
-                            details: details,
-                            current: weather.current,
-                            isLoadingHours: hourlyWindow == nil,
-                            coordinate: coordinate,
-                            elevationMeters: elevationMeters ?? 0
-                        )
-                    case .wind:
-                        WindDetailView(
-                            details: details,
-                            current: weather.current,
-                            isLoadingHours: hourlyWindow == nil
-                        )
-                    case .precipitation:
-                        PrecipitationDetailView(
-                            details: details,
-                            isLoadingHours: hourlyWindow == nil
-                        )
-                    case .visibility:
-                        VisibilityDetailView(
-                            details: details,
-                            current: weather.current,
-                            observed: observedVisibility,
-                            isLoadingHours: hourlyWindow == nil
-                        )
-                    case .humidity:
-                        HumidityDetailView(
-                            details: details,
-                            current: weather.current,
-                            isLoadingHours: hourlyWindow == nil
-                        )
+                    Group {
+                        switch sheet {
+                        case .feelsLike:
+                            FeelsLikeDetailView(
+                                details: details,
+                                current: weather.current,
+                                isLoadingHours: hourlyWindow == nil,
+                                coordinate: coordinate,
+                                elevationMeters: elevationMeters ?? 0
+                            )
+                        case .wind:
+                            WindDetailView(
+                                details: details,
+                                current: weather.current,
+                                isLoadingHours: hourlyWindow == nil
+                            )
+                        case .precipitation:
+                            PrecipitationDetailView(
+                                details: details,
+                                isLoadingHours: hourlyWindow == nil
+                            )
+                        case .visibility:
+                            VisibilityDetailView(
+                                details: details,
+                                current: weather.current,
+                                observed: observedVisibility,
+                                isLoadingHours: hourlyWindow == nil
+                            )
+                        case .humidity:
+                            HumidityDetailView(
+                                details: details,
+                                current: weather.current,
+                                isLoadingHours: hourlyWindow == nil
+                            )
+                        }
                     }
+                    .detailSheetChrome()
                 }
                 .task { await loadHourlyWindow(coord: coordinate) }
             }
@@ -347,8 +290,273 @@ struct WeatherPageView: View {
         }
     }
 
+    // MARK: - Cards
+
+    @ViewBuilder
+    private func stackedCards(_ weather: WeatherResponse, coordinate: CLLocationCoordinate2D) -> some View {
+        hourlyCard(weather, coordinate: coordinate)
+        CurrentConditionsCard(current: weather.current)
+        dailyForecastSection(weather.dailyForecast, note: forecastNote(weather))
+        HStack(alignment: .top, spacing: 12) {
+            feelsLikeCard(weather)
+            uvIndexCard(weather)
+        }
+        windCard(weather)
+        HStack(alignment: .top, spacing: 12) {
+            sunriseCard(weather, coordinate: coordinate)
+            precipitationCard(weather)
+        }
+        precipitationMapCard(weather, coordinate: coordinate)
+        HStack(alignment: .top, spacing: 12) {
+            visibilityCard(weather)
+            humidityCard(weather)
+        }
+        moonPhaseCard(weather, coordinate: coordinate)
+        normalsCard(weather)
+    }
+
+    #if os(macOS)
+    @ViewBuilder
+    private func tiledCards(
+        _ weather: WeatherResponse,
+        coordinate: CLLocationCoordinate2D,
+        metrics m: TileMetrics
+    ) -> some View {
+        if m.columns >= 6 {
+            VStack(spacing: m.spacing) {
+                HStack(spacing: m.spacing) {
+                    windCard(weather).tile(m, span: 2, height: m.leadRow)
+                    hourlyCard(weather, coordinate: coordinate).tile(m, span: 4, height: m.leadRow)
+                }
+                HStack(alignment: .top, spacing: m.spacing) {
+                    VStack(spacing: m.spacing) {
+                        HStack(spacing: m.spacing) {
+                            sunriseCard(weather, coordinate: coordinate).tile(m)
+                            uvIndexCard(weather).tile(m)
+                        }
+                        HStack(spacing: m.spacing) {
+                            feelsLikeCard(weather).tile(m)
+                            precipitationCard(weather).tile(m)
+                        }
+                        HStack(spacing: m.spacing) {
+                            visibilityCard(weather).tile(m)
+                            humidityCard(weather).tile(m)
+                        }
+                    }
+                    dailyForecastSection(weather.dailyForecast, note: forecastNote(weather))
+                        .tile(m, span: 2, rows: 3)
+                    VStack(spacing: m.spacing) {
+                        precipitationMapCard(weather, coordinate: coordinate).tile(m, span: 2, rows: 2)
+                        moonPhaseCard(weather, coordinate: coordinate).tile(m, span: 2)
+                    }
+                }
+                footerCards(weather, metrics: m, span: 3)
+            }
+        } else {
+            VStack(spacing: m.spacing) {
+                hourlyCard(weather, coordinate: coordinate).tile(m, span: 4, height: m.leadRow)
+                HStack(alignment: .top, spacing: m.spacing) {
+                    dailyForecastSection(weather.dailyForecast, note: forecastNote(weather))
+                        .tile(m, span: 2, rows: 3)
+                    VStack(spacing: m.spacing) {
+                        windCard(weather).tile(m, span: 2)
+                        HStack(spacing: m.spacing) {
+                            feelsLikeCard(weather).tile(m)
+                            uvIndexCard(weather).tile(m)
+                        }
+                        HStack(spacing: m.spacing) {
+                            sunriseCard(weather, coordinate: coordinate).tile(m)
+                            precipitationCard(weather).tile(m)
+                        }
+                    }
+                }
+                HStack(alignment: .top, spacing: m.spacing) {
+                    precipitationMapCard(weather, coordinate: coordinate).tile(m, span: 2, rows: 2)
+                    VStack(spacing: m.spacing) {
+                        HStack(spacing: m.spacing) {
+                            visibilityCard(weather).tile(m)
+                            humidityCard(weather).tile(m)
+                        }
+                        moonPhaseCard(weather, coordinate: coordinate).tile(m, span: 2)
+                    }
+                }
+                footerCards(weather, metrics: m, span: 2)
+            }
+        }
+    }
+
+    private func footerCards(_ weather: WeatherResponse, metrics m: TileMetrics, span: Int) -> some View {
+        HStack(alignment: .top, spacing: m.spacing) {
+            normalsCard(weather)
+                .frame(width: m.width(span))
+                .frame(maxHeight: .infinity)
+            CurrentConditionsCard(current: weather.current)
+                .frame(width: m.width(span))
+                .frame(maxHeight: .infinity)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    #endif
+
+    @ViewBuilder
+    private func hourlyCard(_ weather: WeatherResponse, coordinate: CLLocationCoordinate2D) -> some View {
+        if !weather.hourlyForecast.isEmpty {
+            HourlyForecastCard(
+                hourly: weather.hourlyForecast,
+                timeZone: weather.resolvedTimeZone,
+                coordinate: coordinate,
+                elevationMeters: elevationMeters ?? 0,
+                note: forecastNote(weather),
+                current: weather.current
+            )
+        }
+    }
+
+    private func feelsLikeCard(_ weather: WeatherResponse) -> some View {
+        FeelsLikeCard(
+            current: weather.current,
+            onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .feelsLike }
+        )
+    }
+
+    private func uvIndexCard(_ weather: WeatherResponse) -> some View {
+        UVIndexCard(
+            uvIndex: weather.hourlyForecast.compactMap(\.uvCumulated).first
+                ?? weather.dailyForecast.compactMap(\.uvIndexAvg).first,
+            radiationGlobal: weather.current.resolvedRadiationGlobal
+                ?? dailyResolvedRadiationGlobal(weather.dailyForecast),
+            uvForecast: weather.uvForecast,
+            timeZone: weather.resolvedTimeZone,
+            days: weather.dailyForecast
+        )
+    }
+
+    private func windCard(_ weather: WeatherResponse) -> some View {
+        WindCard(
+            current: weather.current,
+            onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .wind }
+        )
+    }
+
+    private func sunriseCard(_ weather: WeatherResponse, coordinate: CLLocationCoordinate2D) -> some View {
+        SunriseCard(
+            coordinate: coordinate,
+            referenceDate: weather.current.observedAt,
+            elevationMeters: elevationMeters,
+            timeZone: weather.resolvedTimeZone,
+            days: weather.dailyForecast
+        )
+    }
+
+    private func precipitationCard(_ weather: WeatherResponse) -> some View {
+        PrecipitationCard(
+            forecasts: weather.dailyForecast,
+            timeZone: weather.resolvedTimeZone,
+            onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .precipitation }
+        )
+    }
+
+    private func precipitationMapCard(_ weather: WeatherResponse, coordinate: CLLocationCoordinate2D) -> some View {
+        PrecipitationMapCard(
+            coordinate: coordinate,
+            weatherService: weatherStore.service,
+            timeZone: weather.resolvedTimeZone,
+            refreshToken: lastUpdated,
+            disableAutoLoad: disableAutoLoad,
+            onOpenMap: { pager.showingMap = true }
+        )
+    }
+
+    private func visibilityCard(_ weather: WeatherResponse) -> some View {
+        VisibilityCard(
+            current: weather.current,
+            onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .visibility }
+        )
+    }
+
+    private func humidityCard(_ weather: WeatherResponse) -> some View {
+        HumidityCard(
+            current: weather.current,
+            onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .humidity }
+        )
+    }
+
+    private func moonPhaseCard(_ weather: WeatherResponse, coordinate: CLLocationCoordinate2D) -> some View {
+        MoonPhaseCard(
+            coordinate: coordinate,
+            referenceDate: weather.current.observedAt,
+            timeZone: weather.resolvedTimeZone
+        )
+    }
+
+    @ViewBuilder
+    private func normalsCard(_ weather: WeatherResponse) -> some View {
+        if let dailyClimateNormals {
+            DailyClimateNormalsCard(
+                normals: dailyClimateNormals,
+                currentTemp: weather.current.resolvedTemperature,
+                currentFeelsLike: weather.current.resolvedFeelsLike,
+                currentWind: weather.current.resolvedWindSpeed,
+                currentHumidity: weather.current.resolvedHumidity,
+                currentSnowDepth: weather.current.snowDepth,
+                todayForecast: weather.dailyForecast.first,
+                timeZone: weather.resolvedTimeZone
+            )
+        } else if let climateNormals {
+            ClimateNormalsCard(
+                normals: climateNormals,
+                currentTemp: weather.current.resolvedTemperature,
+                todayWeatherHigh: weather.dailyForecast.first?.high,
+                todayWeatherLow: weather.dailyForecast.first?.low,
+                timeZone: weather.resolvedTimeZone
+            )
+        }
+    }
+
     // MARK: - Header
 
+    #if os(macOS)
+    private func headerSection(_ weather: WeatherResponse, scene: WeatherScene) -> some View {
+        let primary: Color = scene.prefersLightForeground ? .white : .primary
+        let secondary: Color = scene.prefersLightForeground ? .white.opacity(0.78) : .secondary
+        let temperature = weather.current.resolvedTemperature ?? currentHourForecast(weather)?.temperature
+        let today = weather.dailyForecast.first
+        return VStack(spacing: 2) {
+            if case .gps = location {
+                Label("MY LOCATION", systemImage: "location.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(secondary)
+            }
+            Text(locationName ?? weather.station.name)
+                .font(.system(size: 28, weight: .medium))
+                .foregroundStyle(primary)
+            Text(temperature.map { "\($0.displayText())°" } ?? "--")
+                .font(.system(size: 76, weight: .thin))
+                .foregroundStyle(primary)
+            if let condition = WeatherSymbols.conditionDescription(from: weather) {
+                Text(condition)
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(primary)
+            }
+            if let high = today?.high, let low = today?.low {
+                Text("H:\(high.displayText())°  L:\(low.displayText())°")
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(primary)
+            }
+            if weather.current.resolvedTemperature == nil, temperature != nil {
+                Text("Forecast · no recent observation")
+                    .font(.subheadline)
+                    .foregroundStyle(secondary)
+            }
+            if entry?.isSavedCopy == true {
+                Text("Offline · showing saved data")
+                    .font(.subheadline)
+                    .foregroundStyle(secondary)
+            }
+        }
+        .padding(.top, 12)
+    }
+    #else
     private func headerSection(_ weather: WeatherResponse, scene: WeatherScene) -> some View {
         let primary: Color = scene.prefersLightForeground ? .white : .primary
         let secondary: Color = scene.prefersLightForeground ? .white.opacity(0.78) : .secondary
@@ -388,6 +596,7 @@ struct WeatherPageView: View {
         }
         .padding(.top, 20)
     }
+    #endif
 
     private func currentHourForecast(_ weather: WeatherResponse) -> HourlyForecast? {
         let now = Date()
@@ -456,6 +665,9 @@ struct WeatherPageView: View {
                         timeZone: weather?.resolvedTimeZone ?? TimeZone(identifier: "Europe/Helsinki")!
                     )
                     .contentShape(Rectangle())
+                    #if os(macOS)
+                    .frame(maxHeight: .infinity)
+                    #endif
                 }
                 .buttonStyle(.plain)
                 if day.id != forecasts.last?.id {
@@ -675,3 +887,54 @@ enum PreviewData {
         disableAutoLoad: true
     )
 }
+
+#if os(macOS)
+/// The square-tile grid of the Mac weather page: six columns on wide
+/// windows, four on medium ones, and the stacked iOS column below that.
+nonisolated struct TileMetrics: Equatable {
+    static let pagePadding: CGFloat = 20
+    static let maxPageWidth: CGFloat = 1320
+    private static let minimumUnit: CGFloat = 168
+
+    private static let gap: CGFloat = 14
+
+    let columns: Int
+    let unit: CGFloat
+
+    var spacing: CGFloat { Self.gap }
+
+    init?(pageWidth: CGFloat) {
+        let content = min(pageWidth, Self.maxPageWidth) - 2 * Self.pagePadding
+        for columns in [6, 4] {
+            let unit = ((content - Self.gap * CGFloat(columns - 1)) / CGFloat(columns)).rounded(.down)
+            if unit >= Self.minimumUnit {
+                self.columns = columns
+                self.unit = unit
+                return
+            }
+        }
+        return nil
+    }
+
+    var row: CGFloat { max(unit, 184) }
+    var leadRow: CGFloat { max(unit, 196) }
+
+    func width(_ span: Int) -> CGFloat {
+        unit * CGFloat(span) + spacing * CGFloat(span - 1)
+    }
+
+    func height(_ rows: Int) -> CGFloat {
+        row * CGFloat(rows) + spacing * CGFloat(rows - 1)
+    }
+}
+
+private extension View {
+    func tile(_ metrics: TileMetrics, span: Int = 1, rows: Int = 1) -> some View {
+        frame(width: metrics.width(span), height: metrics.height(rows))
+    }
+
+    func tile(_ metrics: TileMetrics, span: Int, height: CGFloat) -> some View {
+        frame(width: metrics.width(span), height: height)
+    }
+}
+#endif

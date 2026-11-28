@@ -58,6 +58,7 @@ struct DailyClimateNormalsCard: View {
         .sheet(isPresented: $showingDetail) {
             NavigationStack {
                 DailyClimateNormalsDetailView(comparison: comparison)
+                    .detailSheetChrome(showsDone: false)
             }
         }
     }

@@ -28,7 +28,7 @@ struct HourlyForecastCard: View {
                     }
                 }
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
         }
         .weatherCard()
     }

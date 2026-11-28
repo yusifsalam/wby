@@ -1,6 +1,5 @@
 import MapKit
 import Synchronization
-import UIKit
 
 // UIKit/MapKit bridge retained for custom raster temperature overlay rendering.
 // The rest of WeatherMapView can be migrated independently.
@@ -12,14 +11,14 @@ nonisolated final class TemperatureImageOverlay: NSObject, MKOverlay {
     // coastline (matching the web map). Precipitation stays unclipped: rain
     // over the sea is real data.
     let clipsToFinland: Bool
-    private let storedImage: Mutex<UIImage>
+    private let storedImage: Mutex<CGImage>
 
-    var image: UIImage {
+    var image: CGImage {
         get { storedImage.withLock { $0 } }
         set { storedImage.withLock { $0 = newValue } }
     }
 
-    init(bbox: MapBBox, image: UIImage, clipsToFinland: Bool = false) {
+    init(bbox: MapBBox, image: CGImage, clipsToFinland: Bool = false) {
         self.bbox = bbox
         self.storedImage = Mutex(image)
         self.clipsToFinland = clipsToFinland
@@ -48,9 +47,9 @@ final class TemperatureOverlayRenderer: MKOverlayRenderer {
 
     nonisolated override func draw(_ mapRect: MKMapRect, zoomScale: MKZoomScale, in context: CGContext) {
         guard
-            let overlay = overlay as? TemperatureImageOverlay,
-            let cgImage = overlay.image.cgImage
+            let overlay = overlay as? TemperatureImageOverlay
         else { return }
+        let cgImage = overlay.image
 
         let overlayRect = overlay.boundingMapRect
         guard mapRect.intersects(overlayRect) else { return }

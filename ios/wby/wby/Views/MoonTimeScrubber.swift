@@ -38,7 +38,7 @@ struct MoonTimeScrubber: View {
                 }
                 .scrollTargetLayout()
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .scrollTargetBehavior(.viewAligned)
             .scrollPosition($position)
             .contentMargins(.horizontal, geo.size.width / 2, for: .scrollContent)

@@ -238,6 +238,6 @@ private enum WeatherMapPreviewAssets {
                 options: []
             )
         }
-        return OverlaySeed(image: image, bbox: .finland)
+        return OverlaySeed(image: image.cgImage!, bbox: .finland)
     }
 }

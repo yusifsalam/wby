@@ -28,25 +28,11 @@ struct DayDetailView: View {
     }
 
     var body: some View {
-        TabView(selection: $selection) {
-            ForEach(details) { detail in
-                ScrollView {
-                    DayPanelView(
-                        detail: detail,
-                        isLoadingHours: isLoadingHours,
-                        coordinate: coordinate,
-                        elevationMeters: elevationMeters
-                    )
-                    .padding()
-                }
-                .tag(detail.id)
-            }
-        }
-        .tabViewStyle(.page(indexDisplayMode: .never))
+        pages
         .navigationTitle(details.indices.contains(index) ? details[index].shortTitle : "Forecast")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .toolbar {
-            ToolbarItemGroup(placement: .topBarLeading) {
+            ToolbarItemGroup(placement: .leadingBar) {
                 Button {
                     move(by: -1)
                 } label: {
@@ -60,6 +46,36 @@ struct DayDetailView: View {
                 }
                 .disabled(index >= details.count - 1)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var pages: some View {
+        #if os(iOS)
+        TabView(selection: $selection) {
+            ForEach(details) { detail in
+                panel(detail)
+                    .tag(detail.id)
+            }
+        }
+        .tabViewStyle(.page(indexDisplayMode: .never))
+        #else
+        if details.indices.contains(index) {
+            panel(details[index])
+                .id(details[index].id)
+        }
+        #endif
+    }
+
+    private func panel(_ detail: DayDetail) -> some View {
+        ScrollView {
+            DayPanelView(
+                detail: detail,
+                isLoadingHours: isLoadingHours,
+                coordinate: coordinate,
+                elevationMeters: elevationMeters
+            )
+            .padding()
         }
     }
 

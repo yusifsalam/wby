@@ -65,7 +65,9 @@ struct HalfCard<AdditionalContent: View>: View {
             }
         }
         .weatherCard()
+        #if os(iOS)
         .frame(minHeight: 200, maxHeight: 300)
+        #endif
     }
 }
 

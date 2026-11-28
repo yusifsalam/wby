@@ -22,7 +22,7 @@ struct PrecipitationDetailView: View {
             content(detail)
         }
         .navigationTitle("Precipitation")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .onChange(of: selection) {
             selectedHour = nil
             selectedChanceHour = nil

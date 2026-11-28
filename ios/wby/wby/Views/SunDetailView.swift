@@ -52,7 +52,7 @@ struct SunDetailView: View {
             }
         }
         .navigationTitle("Sunrise and Sunset")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .onChange(of: selection) { selectedTime = nil }
     }
 

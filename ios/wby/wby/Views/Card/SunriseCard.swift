@@ -42,6 +42,7 @@ struct SunriseCard: View {
                         timeZone: timeZone,
                         elevationMeters: elevationMeters ?? 0
                     )
+                    .detailSheetChrome()
                 }
             }
         }

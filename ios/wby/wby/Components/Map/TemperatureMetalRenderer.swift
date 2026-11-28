@@ -1,7 +1,7 @@
 import Foundation
 import Metal
+import CoreGraphics
 import simd
-import UIKit
 
 private let maxSampleCount = 2048
 private let coverageInner: Float = 0.35
@@ -207,7 +207,7 @@ final class TemperatureMetalRenderer {
         return true
     }
 
-    func renderImage(bounds: MercatorBounds, width: Int, height: Int) -> UIImage? {
+    func renderImage(bounds: MercatorBounds, width: Int, height: Int) -> CGImage? {
         guard width > 0, height > 0 else { return nil }
         switch mode {
         case .points where sampleCount > 0: break
@@ -295,6 +295,6 @@ final class TemperatureMetalRenderer {
               )
         else { return nil }
 
-        return UIImage(cgImage: image)
+        return image
     }
 }
