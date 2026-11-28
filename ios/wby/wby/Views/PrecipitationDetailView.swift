@@ -103,7 +103,6 @@ struct PrecipitationDetailView: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(PrecipitationIntensity.amountText(amount))
                     .font(.system(size: 34, weight: .semibold))
-                    .contentTransition(.numericText())
                 Text("mm")
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(.secondary)

@@ -146,29 +146,16 @@ struct SunDetailView: View {
     // MARK: - Rows
 
     private func rows(_ day: Sun.Day) -> some View {
-        let items: [(String, String)] = [
-            ("First Light", day.firstLight.map(time) ?? "None"),
-            ("Sunrise", day.sunrise.map(time) ?? "None"),
-            ("Sunset", day.sunset.map(time) ?? "None"),
-            ("Last Light", day.lastLight.map(time) ?? "None"),
-            ("Total Daylight", SunFormat.duration(day.daylight)),
-        ]
-        return VStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                if index > 0 {
-                    Divider().overlay(Color.primary.opacity(0.16))
-                }
-                HStack {
-                    Text(item.0)
-                    Spacer()
-                    Text(item.1)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-                .font(.subheadline)
-                .padding(.vertical, 12)
-                .accessibilityElement(children: .combine)
-            }
+        VStack(spacing: 0) {
+            InfoRow(label: "First Light", value: day.firstLight.map(time) ?? "None")
+            InfoRowDivider()
+            InfoRow(label: "Sunrise", value: day.sunrise.map(time) ?? "None")
+            InfoRowDivider()
+            InfoRow(label: "Sunset", value: day.sunset.map(time) ?? "None")
+            InfoRowDivider()
+            InfoRow(label: "Last Light", value: day.lastLight.map(time) ?? "None")
+            InfoRowDivider()
+            InfoRow(label: "Total Daylight", value: SunFormat.duration(day.daylight))
         }
     }
 

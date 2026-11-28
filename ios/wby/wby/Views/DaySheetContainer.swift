@@ -33,9 +33,10 @@ struct DaySheetContainer<Content: View>: View {
                 .padding([.horizontal, .top])
                 .padding(.bottom, 8)
             TabView(selection: $selection) {
-                ForEach(details.indices, id: \.self) { i in
-                    page(details[i], at: i)
-                        .tag(details[i].id)
+                ForEach(details.enumerated(), id: \.element.id) { i, detail in
+                    Tab(value: detail.id) {
+                        page(detail, at: i)
+                    }
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))

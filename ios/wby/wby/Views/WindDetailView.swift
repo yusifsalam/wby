@@ -100,7 +100,6 @@ struct WindDetailView: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(values.speed)
                     .font(.system(size: 34, weight: .semibold))
-                    .contentTransition(.numericText())
                 Text("m/s")
                     .font(.title3)
                     .foregroundStyle(.secondary)

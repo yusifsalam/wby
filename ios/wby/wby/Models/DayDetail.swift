@@ -176,25 +176,30 @@ struct DayDetail: Identifiable {
         return "\(Int(value.rounded())) m/s"
     }
 
-    private static func formatter(_ format: String, _ timeZone: TimeZone) -> DateFormatter {
+    private struct FormatterKey: Hashable {
+        let format: String
+        let timeZone: TimeZone
+        let posix: Bool
+    }
+
+    private static var formatters: [FormatterKey: DateFormatter] = [:]
+
+    private static func formatter(_ format: String, _ timeZone: TimeZone, posix: Bool = true) -> DateFormatter {
+        let key = FormatterKey(format: format, timeZone: timeZone, posix: posix)
+        if let cached = formatters[key] { return cached }
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.locale = posix ? Locale(identifier: "en_US_POSIX") : .autoupdatingCurrent
         formatter.dateFormat = format
         formatter.timeZone = timeZone
+        formatters[key] = formatter
         return formatter
     }
 
     private static func weekdayFormatter(_ timeZone: TimeZone) -> DateFormatter {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "EEEE"
-        formatter.timeZone = timeZone
-        return formatter
+        formatter("EEEE", timeZone, posix: false)
     }
 
     private static func longDateFormatter(_ timeZone: TimeZone) -> DateFormatter {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "EEEE d MMMM"
-        formatter.timeZone = timeZone
-        return formatter
+        formatter("EEEE d MMMM", timeZone, posix: false)
     }
 }

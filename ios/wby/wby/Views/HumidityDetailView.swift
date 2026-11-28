@@ -87,7 +87,6 @@ struct HumidityDetailView: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(humidity.map { "\(Int($0.rounded()))" } ?? "--")
                     .font(.system(size: 34, weight: .semibold))
-                    .contentTransition(.numericText())
                 Text("%")
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(.secondary)

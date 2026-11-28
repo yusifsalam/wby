@@ -104,7 +104,6 @@ struct VisibilityDetailView: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(value)
                     .font(.system(size: 34, weight: .semibold))
-                    .contentTransition(.numericText())
                 Text(unit)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(.secondary)
