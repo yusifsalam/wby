@@ -25,6 +25,7 @@ struct WeatherPageView: View {
     private enum DetailSheet: String, Identifiable {
         case feelsLike
         case wind
+        case precipitation
 
         var id: Self { self }
     }
@@ -176,7 +177,11 @@ struct WeatherPageView: View {
                             timeZone: weather.resolvedTimeZone,
                             days: weather.dailyForecast
                         )
-                        PrecipitationCard(forecasts: weather.dailyForecast, timeZone: weather.resolvedTimeZone)
+                        PrecipitationCard(
+                            forecasts: weather.dailyForecast,
+                            timeZone: weather.resolvedTimeZone,
+                            onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .precipitation }
+                        )
                     }
                     PrecipitationMapCard(
                         coordinate: coordinate,
@@ -288,6 +293,11 @@ struct WeatherPageView: View {
                         WindDetailView(
                             details: details,
                             current: weather.current,
+                            isLoadingHours: hourlyWindow == nil
+                        )
+                    case .precipitation:
+                        PrecipitationDetailView(
+                            details: details,
                             isLoadingHours: hourlyWindow == nil
                         )
                     }

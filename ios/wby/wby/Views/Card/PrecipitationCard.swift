@@ -3,8 +3,25 @@ import SwiftUI
 struct PrecipitationCard: View {
     let forecasts: [DailyForecast]
     let timeZone: TimeZone
+    var onOpen: (() -> Void)?
 
     var body: some View {
+        if let onOpen {
+            Button(action: onOpen) {
+                card.overlay(alignment: .topTrailing) {
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .padding(16)
+                }
+            }
+            .buttonStyle(.plain)
+        } else {
+            card
+        }
+    }
+
+    private var card: some View {
         HalfCard(
             title: "PRECIPITATION",
             icon: "drop.fill",
@@ -106,7 +123,8 @@ struct PrecipitationCard: View {
                 DailyForecast(date: "2026-02-16", high: -3, low: -9, symbol: "3", windSpeedAvg: 2.7, precipitationMm: 0.0),
                 DailyForecast(date: "2026-02-17", high: -1, low: -6, symbol: "41", windSpeedAvg: 4.2, precipitationMm: 2.4),
             ],
-            timeZone: TimeZone(identifier: "Europe/Helsinki")!
+            timeZone: TimeZone(identifier: "Europe/Helsinki")!,
+            onOpen: {}
         )
         .padding()
     }
