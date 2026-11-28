@@ -1,3 +1,4 @@
+import Accelerate
 import Foundation
 import Metal
 import CoreGraphics
@@ -177,20 +178,40 @@ final class TemperatureMetalRenderer {
         descriptor.storageMode = .shared
         guard let texture = device.makeTexture(descriptor: descriptor) else { return false }
 
-        var texels = [Float16](repeating: 0, count: grid.rows * grid.cols * 2)
+        let rowValues = grid.cols * 2
+        var source = [Float](repeating: 0, count: grid.rows * rowValues)
         for (i, value) in grid.values.enumerated() {
             if let value {
-                texels[i * 2] = Float16(value)      // temp · valid
-                texels[i * 2 + 1] = 1                // valid
+                source[i * 2] = Float(value)        // temp · valid
+                source[i * 2 + 1] = 1                // valid
             }
             // nil cell stays (0, 0): zero weight, excluded by normalized convolution.
         }
+        var texels = [UInt16](repeating: 0, count: source.count)
+        let converted = source.withUnsafeMutableBytes { src in
+            texels.withUnsafeMutableBytes { dst in
+                var floats = vImage_Buffer(
+                    data: src.baseAddress,
+                    height: vImagePixelCount(grid.rows),
+                    width: vImagePixelCount(rowValues),
+                    rowBytes: rowValues * MemoryLayout<Float>.stride
+                )
+                var halves = vImage_Buffer(
+                    data: dst.baseAddress,
+                    height: vImagePixelCount(grid.rows),
+                    width: vImagePixelCount(rowValues),
+                    rowBytes: rowValues * MemoryLayout<UInt16>.stride
+                )
+                return vImageConvert_PlanarFtoPlanar16F(&floats, &halves, vImage_Flags(kvImageNoFlags)) == kvImageNoError
+            }
+        }
+        guard converted else { return false }
         texels.withUnsafeBytes { raw in
             texture.replace(
                 region: MTLRegionMake2D(0, 0, grid.cols, grid.rows),
                 mipmapLevel: 0,
                 withBytes: raw.baseAddress!,
-                bytesPerRow: grid.cols * 2 * MemoryLayout<Float16>.stride
+                bytesPerRow: rowValues * MemoryLayout<UInt16>.stride
             )
         }
 
