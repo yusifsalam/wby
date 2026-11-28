@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The shared frame of the per-day detail sheets: a day strip, the selected
-/// date with previous/next buttons, and the day's content once its hours are
-/// loaded.
+/// The shared frame of the per-day detail sheets: a pinned day strip over
+/// horizontally swipeable day pages, each with the date, previous/next buttons,
+/// and the day's content once its hours are loaded.
 struct DaySheetContainer<Content: View>: View {
     let details: [DayDetail]
     let isLoadingHours: Bool
@@ -27,51 +27,60 @@ struct DaySheetContainer<Content: View>: View {
         self.content = content
     }
 
-    private var index: Int {
-        details.firstIndex { $0.id == selection } ?? 0
-    }
-
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                DayStripView(details: details, selection: $selection)
-                if details.indices.contains(index) {
-                    let detail = details[index]
-                    dateHeader(detail)
-                    Divider()
-                    if isAvailable(detail) {
-                        content(detail)
-                    } else if isLoadingHours {
-                        ProgressView("Loading hours…")
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 24)
-                    } else {
-                        Text(unavailableMessage)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
+        VStack(spacing: 0) {
+            DayStripView(details: details, selection: $selection)
+                .padding([.horizontal, .top])
+                .padding(.bottom, 8)
+            TabView(selection: $selection) {
+                ForEach(details.indices, id: \.self) { i in
+                    page(details[i], at: i)
+                        .tag(details[i].id)
                 }
             }
-            .padding()
+            .tabViewStyle(.page(indexDisplayMode: .never))
         }
     }
 
-    private func dateHeader(_ detail: DayDetail) -> some View {
+    private func page(_ detail: DayDetail, at i: Int) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                dateHeader(detail, at: i)
+                Divider()
+                if isAvailable(detail) {
+                    content(detail)
+                } else if isLoadingHours {
+                    ProgressView("Loading hours…")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 24)
+                } else {
+                    Text(unavailableMessage)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding([.horizontal, .bottom])
+            .padding(.top, 8)
+        }
+    }
+
+    private func dateHeader(_ detail: DayDetail, at i: Int) -> some View {
         HStack {
-            stepButton("chevron.left", label: "Previous day", delta: -1)
+            stepButton("chevron.left", label: "Previous day", target: i - 1)
             Spacer()
             Text(detail.fullDate)
                 .font(.headline)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Spacer()
-            stepButton("chevron.right", label: "Next day", delta: 1)
+            stepButton("chevron.right", label: "Next day", target: i + 1)
         }
     }
 
-    private func stepButton(_ systemImage: String, label: String, delta: Int) -> some View {
+    private func stepButton(_ systemImage: String, label: String, target: Int) -> some View {
         Button {
-            move(by: delta)
+            guard details.indices.contains(target) else { return }
+            withAnimation(.snappy) { selection = details[target].id }
         } label: {
             Image(systemName: systemImage)
                 .font(.subheadline.weight(.semibold))
@@ -79,14 +88,8 @@ struct DaySheetContainer<Content: View>: View {
                 .background(.fill.tertiary, in: Circle())
         }
         .buttonStyle(.plain)
-        .disabled(!details.indices.contains(index + delta))
+        .disabled(!details.indices.contains(target))
         .accessibilityLabel(label)
-    }
-
-    private func move(by delta: Int) {
-        let target = index + delta
-        guard details.indices.contains(target) else { return }
-        withAnimation(.snappy) { selection = details[target].id }
     }
 }
 
