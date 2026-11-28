@@ -7,8 +7,6 @@ struct PrecipitationAmountChart: View {
     let detail: DayDetail
     @Binding var selectedHour: HourlyForecast?
 
-    @State private var selectedX: Double?
-
     private struct Bar: Identifiable {
         let hour: HourlyForecast
         let x: Double
@@ -81,17 +79,7 @@ struct PrecipitationAmountChart: View {
         .chartYScale(domain: 0...1)
         .chartXAxis { HourAxis.marks }
         .chartYAxis(.hidden)
-        .chartXSelection(value: $selectedX)
-        .onChange(of: selectedX) {
-            guard let selectedX else {
-                selectedHour = nil
-                return
-            }
-            let nearest = detail.hours.min { abs(hourX($0) - selectedX) < abs(hourX($1) - selectedX) }
-            if nearest?.time != selectedHour?.time {
-                selectedHour = nearest
-            }
-        }
+        .chartHourSelection(in: detail, hours: detail.hours, selection: $selectedHour)
         .frame(height: 170)
     }
 }

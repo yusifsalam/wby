@@ -9,8 +9,6 @@ struct VisibilityChart: View {
     let visibility: (HourlyForecast) -> Double?
     @Binding var selectedHour: HourlyForecast?
 
-    @State private var selectedX: Double?
-
     private static let maxKm = 50.0
 
     private struct Sample: Identifiable {
@@ -94,17 +92,7 @@ struct VisibilityChart: View {
                 }
             }
         }
-        .chartXSelection(value: $selectedX)
-        .onChange(of: selectedX) {
-            guard let selectedX else {
-                selectedHour = nil
-                return
-            }
-            let nearest = samples.min { abs($0.x - selectedX) < abs($1.x - selectedX) }
-            if nearest?.hour.time != selectedHour?.time {
-                selectedHour = nearest?.hour
-            }
-        }
+        .chartHourSelection(in: detail, hours: samples.map(\.hour), selection: $selectedHour)
         .frame(height: 200)
     }
 }

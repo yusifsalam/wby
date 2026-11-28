@@ -12,8 +12,6 @@ struct SunPathChart: View {
     var now: Date?
     @Binding var selectedTime: Date?
 
-    @State private var rawSelection: Date?
-
     private struct Sample: Identifiable {
         let time: Date
         let elevation: Double
@@ -105,20 +103,34 @@ struct SunPathChart: View {
                 }
             }
         }
-        .chartXSelection(value: $rawSelection)
-        .onChange(of: rawSelection) {
-            guard let rawSelection else {
-                selectedTime = nil
-                return
-            }
-            let offset = (rawSelection.timeIntervalSince(day.start) / 60).rounded() * 60
-            let time = day.start.addingTimeInterval(min(max(offset, 0), length - 60))
-            if time != selectedTime {
-                selectedTime = time
-            }
-        }
+        .modifier(MinuteSelection(start: day.start, length: length, selectedTime: $selectedTime))
         .frame(height: 198)
         .accessibilityHidden(true)
+    }
+
+    /// Turns a sideways drag into a whole minute of the day.
+    private struct MinuteSelection: ViewModifier {
+        let start: Date
+        let length: TimeInterval
+        @Binding var selectedTime: Date?
+
+        @State private var rawSelection: Date?
+
+        func body(content: Content) -> some View {
+            content
+                .chartXSelection(value: $rawSelection)
+                .onChange(of: rawSelection) {
+                    guard let rawSelection else {
+                        selectedTime = nil
+                        return
+                    }
+                    let offset = (rawSelection.timeIntervalSince(start) / 60).rounded() * 60
+                    let time = start.addingTimeInterval(min(max(offset, 0), length - 60))
+                    if time != selectedTime {
+                        selectedTime = time
+                    }
+                }
+        }
     }
 
     private static let curveStyle = StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round)

@@ -8,8 +8,6 @@ struct HumidityChart: View {
     let detail: DayDetail
     @Binding var selectedHour: HourlyForecast?
 
-    @State private var selectedX: Double?
-
     static let gradient = LinearGradient(
         stops: [
             .init(color: Color(red: 0.30, green: 0.72, blue: 0.38), location: 0),
@@ -125,17 +123,7 @@ struct HumidityChart: View {
                 }
             }
         }
-        .chartXSelection(value: $selectedX)
-        .onChange(of: selectedX) {
-            guard let selectedX else {
-                selectedHour = nil
-                return
-            }
-            let nearest = samples.min { abs($0.x - selectedX) < abs($1.x - selectedX) }
-            if nearest?.hour?.time != selectedHour?.time {
-                selectedHour = nearest?.hour
-            }
-        }
+        .chartHourSelection(in: detail, hours: samples.compactMap(\.hour), selection: $selectedHour)
         .frame(height: 200)
     }
 }

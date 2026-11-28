@@ -23,8 +23,6 @@ struct DayLineChart<HourMarker: View>: View {
     @Binding var selectedHour: HourlyForecast?
     let hourMarker: (HourlyForecast) -> HourMarker
 
-    @State private var selectedX: Double?
-
     init(
         detail: DayDetail,
         series: [DayChartSeries],
@@ -134,17 +132,7 @@ struct DayLineChart<HourMarker: View>: View {
                 }
             }
         }
-        .chartXSelection(value: $selectedX)
-        .onChange(of: selectedX) {
-            guard let selectedX else {
-                selectedHour = nil
-                return
-            }
-            let nearest = detail.hours.min { abs(hourX($0) - selectedX) < abs(hourX($1) - selectedX) }
-            if nearest?.time != selectedHour?.time {
-                selectedHour = nearest
-            }
-        }
+        .chartHourSelection(in: detail, hours: detail.hours, selection: $selectedHour)
         .frame(height: 224)
     }
 
