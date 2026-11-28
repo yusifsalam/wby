@@ -145,6 +145,45 @@ func TestObservedTemperatureRange(t *testing.T) {
 	}
 }
 
+func TestHourlyVisibilityTakesFirstValueOfEachHour(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+
+	const fmisid = 999006
+	if err := s.UpsertStations(ctx, []weather.Station{{FMISID: fmisid, Name: "Test Visibility", Lat: 69.9, Lon: 31.6}}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = s.pool.Exec(ctx, `DELETE FROM observations WHERE fmisid = $1`, fmisid)
+		_, _ = s.pool.Exec(ctx, `DELETE FROM stations WHERE fmisid = $1`, fmisid)
+	})
+
+	f := func(v float64) *float64 { return &v }
+	day := time.Date(2026, 11, 28, 0, 0, 0, 0, time.UTC)
+	obs := []weather.Observation{
+		{FMISID: fmisid, ObservedAt: day.Add(-10 * time.Minute), Visibility: f(100)},
+		{FMISID: fmisid, ObservedAt: day, Temperature: f(1)},
+		{FMISID: fmisid, ObservedAt: day.Add(10 * time.Minute), Visibility: f(20000)},
+		{FMISID: fmisid, ObservedAt: day.Add(20 * time.Minute), Visibility: f(25000)},
+		{FMISID: fmisid, ObservedAt: day.Add(time.Hour), Visibility: f(800)},
+		{FMISID: fmisid, ObservedAt: day.Add(2 * time.Hour), Visibility: f(5000)},
+	}
+	if err := s.UpsertObservations(ctx, obs); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := s.HourlyVisibility(ctx, []int{fmisid}, day, day.Add(2*time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []weather.TimeValue{{Time: day, Value: 20000}, {Time: day.Add(time.Hour), Value: 800}}
+	if !slices.EqualFunc(got[fmisid], want, func(a, b weather.TimeValue) bool {
+		return a.Time.Equal(b.Time) && a.Value == b.Value
+	}) {
+		t.Errorf("got %v, want %v", got[fmisid], want)
+	}
+}
+
 func TestForecastFeelsLikeRoundTrip(t *testing.T) {
 	s := testStore(t)
 	ctx := context.Background()

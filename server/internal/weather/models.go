@@ -98,6 +98,19 @@ type HourlyForecastResponse struct {
 	Timezone string
 	// FetchedAt is when the oldest of Hourly was fetched from FMI.
 	FetchedAt time.Time
+	// ObservedVisibility is today's hourly visibility so far at the nearest
+	// station that measures it; nil when none within reach does.
+	ObservedVisibility *ObservedVisibility
+}
+
+type ObservedVisibility struct {
+	Station StationDistance
+	Hourly  []TimeValue
+}
+
+type TimeValue struct {
+	Time  time.Time
+	Value float64
 }
 
 type HourlyForecast struct {
@@ -115,6 +128,7 @@ type HourlyForecast struct {
 	Pressure    *float64 // hPa
 	CloudCover  *float64 // TotalCloudCover, %
 	PoP         *float64 // probability of precipitation, %
+	Visibility  *float64 // Harmonie visibility, m
 }
 
 type UVDataPoint struct {

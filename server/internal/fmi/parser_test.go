@@ -522,3 +522,30 @@ func TestForecastTimeWindowEndsOnLastHourOfLastDay(t *testing.T) {
 		t.Errorf("end date = %s, want %s (11 whole days)", got, want)
 	}
 }
+
+func TestParseTimeValuesSkipsMissing(t *testing.T) {
+	data, err := os.ReadFile("testdata/visibility_forecast.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	values, err := ParseTimeValues(data, "visibility")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(values) != 4 {
+		t.Fatalf("got %d values, want 4 (NaN hours skipped)", len(values))
+	}
+	first := time.Date(2026, 11, 28, 6, 0, 0, 0, time.UTC)
+	if !values[0].Time.Equal(first) || values[0].Value != 17294.4 {
+		t.Errorf("first = %v %v, want %v 17294.4", values[0].Time, values[0].Value, first)
+	}
+
+	other, err := ParseTimeValues(data, "temperature")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(other) != 0 {
+		t.Errorf("got %d values for an absent parameter, want 0", len(other))
+	}
+}

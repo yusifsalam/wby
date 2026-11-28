@@ -111,6 +111,9 @@ type Service struct {
 
 	precipToDateFlight flightGroup[*PrecipitationObservations]
 
+	visibilityForecast      VisibilityForecastFetcher
+	observedVisibilityCache *Cache[*ObservedVisibility]
+
 	gribFile            string
 	nowcastFailingSince atomic.Int64
 	gribWarmedAt        atomic.Int64
@@ -156,19 +159,22 @@ type forecastResult struct {
 
 func NewService(store WeatherStore, fmiClient ForecastFetcher, forecastCacheTTL time.Duration) *Service {
 	precipHistory, _ := fmiClient.(PrecipitationHistoryFetcher)
+	visibilityForecast, _ := fmiClient.(VisibilityForecastFetcher)
 	return &Service{
-		store:             store,
-		fmi:               fmiClient,
-		precipHistory:     precipHistory,
-		precipToDateCache: NewCache[*PrecipitationObservations](time.Hour).Limit(maxCachedCells / 2),
-		forecastCache:     NewCache[[]DailyForecast](forecastCacheTTL).Limit(maxCachedCells),
-		timezoneCache:     NewCache[string](forecastCacheTTL).Limit(maxCachedCells),
-		hourlyCache:       NewCache[[]HourlyForecast](forecastCacheTTL).Limit(maxCachedCells),
-		uvCache:           NewCache[[]UVDataPoint](forecastCacheTTL).Limit(maxCachedCells),
-		leaderboardCache:  NewCache[[]LeaderboardEntry](5 * time.Minute).Limit(maxCachedCells / 2),
-		gribGridCache:     NewCache[*FieldGrid](0),
-		gribPrecipCache:   NewCache[*PrecipitationForecastGrid](0),
-		radarPrecipCache:  NewCache[*PrecipitationForecastGrid](radarGridCacheTTL),
+		store:                   store,
+		fmi:                     fmiClient,
+		precipHistory:           precipHistory,
+		visibilityForecast:      visibilityForecast,
+		observedVisibilityCache: NewCache[*ObservedVisibility](observedVisibilityTTL).Limit(maxCachedCells),
+		precipToDateCache:       NewCache[*PrecipitationObservations](time.Hour).Limit(maxCachedCells / 2),
+		forecastCache:           NewCache[[]DailyForecast](forecastCacheTTL).Limit(maxCachedCells),
+		timezoneCache:           NewCache[string](forecastCacheTTL).Limit(maxCachedCells),
+		hourlyCache:             NewCache[[]HourlyForecast](forecastCacheTTL).Limit(maxCachedCells),
+		uvCache:                 NewCache[[]UVDataPoint](forecastCacheTTL).Limit(maxCachedCells),
+		leaderboardCache:        NewCache[[]LeaderboardEntry](5 * time.Minute).Limit(maxCachedCells / 2),
+		gribGridCache:           NewCache[*FieldGrid](0),
+		gribPrecipCache:         NewCache[*PrecipitationForecastGrid](0),
+		radarPrecipCache:        NewCache[*PrecipitationForecastGrid](radarGridCacheTTL),
 	}
 }
 
@@ -319,7 +325,12 @@ func (s *Service) GetHourlyForecast(ctx context.Context, lat, lon float64) (*Hou
 		hourly = slices.Clone(hourly)
 		applyUVToHourly(uvPoints, hourly)
 	}
-	return &HourlyForecastResponse{Hourly: hourly, Timezone: timezone, FetchedAt: fetchedAt}, nil
+	return &HourlyForecastResponse{
+		Hourly:             hourly,
+		Timezone:           timezone,
+		FetchedAt:          fetchedAt,
+		ObservedVisibility: s.observedVisibility(ctx, gridLat, gridLon, timezone),
+	}, nil
 }
 
 // currentConditions picks the station representing lat/lon (see
@@ -530,6 +541,9 @@ func (s *Service) loadHourlyForecast(ctx context.Context, cacheKey string, gridL
 		return persistedHourly, nil
 	}
 
+	visibility := make(chan map[time.Time]float64, 1)
+	go func() { visibility <- s.fetchVisibilityForecast(ctx, gridLat, gridLon, from) }()
+
 	hourly, err := s.fmi.FetchHourlyForecast(ctx, gridLat, gridLon, from, HourlyForecastHours)
 	if err != nil {
 		if len(persistedHourly) > 0 {
@@ -541,6 +555,7 @@ func (s *Service) loadHourlyForecast(ctx context.Context, cacheKey string, gridL
 		return nil, err
 	}
 
+	applyVisibility(hourly, <-visibility, persistedHourly)
 	fetchedAt := time.Now()
 	for i := range hourly {
 		hourly[i].FetchedAt = fetchedAt

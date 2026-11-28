@@ -180,6 +180,7 @@ type hourlyForecastJSON struct {
 	Pressure    *float64  `json:"pressure"`
 	CloudCover  *float64  `json:"cloud_cover"`
 	PoP         *float64  `json:"pop"`
+	Visibility  *float64  `json:"visibility"`
 }
 
 func (h *Handler) getWeather(w http.ResponseWriter, r *http.Request) {
@@ -304,6 +305,7 @@ func hourlyForecastsJSON(hourly []weather.HourlyForecast) []hourlyForecastJSON {
 			Pressure:    hfc.Pressure,
 			CloudCover:  hfc.CloudCover,
 			PoP:         hfc.PoP,
+			Visibility:  hfc.Visibility,
 		})
 	}
 	return out
@@ -313,6 +315,33 @@ type hourlyForecastResponseJSON struct {
 	Hourly            []hourlyForecastJSON `json:"hourly_forecast"`
 	Timezone          string               `json:"timezone"`
 	ForecastFetchedAt *time.Time           `json:"forecast_fetched_at,omitempty"`
+	// ObservedVisibility carries today's measured visibility for the hours
+	// already past.
+	ObservedVisibility *observedVisibilityJSON `json:"observed_visibility,omitempty"`
+}
+
+type observedVisibilityJSON struct {
+	Station stationJSON            `json:"station"`
+	Hourly  []observedVisibilityPt `json:"hourly"`
+}
+
+type observedVisibilityPt struct {
+	Time       time.Time `json:"time"`
+	Visibility float64   `json:"visibility"`
+}
+
+func observedVisibilityToJSON(o *weather.ObservedVisibility) *observedVisibilityJSON {
+	if o == nil {
+		return nil
+	}
+	out := &observedVisibilityJSON{
+		Station: stationJSON{Name: o.Station.Name, DistanceKM: o.Station.DistanceKM},
+		Hourly:  make([]observedVisibilityPt, 0, len(o.Hourly)),
+	}
+	for _, v := range o.Hourly {
+		out.Hourly = append(out.Hourly, observedVisibilityPt{Time: v.Time, Visibility: v.Value})
+	}
+	return out
 }
 
 func (h *Handler) getHourlyForecast(w http.ResponseWriter, r *http.Request) {
@@ -338,9 +367,10 @@ func (h *Handler) getHourlyForecast(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "public, max-age=300")
 	json.NewEncoder(w).Encode(hourlyForecastResponseJSON{
-		Hourly:            hourlyForecastsJSON(result.Hourly),
-		Timezone:          result.Timezone,
-		ForecastFetchedAt: timeOrNil(result.FetchedAt),
+		Hourly:             hourlyForecastsJSON(result.Hourly),
+		Timezone:           result.Timezone,
+		ForecastFetchedAt:  timeOrNil(result.FetchedAt),
+		ObservedVisibility: observedVisibilityToJSON(result.ObservedVisibility),
 	})
 }
 

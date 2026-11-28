@@ -485,6 +485,32 @@ func ParseHourlyForecast(data []byte, limit int) ([]weather.HourlyForecast, erro
 	return result, nil
 }
 
+// ParseTimeValues returns the time/value pairs of one parameter, sorted by
+// time, skipping missing values.
+func ParseTimeValues(data []byte, param string) ([]weather.TimeValue, error) {
+	var fc featureCollection
+	if err := xml.Unmarshal(data, &fc); err != nil {
+		return nil, fmt.Errorf("unmarshal WFS %s: %w", param, err)
+	}
+	var out []weather.TimeValue
+	for _, m := range fc.Members {
+		if !strings.EqualFold(extractParam(m.Observation.ObservedProperty.Href), param) {
+			continue
+		}
+		for _, pt := range m.Observation.Result.TimeSeries.Points {
+			t, err := time.Parse(time.RFC3339, pt.TVP.Time)
+			if err != nil {
+				continue
+			}
+			if val := parseFloat(pt.TVP.Value); val != nil {
+				out = append(out, weather.TimeValue{Time: t, Value: *val})
+			}
+		}
+	}
+	slices.SortFunc(out, func(a, b weather.TimeValue) int { return a.Time.Compare(b.Time) })
+	return out, nil
+}
+
 // ParseClimateNormals parses an FMI WFS response containing 30-year climate
 // normal statistics (1991-2020). The XML uses the same timevaluepair format as
 // observations. Each member contains one parameter with 12 monthly values.

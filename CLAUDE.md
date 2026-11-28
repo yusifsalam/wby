@@ -141,6 +141,7 @@ Three stored queries used via the public WFS endpoint:
 | `fmi::observations::weather::timevaluepair` | All Finnish station observations (bbox 19,59,32,71) |
 | `fmi::observations::radiation::timevaluepair` | Radiation data (merged by station/time) |
 | `fmi::forecast::edited::weather::scandinavia::point::timevaluepair` | Point forecasts (Harmonie model, 11-day window). Requests an explicit `parameters` list (`forecastParameters` in `client.go`): FMI's defaults plus `SmartSymbol` |
+| `fmi::forecast::harmonie::surface::point::timevaluepair` | Hourly `Visibility` only (the edited forecast has none), merged into `hourly_forecasts`. Covers the latest run out to ~66 h; 75 km means unlimited. `/v1/weather/hourly` adds `observed_visibility`: today's hourly values from the nearest station within 30 km that measures it |
 
 Daily forecasts are bucketed by the place's **local calendar day** (Europe/Helsinki;
 the app covers Finland only), fetched from local midnight so today's aggregates

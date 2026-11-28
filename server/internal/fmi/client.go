@@ -129,6 +129,30 @@ func (c *Client) FetchHourlyForecast(ctx context.Context, lat, lon float64, star
 	return ParseHourlyForecast(data, hours)
 }
 
+// FetchVisibilityForecast returns Harmonie's hourly visibility (m) from start
+// through end. The edited forecast has no visibility, and Harmonie covers only
+// its latest run, about 66 hours from the run's start; hours outside it are
+// absent.
+func (c *Client) FetchVisibilityForecast(ctx context.Context, lat, lon float64, start, end time.Time) ([]weather.TimeValue, error) {
+	params := url.Values{
+		"service":        {"WFS"},
+		"version":        {"2.0.0"},
+		"request":        {"getFeature"},
+		"storedquery_id": {"fmi::forecast::harmonie::surface::point::timevaluepair"},
+		"latlon":         {fmt.Sprintf("%f,%f", lat, lon)},
+		"parameters":     {"Visibility"},
+		"timestep":       {"60"},
+		"starttime":      {start.UTC().Truncate(time.Hour).Format(time.RFC3339)},
+		"endtime":        {end.UTC().Truncate(time.Hour).Format(time.RFC3339)},
+	}
+
+	data, err := c.fetch(ctx, params)
+	if err != nil {
+		return nil, fmt.Errorf("fetch visibility forecast: %w", err)
+	}
+	return ParseTimeValues(data, "visibility")
+}
+
 // FetchUVForecast returns hourly UV index points from start onwards. FMI's uv
 // producer covers today (from 00:00 UTC) and the following day, so two days of
 // steps from the local midnight span everything it has.

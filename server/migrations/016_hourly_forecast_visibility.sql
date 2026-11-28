@@ -1,0 +1,1 @@
+ALTER TABLE hourly_forecasts ADD COLUMN IF NOT EXISTS visibility DOUBLE PRECISION;

@@ -548,16 +548,17 @@ func (s *Store) UpsertHourlyForecasts(ctx context.Context, gridLat, gridLon floa
 			`INSERT INTO hourly_forecasts (
 				grid_lat, grid_lon, forecast_time, fetched_at,
 				temperature, wind_speed, wind_direction, humidity, precipitation_1h, symbol, uv_cumulated,
-				wind_gust, pressure, cloud_cover, pop, feels_like
+				wind_gust, pressure, cloud_cover, pop, feels_like, visibility
 			)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 			 ON CONFLICT (grid_lat, grid_lon, forecast_time) DO UPDATE SET
 			   fetched_at = $4, temperature = $5, wind_speed = $6, wind_direction = $7,
 			   humidity = $8, precipitation_1h = $9, symbol = $10, uv_cumulated = $11,
-			   wind_gust = $12, pressure = $13, cloud_cover = $14, pop = $15, feels_like = $16`,
+			   wind_gust = $12, pressure = $13, cloud_cover = $14, pop = $15, feels_like = $16,
+			   visibility = COALESCE($17, hourly_forecasts.visibility)`,
 			gridLat, gridLon, h.Time, fetchedAt,
 			h.Temperature, h.WindSpeed, h.WindDir, h.Humidity, h.Precip1h, h.Symbol, h.UVCumulated,
-			h.WindGust, h.Pressure, h.CloudCover, h.PoP, h.FeelsLike,
+			h.WindGust, h.Pressure, h.CloudCover, h.PoP, h.FeelsLike, h.Visibility,
 		)
 	}
 	br := s.pool.SendBatch(ctx, batch)
@@ -592,7 +593,7 @@ func (s *Store) GetHourlyForecasts(ctx context.Context, gridLat, gridLon float64
 	}
 	rows, err := s.pool.Query(ctx,
 		`SELECT forecast_time, fetched_at, temperature, wind_speed, wind_direction, humidity, precipitation_1h, symbol, uv_cumulated,
-		        wind_gust, pressure, cloud_cover, pop, feels_like
+		        wind_gust, pressure, cloud_cover, pop, feels_like, visibility
 		 FROM hourly_forecasts
 		 WHERE grid_lat = $1 AND grid_lon = $2 AND forecast_time >= $3
 		 ORDER BY forecast_time
@@ -609,7 +610,7 @@ func (s *Store) GetHourlyForecasts(ctx context.Context, gridLat, gridLon float64
 		var h weather.HourlyForecast
 		if err := rows.Scan(
 			&h.Time, &h.FetchedAt, &h.Temperature, &h.WindSpeed, &h.WindDir, &h.Humidity, &h.Precip1h, &h.Symbol, &h.UVCumulated,
-			&h.WindGust, &h.Pressure, &h.CloudCover, &h.PoP, &h.FeelsLike,
+			&h.WindGust, &h.Pressure, &h.CloudCover, &h.PoP, &h.FeelsLike, &h.Visibility,
 		); err != nil {
 			return nil, err
 		}
@@ -619,6 +620,37 @@ func (s *Store) GetHourlyForecasts(ctx context.Context, gridLat, gridLon float64
 		return nil, fmt.Errorf("get hourly forecasts: %w", err)
 	}
 	return result, nil
+}
+
+// HourlyVisibility returns, per station, the first visibility observation of
+// each hour in [from, to), keyed by FMISID and stamped with the hour's start.
+func (s *Store) HourlyVisibility(ctx context.Context, fmisids []int, from, to time.Time) (map[int][]weather.TimeValue, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT DISTINCT ON (fmisid, date_trunc('hour', observed_at))
+		        fmisid, date_trunc('hour', observed_at), visibility
+		 FROM observations
+		 WHERE fmisid = ANY($1) AND observed_at >= $2 AND observed_at < $3 AND visibility IS NOT NULL
+		 ORDER BY fmisid, date_trunc('hour', observed_at), observed_at`,
+		fmisids, from, to,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("hourly visibility: %w", err)
+	}
+	defer rows.Close()
+
+	out := make(map[int][]weather.TimeValue)
+	for rows.Next() {
+		var fmisid int
+		var tv weather.TimeValue
+		if err := rows.Scan(&fmisid, &tv.Time, &tv.Value); err != nil {
+			return nil, fmt.Errorf("scan hourly visibility: %w", err)
+		}
+		out[fmisid] = append(out[fmisid], tv)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("hourly visibility: %w", err)
+	}
+	return out, nil
 }
 
 func (s *Store) AllStationFMISIDs(ctx context.Context) ([]int, error) {
