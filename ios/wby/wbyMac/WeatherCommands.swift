@@ -16,7 +16,7 @@ struct WeatherCommands: Commands {
             Button("Next Location") { model.selectAdjacent(1) }
                 .keyboardShortcut("]")
             Divider()
-            ForEach(Array(model.pages.prefix(9).enumerated()), id: \.element.id) { index, page in
+            ForEach(model.pages.prefix(9).enumerated(), id: \.element.id) { index, page in
                 Toggle(model.name(for: page.location), isOn: Binding(
                     get: { model.selection == page.id },
                     set: { if $0 { model.selection = page.id } }

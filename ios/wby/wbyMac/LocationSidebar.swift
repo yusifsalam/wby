@@ -7,6 +7,7 @@ struct LocationSidebar: View {
     @State private var query = ""
     @State private var completer = LocationSearchCompleter()
     @State private var searchError: String?
+    @FocusState private var listFocused: Bool
 
     var body: some View {
         List {
@@ -16,6 +17,7 @@ struct LocationSidebar: View {
                 searchResults
             }
         }
+        .focused($listFocused)
         .searchable(text: $query, placement: .sidebar, prompt: "Search city or place")
         .onChange(of: query) {
             completer.update(query: query)
@@ -25,6 +27,8 @@ struct LocationSidebar: View {
                 Task { await select(first.completion) }
             }
         }
+        .onKeyPress(.upArrow) { step(-1) }
+        .onKeyPress(.downArrow) { step(1) }
         .onDeleteCommand {
             if case .favorite(let id) = model.selection {
                 model.removeFavorite(id: id)
@@ -80,7 +84,7 @@ struct LocationSidebar: View {
             coordinate: model.coordinate(for: location),
             weather: model.weather(for: location)
         )
-        .onTapGesture { model.selection = id }
+        .onTapGesture { choose(id) }
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets(top: 3, leading: -6, bottom: 3, trailing: -6))
@@ -111,6 +115,17 @@ struct LocationSidebar: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private func choose(_ id: WeatherPageID) {
+        model.selection = id
+        listFocused = true
+    }
+
+    private func step(_ delta: Int) -> KeyPress.Result {
+        guard query.isEmpty else { return .ignored }
+        model.selectAdjacent(delta, wraps: false)
+        return .handled
     }
 
     private func select(_ completion: MKLocalSearchCompletion) async {

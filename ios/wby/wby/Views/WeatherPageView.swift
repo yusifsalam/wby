@@ -10,7 +10,9 @@ struct WeatherPageView: View {
     let disableAutoLoad: Bool
 
     @Environment(\.scenePhase) private var scenePhase
+    #if os(macOS)
     @Environment(\.weatherRefreshRequest) private var refreshRequest
+    #endif
 
     @State private var displayedKey: WeatherStore.Key?
     @State private var climateNormals: ClimateNormalsResponse?
@@ -23,9 +25,6 @@ struct WeatherPageView: View {
     @State private var hourlyWindow: [HourlyForecast]?
     @State private var observedVisibility: ObservedVisibility?
     @State private var detailSheet: DetailSheet?
-    #if os(macOS)
-    @State private var tileMetrics: TileMetrics?
-    #endif
 
     private enum DetailSheet: String, Identifiable {
         case feelsLike
@@ -146,11 +145,20 @@ struct WeatherPageView: View {
                 if let weather, let coordinate {
                     headerSection(weather, scene: scene)
                     #if os(macOS)
-                    if let tileMetrics {
-                        tiledCards(weather, coordinate: coordinate, metrics: tileMetrics)
-                            .padding(.top, 12)
-                    } else {
-                        stackedCards(weather, coordinate: coordinate)
+                    WeatherTileLayout {
+                        hourlyCard(weather, coordinate: coordinate).weatherTile(.hourly)
+                        CurrentConditionsCard(current: weather.current).weatherTile(.conditions)
+                        dailyForecastSection(weather.dailyForecast, note: forecastNote(weather)).weatherTile(.daily)
+                        feelsLikeCard(weather).weatherTile(.feelsLike)
+                        uvIndexCard(weather).weatherTile(.uvIndex)
+                        windCard(weather).weatherTile(.wind)
+                        sunriseCard(weather, coordinate: coordinate).weatherTile(.sunrise)
+                        precipitationCard(weather).weatherTile(.precipitation)
+                        precipitationMapCard(weather, coordinate: coordinate).weatherTile(.precipitationMap)
+                        visibilityCard(weather).weatherTile(.visibility)
+                        humidityCard(weather).weatherTile(.humidity)
+                        moonPhaseCard(weather, coordinate: coordinate).weatherTile(.moon)
+                        normalsCard(weather).weatherTile(.normals)
                     }
                     #else
                     stackedCards(weather, coordinate: coordinate)
@@ -186,7 +194,6 @@ struct WeatherPageView: View {
             #endif
         }
         #if os(macOS)
-        .onGeometryChange(for: TileMetrics?.self) { TileMetrics(pageWidth: $0.size.width) } action: { tileMetrics = $0 }
         .onChange(of: refreshRequest) {
             guard !disableAutoLoad else { return }
             Task { await refresh(reload: true) }
@@ -292,6 +299,7 @@ struct WeatherPageView: View {
 
     // MARK: - Cards
 
+    #if os(iOS)
     @ViewBuilder
     private func stackedCards(_ weather: WeatherResponse, coordinate: CLLocationCoordinate2D) -> some View {
         hourlyCard(weather, coordinate: coordinate)
@@ -315,87 +323,6 @@ struct WeatherPageView: View {
         normalsCard(weather)
     }
 
-    #if os(macOS)
-    @ViewBuilder
-    private func tiledCards(
-        _ weather: WeatherResponse,
-        coordinate: CLLocationCoordinate2D,
-        metrics m: TileMetrics
-    ) -> some View {
-        if m.columns >= 6 {
-            VStack(spacing: m.spacing) {
-                HStack(spacing: m.spacing) {
-                    windCard(weather).tile(m, span: 2, height: m.leadRow)
-                    hourlyCard(weather, coordinate: coordinate).tile(m, span: 4, height: m.leadRow)
-                }
-                HStack(alignment: .top, spacing: m.spacing) {
-                    VStack(spacing: m.spacing) {
-                        HStack(spacing: m.spacing) {
-                            sunriseCard(weather, coordinate: coordinate).tile(m)
-                            uvIndexCard(weather).tile(m)
-                        }
-                        HStack(spacing: m.spacing) {
-                            feelsLikeCard(weather).tile(m)
-                            precipitationCard(weather).tile(m)
-                        }
-                        HStack(spacing: m.spacing) {
-                            visibilityCard(weather).tile(m)
-                            humidityCard(weather).tile(m)
-                        }
-                    }
-                    dailyForecastSection(weather.dailyForecast, note: forecastNote(weather))
-                        .tile(m, span: 2, rows: 3)
-                    VStack(spacing: m.spacing) {
-                        precipitationMapCard(weather, coordinate: coordinate).tile(m, span: 2, rows: 2)
-                        moonPhaseCard(weather, coordinate: coordinate).tile(m, span: 2)
-                    }
-                }
-                footerCards(weather, metrics: m, span: 3)
-            }
-        } else {
-            VStack(spacing: m.spacing) {
-                hourlyCard(weather, coordinate: coordinate).tile(m, span: 4, height: m.leadRow)
-                HStack(alignment: .top, spacing: m.spacing) {
-                    dailyForecastSection(weather.dailyForecast, note: forecastNote(weather))
-                        .tile(m, span: 2, rows: 3)
-                    VStack(spacing: m.spacing) {
-                        windCard(weather).tile(m, span: 2)
-                        HStack(spacing: m.spacing) {
-                            feelsLikeCard(weather).tile(m)
-                            uvIndexCard(weather).tile(m)
-                        }
-                        HStack(spacing: m.spacing) {
-                            sunriseCard(weather, coordinate: coordinate).tile(m)
-                            precipitationCard(weather).tile(m)
-                        }
-                    }
-                }
-                HStack(alignment: .top, spacing: m.spacing) {
-                    precipitationMapCard(weather, coordinate: coordinate).tile(m, span: 2, rows: 2)
-                    VStack(spacing: m.spacing) {
-                        HStack(spacing: m.spacing) {
-                            visibilityCard(weather).tile(m)
-                            humidityCard(weather).tile(m)
-                        }
-                        moonPhaseCard(weather, coordinate: coordinate).tile(m, span: 2)
-                    }
-                }
-                footerCards(weather, metrics: m, span: 2)
-            }
-        }
-    }
-
-    private func footerCards(_ weather: WeatherResponse, metrics m: TileMetrics, span: Int) -> some View {
-        HStack(alignment: .top, spacing: m.spacing) {
-            normalsCard(weather)
-                .frame(width: m.width(span))
-                .frame(maxHeight: .infinity)
-            CurrentConditionsCard(current: weather.current)
-                .frame(width: m.width(span))
-                .frame(maxHeight: .infinity)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-    }
     #endif
 
     @ViewBuilder
@@ -887,54 +814,3 @@ enum PreviewData {
         disableAutoLoad: true
     )
 }
-
-#if os(macOS)
-/// The square-tile grid of the Mac weather page: six columns on wide
-/// windows, four on medium ones, and the stacked iOS column below that.
-nonisolated struct TileMetrics: Equatable {
-    static let pagePadding: CGFloat = 20
-    static let maxPageWidth: CGFloat = 1320
-    private static let minimumUnit: CGFloat = 168
-
-    private static let gap: CGFloat = 14
-
-    let columns: Int
-    let unit: CGFloat
-
-    var spacing: CGFloat { Self.gap }
-
-    init?(pageWidth: CGFloat) {
-        let content = min(pageWidth, Self.maxPageWidth) - 2 * Self.pagePadding
-        for columns in [6, 4] {
-            let unit = ((content - Self.gap * CGFloat(columns - 1)) / CGFloat(columns)).rounded(.down)
-            if unit >= Self.minimumUnit {
-                self.columns = columns
-                self.unit = unit
-                return
-            }
-        }
-        return nil
-    }
-
-    var row: CGFloat { max(unit, 184) }
-    var leadRow: CGFloat { max(unit, 196) }
-
-    func width(_ span: Int) -> CGFloat {
-        unit * CGFloat(span) + spacing * CGFloat(span - 1)
-    }
-
-    func height(_ rows: Int) -> CGFloat {
-        row * CGFloat(rows) + spacing * CGFloat(rows - 1)
-    }
-}
-
-private extension View {
-    func tile(_ metrics: TileMetrics, span: Int = 1, rows: Int = 1) -> some View {
-        frame(width: metrics.width(span), height: metrics.height(rows))
-    }
-
-    func tile(_ metrics: TileMetrics, span: Int, height: CGFloat) -> some View {
-        frame(width: metrics.width(span), height: height)
-    }
-}
-#endif

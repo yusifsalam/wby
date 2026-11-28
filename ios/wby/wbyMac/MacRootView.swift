@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MacRootView: View {
-    @Bindable var model: AppModel
+    let model: AppModel
 
     @Environment(\.openWindow) private var openWindow
 

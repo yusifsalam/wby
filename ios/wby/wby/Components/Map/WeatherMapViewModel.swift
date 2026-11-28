@@ -156,6 +156,22 @@ final class WeatherMapViewModel {
         previewGeocodeTask?.cancel()
     }
 
+    /// Stops playback and loading and drops the cached frames, for when the
+    /// map goes away before the model can be released.
+    func shutDown() {
+        stopPlayback()
+        samplesTask?.cancel()
+        prefetchTask?.cancel()
+        precipPrefetchTask?.cancel()
+        favoriteWeatherTasks.values.forEach { $0.cancel() }
+        favoriteWeatherTasks = [:]
+        cancelPreviewTasks()
+        samplesByHour = [:]
+        precipImagesByHour = [:]
+        cachedSamples = nil
+        cachedMetalOverlaySeed = nil
+    }
+
     func bind(mapView: MKMapView) {
         guard self.mapView !== mapView else { return }
         self.mapView = mapView

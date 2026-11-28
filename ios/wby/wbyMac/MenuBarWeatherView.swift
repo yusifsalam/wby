@@ -86,7 +86,7 @@ struct MenuBarWeatherView: View {
             .prefix(Self.hourCount)
         let format = Date.FormatStyle(timeZone: weather.resolvedTimeZone).hour(.twoDigits(amPM: .omitted))
         return HStack(spacing: 0) {
-            ForEach(Array(hours)) { hour in
+            ForEach(hours) { hour in
                 VStack(spacing: 6) {
                     Text(hour.time, format: format)
                         .font(.caption)

@@ -119,7 +119,7 @@ exception set in the pbxproj); platform differences in shared files go through
 `Components/Platform.swift` or `#if os(...)`.
 
 - `AppModel` owns the shared services and the sidebar selection
-- `Window` scenes: main (`NavigationSplitView`, sidebar of locations + search, detail = `WeatherPageView` laid out as an Apple Weather–style square-tile grid via `TileMetrics`: 6 columns on wide windows, 4 on medium, the stacked iOS column when narrow), Weather Map (`WeatherMapAppKitBridge`; right-click or press-and-hold drops a pin), Leaderboard; plus `Settings` and a `MenuBarExtra`
+- `Window` scenes: main (`NavigationSplitView`, sidebar of locations + search, detail = `WeatherPageView` laid out as an Apple Weather–style square-tile grid by `WeatherTileLayout`: 6 columns on wide windows, 4 on medium, the stacked iOS column when narrow), Weather Map (`WeatherMapAppKitBridge`; right-click or press-and-hold drops a pin; `MacWeatherMapWindow` builds the map view model when the window opens and shuts it down when it closes), Leaderboard; plus `Settings` and a `MenuBarExtra`
 - ⌘R refreshes through the `weatherRefreshRequest` environment value; ⌘1–9 and ⌘[ / ⌘] switch locations
 
 ## Key Conventions

@@ -3,17 +3,12 @@ import SwiftUI
 
 struct MacWeatherMapView: View {
     let model: AppModel
+    let viewModel: WeatherMapViewModel
 
     @AppStorage(MapLayerKind.storageKey) private var layer: MapLayerKind = .temperature
     @AppStorage(MapRampStyle.storageKey) private var mapRamp: MapRampStyle = .smooth
-    @State private var viewModel: WeatherMapViewModel
     @State private var scrubberHeight: CGFloat = 0
     @Namespace private var glassNamespace
-
-    init(model: AppModel) {
-        self.model = model
-        _viewModel = State(wrappedValue: WeatherMapViewModel(weatherStore: model.weatherStore))
-    }
 
     var body: some View {
         ZStack {
@@ -41,7 +36,6 @@ struct MacWeatherMapView: View {
                 .padding()
             }
         }
-        .frame(minWidth: 600, minHeight: 480)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Picker("Layer", selection: $layer) {

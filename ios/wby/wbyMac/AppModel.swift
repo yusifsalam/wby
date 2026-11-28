@@ -68,13 +68,18 @@ final class AppModel {
         return favoritesStore.favorites.first.map(WeatherLocation.favorite)
     }
 
-    func selectAdjacent(_ delta: Int) {
+    func selectAdjacent(_ delta: Int, wraps: Bool = true) {
         let ids = pages.map(\.id)
         guard let current = selection.flatMap(ids.firstIndex(of:)) else {
             selection = ids.first
             return
         }
-        selection = ids[(current + delta + ids.count) % ids.count]
+        let target = current + delta
+        if wraps {
+            selection = ids[(target + ids.count) % ids.count]
+        } else if ids.indices.contains(target) {
+            selection = ids[target]
+        }
     }
 
     func addFavorite(_ favorite: FavoriteLocation) {

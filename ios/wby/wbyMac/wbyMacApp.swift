@@ -16,7 +16,7 @@ struct wbyMacApp: App {
         }
 
         Window("Weather Map", id: WindowID.map) {
-            MacWeatherMapView(model: model)
+            MacWeatherMapWindow(model: model)
         }
         .defaultSize(width: 1100, height: 820)
         .keyboardShortcut("m", modifiers: [.command, .shift])
