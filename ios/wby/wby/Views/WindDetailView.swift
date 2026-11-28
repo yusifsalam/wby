@@ -29,7 +29,7 @@ struct WindDetailView: View {
 
     @ViewBuilder
     private func content(_ detail: DayDetail) -> some View {
-        VStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 12) {
             headline(detail)
             WindChart(detail: detail, selectedHour: $selectedHour)
             legend
@@ -96,11 +96,7 @@ struct WindDetailView: View {
 
     private func headline(_ detail: DayDetail) -> some View {
         let values = headlineValues(detail)
-        return VStack(spacing: 2) {
-            Text(values.time ?? " ")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
+        return VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(values.speed)
                     .font(.system(size: 34, weight: .semibold))
@@ -112,6 +108,12 @@ struct WindDetailView: View {
                     Text(direction)
                         .font(.title3.weight(.semibold))
                 }
+                Spacer()
+                if let time = values.time {
+                    Text(time)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
             }
             .monospacedDigit()
             Text(values.caption)
@@ -119,7 +121,6 @@ struct WindDetailView: View {
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
         }
-        .frame(maxWidth: .infinity)
     }
 
     private func headlineValues(_ detail: DayDetail) -> HeadlineValues {
