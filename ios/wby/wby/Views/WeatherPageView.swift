@@ -173,7 +173,8 @@ struct WeatherPageView: View {
                             coordinate: coordinate,
                             referenceDate: weather.current.observedAt,
                             elevationMeters: elevationMeters,
-                            timeZone: weather.resolvedTimeZone
+                            timeZone: weather.resolvedTimeZone,
+                            days: weather.dailyForecast
                         )
                         PrecipitationCard(forecasts: weather.dailyForecast, timeZone: weather.resolvedTimeZone)
                     }

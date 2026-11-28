@@ -6,8 +6,11 @@ struct SunriseCard: View {
     let referenceDate: Date
     let elevationMeters: Double?
     let timeZone: TimeZone
+    var days: [DailyForecast] = []
 
-    private func progress(for times: (sunrise: Date?, sunset: Date?)) -> CGFloat {
+    @State private var showingDetail = false
+
+    private func progress(for times: Sun.Day) -> CGFloat {
         guard let sunrise = times.sunrise, let sunset = times.sunset else { return 0.5 }
         let total = sunset.timeIntervalSince(sunrise)
         guard total > 0 else { return 0.5 }
@@ -16,13 +19,38 @@ struct SunriseCard: View {
     }
 
     var body: some View {
-        // Computed once per body pass — calculateSunTimes runs the NOAA solve
-        // and allocates a Calendar, so reading it through a computed property
-        // (3× here) is wasteful.
-        let times = Self.calculateSunTimes(
-            date: referenceDate,
-            latitude: coordinate.latitude,
-            longitude: coordinate.longitude,
+        if days.isEmpty {
+            card
+        } else {
+            Button {
+                showingDetail = true
+            } label: {
+                card.overlay(alignment: .topTrailing) {
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .padding(16)
+                }
+            }
+            .buttonStyle(.plain)
+            .coversWeatherBackground(showingDetail)
+            .sheet(isPresented: $showingDetail) {
+                NavigationStack {
+                    SunDetailView(
+                        details: DayDetail.build(days: days, hours: [], timeZone: timeZone),
+                        coordinate: coordinate,
+                        timeZone: timeZone,
+                        elevationMeters: elevationMeters ?? 0
+                    )
+                }
+            }
+        }
+    }
+
+    private var card: some View {
+        let times = Sun.day(
+            containing: referenceDate,
+            coordinate: coordinate,
             timeZone: timeZone,
             elevationMeters: elevationMeters ?? 0
         )
@@ -93,122 +121,7 @@ struct SunriseCard: View {
     }
 
     private func timeText(_ date: Date?) -> String {
-        guard let date else { return "--.--" }
-        let formatter = Self.timeFormatter
-        formatter.timeZone = timeZone
-        return formatter.string(from: date)
-    }
-
-    // Cached: DateFormatter is expensive to allocate.
-    private static let timeFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "H.mm"
-        return f
-    }()
-
-    static func isNight(coordinate: CLLocationCoordinate2D, date: Date, timeZone: TimeZone, elevationMeters: Double) -> Bool {
-        let times = calculateSunTimes(
-            date: date,
-            latitude: coordinate.latitude,
-            longitude: coordinate.longitude,
-            timeZone: timeZone,
-            elevationMeters: elevationMeters
-        )
-        guard let sunrise = times.sunrise, let sunset = times.sunset else { return false }
-        return date < sunrise || date > sunset
-    }
-
-    private static func calculateSunTimes(
-        date: Date,
-        latitude: Double,
-        longitude: Double,
-        timeZone: TimeZone,
-        elevationMeters: Double
-    ) -> (sunrise: Date?, sunset: Date?) {
-        var localCalendar = Calendar(identifier: .gregorian)
-        localCalendar.timeZone = timeZone
-        let localDayStart = localCalendar.startOfDay(for: date)
-        guard let localNoon = localCalendar.date(byAdding: .hour, value: 12, to: localDayStart),
-              let (sunriseTS, sunsetTS) = calculateNOAASunTimes(
-                  referenceTimestamp: localNoon.timeIntervalSince1970,
-                  latitude: latitude,
-                  longitude: longitude,
-                  elevationMeters: elevationMeters
-              ) else {
-            return (nil, nil)
-        }
-        return (
-            roundedToNearestMinute(Date(timeIntervalSince1970: sunriseTS)),
-            roundedToNearestMinute(Date(timeIntervalSince1970: sunsetTS))
-        )
-    }
-
-    private static func calculateNOAASunTimes(
-        referenceTimestamp: Double,
-        latitude: Double,
-        longitude: Double,
-        elevationMeters: Double
-    ) -> (sunriseTS: Double, sunsetTS: Double)? {
-        let jDate = timestampToJulianDay(referenceTimestamp)
-
-        // East-longitude positive, matching CLLocationCoordinate2D.
-        let n = ceil(jDate - (j2000JulianDay + 0.0009) + leapSecondCorrectionDays)
-        let jStar = n + 0.0009 - longitude / 360.0
-
-        let meanAnomaly = deg2rad(normalizeDegrees(357.5291 + 0.98560028 * jStar))
-        let center = 1.9148 * sin(meanAnomaly)
-            + 0.02 * sin(2 * meanAnomaly)
-            + 0.0003 * sin(3 * meanAnomaly)
-        let eclipticLongitude = deg2rad(normalizeDegrees(rad2deg(meanAnomaly) + center + 180.0 + 102.9372))
-
-        let jTransit = j2000JulianDay
-            + jStar
-            + 0.0053 * sin(meanAnomaly)
-            - 0.0069 * sin(2 * eclipticLongitude)
-
-        let latitudeRad = deg2rad(latitude)
-        let sinDeclination = sin(eclipticLongitude) * sin(deg2rad(23.4397))
-        let cosDeclination = cos(asin(sinDeclination))
-
-        let elevationDip = 2.076 * sqrt(max(elevationMeters, 0)) / 60.0
-        let solarElevationAtEvent = -(sunriseRefractionDegrees + elevationDip)
-        let cosHourAngle = (
-            sin(deg2rad(solarElevationAtEvent)) - sin(latitudeRad) * sinDeclination
-        ) / (cos(latitudeRad) * cosDeclination)
-
-        guard cosHourAngle >= -1.0, cosHourAngle <= 1.0 else {
-            return nil
-        }
-        let hourAngle = acos(cosHourAngle)
-
-        let sunriseJD = jTransit - hourAngle / (2.0 * .pi)
-        let sunsetJD = jTransit + hourAngle / (2.0 * .pi)
-        return (julianDayToTimestamp(sunriseJD), julianDayToTimestamp(sunsetJD))
-    }
-
-    private static func roundedToNearestMinute(_ date: Date) -> Date {
-        Date(timeIntervalSince1970: (date.timeIntervalSince1970 / 60.0).rounded() * 60.0)
-    }
-
-    private static func timestampToJulianDay(_ timestamp: Double) -> Double {
-        timestamp / 86400.0 + unixEpochJulianDay
-    }
-
-    private static func julianDayToTimestamp(_ julianDay: Double) -> Double {
-        (julianDay - unixEpochJulianDay) * 86400.0
-    }
-
-    private static let unixEpochJulianDay = 2440587.5
-    private static let j2000JulianDay = 2451545.0
-    private static let leapSecondCorrectionDays = 69.184 / 86400.0
-    private static let sunriseRefractionDegrees = 0.833
-    private static func deg2rad(_ value: Double) -> Double { value * .pi / 180.0 }
-    private static func rad2deg(_ value: Double) -> Double { value * 180.0 / .pi }
-
-    private static func normalizeDegrees(_ value: Double) -> Double {
-        let normalized = value.truncatingRemainder(dividingBy: 360.0)
-        return normalized < 0 ? normalized + 360.0 : normalized
+        date.map { SunFormat.time($0, timeZone: timeZone) } ?? "--.--"
     }
 }
 
@@ -219,7 +132,8 @@ struct SunriseCard: View {
             coordinate: CLLocationCoordinate2D(latitude: 60.1699, longitude: 24.9384),
             referenceDate: .now,
             elevationMeters: 32,
-            timeZone: TimeZone(identifier: "Europe/Helsinki")!
+            timeZone: TimeZone(identifier: "Europe/Helsinki")!,
+            days: PreviewData.makeDaily()
         )
         .padding()
     }

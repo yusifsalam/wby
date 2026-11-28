@@ -36,7 +36,7 @@ enum WeatherSymbols {
         elevationMeters: Double
     ) -> String? {
         guard let code = symbolCode.flatMap(Int.init), code < 100 else { return symbolCode }
-        let isNight = SunriseCard.isNight(
+        let isNight = Sun.isNight(
             coordinate: coordinate,
             date: date,
             timeZone: timeZone,

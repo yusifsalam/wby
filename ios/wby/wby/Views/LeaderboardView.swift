@@ -49,7 +49,7 @@ struct LeaderboardView: View {
     }
 
     private var scene: WeatherScene {
-        let isNight = SunriseCard.isNight(
+        let isNight = Sun.isNight(
             coordinate: locationService.coordinate ?? Self.fallbackCoordinate,
             date: .now,
             timeZone: TimeZone(identifier: "Europe/Helsinki")!,
