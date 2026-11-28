@@ -2,52 +2,32 @@ import SwiftUI
 
 struct VisibilityCard: View {
     let current: CurrentConditions
+    var onOpen: (() -> Void)?
 
     var body: some View {
+        if let onOpen {
+            Button(action: onOpen) {
+                card.overlay(alignment: .topTrailing) {
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .padding(16)
+                }
+            }
+            .buttonStyle(.plain)
+        } else {
+            card
+        }
+    }
+
+    private var card: some View {
         HalfCard(
             title: "VISIBILITY",
             icon: "eye",
-            keyValue: visibilityValue,
-            keyValueUnit: visibilityUnit,
-            description: visibilityMessage
+            keyValue: current.resolvedVisibility.map(VisibilityFormat.value) ?? "--",
+            keyValueUnit: current.resolvedVisibility.map(VisibilityFormat.unit),
+            description: current.resolvedVisibility.map { VisibilityLevel(meters: $0).sentence }
         )
-    }
-
-    private var visibilityMeters: Double? { current.resolvedVisibility }
-
-    private var visibilityValue: String {
-        guard let meters = visibilityMeters else { return "--" }
-        let km = meters / 1000.0
-        if km >= 10 {
-            return "\(Int(km.rounded()))"
-        } else if km >= 1 {
-            return String(format: "%.1f", km)
-        } else {
-            return "\(Int(meters.rounded()))"
-        }
-    }
-
-    private var visibilityUnit: String? {
-        guard let meters = visibilityMeters else { return nil }
-        return meters < 1000 ? "m" : "km"
-    }
-
-    private var visibilityMessage: String? {
-        guard let meters = visibilityMeters else { return nil }
-        switch meters {
-        case 30_000...:
-            return "Perfectly clear view."
-        case 10_000...:
-            return "Clear view."
-        case 4_000...:
-            return "Good visibility."
-        case 2_000...:
-            return "Moderate visibility."
-        case 1_000...:
-            return "Poor visibility."
-        default:
-            return "Very poor visibility."
-        }
     }
 }
 
@@ -65,7 +45,8 @@ struct VisibilityCard: View {
                 pressure: 1012,
                 visibility: 37000,
                 observedAt: .now
-            )
+            ),
+            onOpen: {}
         )
         .padding()
     }

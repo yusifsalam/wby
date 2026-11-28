@@ -20,12 +20,14 @@ struct WeatherPageView: View {
     @State private var errorMessage: String?
     @State private var selectedDay: DailyForecast?
     @State private var hourlyWindow: [HourlyForecast]?
+    @State private var observedVisibility: ObservedVisibility?
     @State private var detailSheet: DetailSheet?
 
     private enum DetailSheet: String, Identifiable {
         case feelsLike
         case wind
         case precipitation
+        case visibility
 
         var id: Self { self }
     }
@@ -192,7 +194,10 @@ struct WeatherPageView: View {
                         onOpenMap: { pager.showingMap = true }
                     )
                     HStack(alignment: .top, spacing: 12) {
-                        VisibilityCard(current: weather.current)
+                        VisibilityCard(
+                            current: weather.current,
+                            onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .visibility }
+                        )
                         HumidityCard(current: weather.current)
                     }
                     MoonPhaseCard(
@@ -298,6 +303,13 @@ struct WeatherPageView: View {
                     case .precipitation:
                         PrecipitationDetailView(
                             details: details,
+                            isLoadingHours: hourlyWindow == nil
+                        )
+                    case .visibility:
+                        VisibilityDetailView(
+                            details: details,
+                            current: weather.current,
+                            observed: observedVisibility,
                             isLoadingHours: hourlyWindow == nil
                         )
                     }
@@ -476,6 +488,7 @@ struct WeatherPageView: View {
             guard inFlightKey == key else { return }
             displayedKey = WeatherStore.Key(coord)
             hourlyWindow = nil
+            observedVisibility = nil
             errorMessage = nil
         } catch WeatherError.httpStatus(404, let message) {
             guard inFlightKey == key else { return }
@@ -528,6 +541,7 @@ struct WeatherPageView: View {
         do {
             let response = try await weatherStore.service.fetchHourlyForecast(lat: coord.latitude, lon: coord.longitude)
             hourlyWindow = response.hourlyForecast
+            observedVisibility = response.observedVisibility
         } catch {
             hourlyWindow = weather?.hourlyForecast ?? []
         }
@@ -578,6 +592,7 @@ enum PreviewData {
                 precipitation1h: (13...16).contains(i) ? Double(16 - i) * 0.6 : 0,
                 pop: (12...17).contains(i) ? 60 : 5,
                 cloudCover: (11...17).contains(i) ? 85 : 20,
+                visibility: (13...16).contains(i) ? 6_000 : 20_000 + Double(i % 6) * 2_500,
                 symbol: (13...16).contains(i) ? "38" : "2"
             )
         }

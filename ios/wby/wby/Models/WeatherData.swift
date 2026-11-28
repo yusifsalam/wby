@@ -58,10 +58,12 @@ nonisolated struct WeatherResponse: Codable {
 nonisolated struct HourlyForecastResponse: Codable {
     let hourlyForecast: [HourlyForecast]
     let timezone: String
+    let observedVisibility: ObservedVisibility?
 
     enum CodingKeys: String, CodingKey {
         case hourlyForecast = "hourly_forecast"
         case timezone
+        case observedVisibility = "observed_visibility"
     }
 }
 
@@ -443,6 +445,7 @@ struct HourlyForecast: Codable, Identifiable {
     let pressure: Double?
     let cloudCover: Double?
     let uvCumulated: Double?
+    let visibility: Double?
     let symbol: String?
 
     var id: Date { time }
@@ -460,6 +463,7 @@ struct HourlyForecast: Codable, Identifiable {
         pressure: Double? = nil,
         cloudCover: Double? = nil,
         uvCumulated: Double? = nil,
+        visibility: Double? = nil,
         symbol: String?
     ) {
         self.time = time
@@ -474,6 +478,7 @@ struct HourlyForecast: Codable, Identifiable {
         self.pressure = pressure
         self.cloudCover = cloudCover
         self.uvCumulated = uvCumulated
+        self.visibility = visibility
         self.symbol = symbol
     }
 
@@ -490,6 +495,7 @@ struct HourlyForecast: Codable, Identifiable {
         case pressure
         case cloudCover = "cloud_cover"
         case uvCumulated = "uv_cumulated"
+        case visibility
         case symbol
     }
 }
