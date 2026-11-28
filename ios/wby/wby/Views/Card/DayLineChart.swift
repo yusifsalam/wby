@@ -227,7 +227,7 @@ struct DayLineChart<HourMarker: View>: View {
         Circle()
             .fill(.white)
             .frame(width: 10, height: 10)
-            .overlay(Circle().stroke(.black.opacity(0.25), lineWidth: 1))
+            .overlay { Circle().stroke(.black.opacity(0.25), lineWidth: 1) }
     }
 }
 

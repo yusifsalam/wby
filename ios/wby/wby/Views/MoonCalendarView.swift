@@ -2,20 +2,24 @@ import SwiftUI
 
 /// A month of moon phases, one disc per day at local noon. Tapping a day
 /// selects it; the arrows page between months within `range`.
-struct MoonCalendarView: View {
+struct MoonCalendarView: View, Equatable {
     let range: ClosedRange<Date>
-    let selectedDate: Date
+    let selectedDay: Date
     let timeZone: TimeZone
     let onSelect: (Date) -> Void
 
     @State private var month: Date
 
-    init(range: ClosedRange<Date>, selectedDate: Date, timeZone: TimeZone, onSelect: @escaping (Date) -> Void) {
+    init(range: ClosedRange<Date>, selectedDay: Date, timeZone: TimeZone, onSelect: @escaping (Date) -> Void) {
         self.range = range
-        self.selectedDate = selectedDate
+        self.selectedDay = selectedDay
         self.timeZone = timeZone
         self.onSelect = onSelect
-        self._month = State(initialValue: Self.monthStart(selectedDate, calendar: Self.calendar(timeZone)))
+        self._month = State(initialValue: Self.monthStart(selectedDay, calendar: Self.calendar(timeZone)))
+    }
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.range == rhs.range && lhs.selectedDay == rhs.selectedDay && lhs.timeZone == rhs.timeZone
     }
 
     private var calendar: Calendar { Self.calendar(timeZone) }
@@ -46,7 +50,7 @@ struct MoonCalendarView: View {
                 }
             }
         }
-        .onChange(of: Self.monthStart(selectedDate, calendar: calendar)) { _, newMonth in
+        .onChange(of: Self.monthStart(selectedDay, calendar: calendar)) { _, newMonth in
             withAnimation(.snappy) { month = newMonth }
         }
     }
@@ -82,7 +86,7 @@ struct MoonCalendarView: View {
     private func dayCell(_ day: Date, calendar: Calendar) -> some View {
         let noon = calendar.date(byAdding: .hour, value: 12, to: day) ?? day
         let moon = Moon.snapshot(at: noon)
-        let selected = calendar.isDate(day, inSameDayAs: selectedDate)
+        let selected = calendar.isDate(day, inSameDayAs: selectedDay)
         let today = calendar.isDateInToday(day)
         let enabled = range.contains(day)
         return Button {
@@ -172,7 +176,7 @@ struct MoonCalendarView: View {
     let timeZone = TimeZone(identifier: "Europe/Helsinki")!
     MoonCalendarView(
         range: Date.now.addingTimeInterval(-40 * 86400)...Date.now.addingTimeInterval(365 * 86400),
-        selectedDate: selected,
+        selectedDay: selected,
         timeZone: timeZone,
         onSelect: { selected = $0 }
     )

@@ -8,9 +8,13 @@ struct MoonDetailView: View {
     let coordinate: CLLocationCoordinate2D
     let timeZone: TimeZone
 
-    private let start: Date
-    private let hourCount: Int
-    private let nowHour: Int
+    private struct Window {
+        let start: Date
+        let hourCount: Int
+        let nowHour: Int
+    }
+
+    @State private var window: Window
     @State private var hour: Int
 
     init(coordinate: CLLocationCoordinate2D, timeZone: TimeZone, now: Date = .now) {
@@ -21,11 +25,18 @@ struct MoonDetailView: View {
         let thisMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) ?? now
         let start = calendar.date(byAdding: .month, value: -1, to: thisMonth) ?? thisMonth
         let end = calendar.date(byAdding: .month, value: 13, to: thisMonth) ?? thisMonth
-        self.start = start
-        self.hourCount = Int(end.timeIntervalSince(start) / 3600)
-        self.nowHour = Int(now.timeIntervalSince(start) / 3600)
-        self._hour = State(initialValue: nowHour)
+        let window = Window(
+            start: start,
+            hourCount: Int(end.timeIntervalSince(start) / 3600),
+            nowHour: Int(now.timeIntervalSince(start) / 3600)
+        )
+        self._window = State(initialValue: window)
+        self._hour = State(initialValue: window.nowHour)
     }
+
+    private var start: Date { window.start }
+    private var hourCount: Int { window.hourCount }
+    private var nowHour: Int { window.nowHour }
 
     private var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -67,10 +78,11 @@ struct MoonDetailView: View {
                 DetailSection(title: "Calendar") {
                     MoonCalendarView(
                         range: start...start.addingTimeInterval(Double(hourCount - 1) * 3600),
-                        selectedDate: date,
+                        selectedDay: calendar.startOfDay(for: date),
                         timeZone: timeZone,
                         onSelect: select
                     )
+                    .equatable()
                 }
             }
             .padding()
@@ -89,33 +101,19 @@ struct MoonDetailView: View {
     }
 
     private func rows(moon: Moon.Snapshot, date: Date) -> some View {
-        let events = Moon.events(onDayOf: date, latitude: coordinate.latitude, longitude: coordinate.longitude, timeZone: timeZone)
-        let rise = events.first { $0.kind == .rise }
-        let set = events.first { $0.kind == .set }
-        var timed: [(String, Date?)] = [("Moonrise", rise?.time), ("Moonset", set?.time)]
-        timed.sort { ($0.1 ?? .distantFuture) < ($1.1 ?? .distantFuture) }
-        var items: [(String, String)] = [("Illumination", MoonFormat.illumination(moon.illumination))]
-        for (label, time) in timed {
-            items.append((label, time.map { MoonFormat.time($0, timeZone: timeZone) } ?? "None"))
-        }
-        items.append(("Next Full Moon", MoonFormat.daysUntil(Moon.nextFullMoon(after: date), from: date)))
-        items.append(("Distance", MoonFormat.distance(moon.distanceKm)))
-        return VStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                if index > 0 {
-                    Divider().overlay(Color.primary.opacity(0.16))
-                }
-                HStack {
-                    Text(item.0)
-                    Spacer()
-                    Text(item.1)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-                .font(.subheadline)
-                .padding(.vertical, 12)
-                .accessibilityElement(children: .combine)
-            }
+        VStack(spacing: 0) {
+            InfoRow(label: "Illumination", value: MoonFormat.illumination(moon.illumination))
+            InfoRowDivider()
+            MoonRiseSetRows(
+                day: calendar.startOfDay(for: date),
+                latitude: coordinate.latitude,
+                longitude: coordinate.longitude,
+                timeZone: timeZone
+            )
+            InfoRowDivider()
+            InfoRow(label: "Next Full Moon", value: MoonFormat.daysUntil(Moon.nextFullMoon(after: date), from: date))
+            InfoRowDivider()
+            InfoRow(label: "Distance", value: MoonFormat.distance(moon.distanceKm))
         }
     }
 
