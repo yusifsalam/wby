@@ -221,24 +221,13 @@ struct WindDetailView: View {
     }
 
     private func comparisonBar(_ day: ComparisonDay, peak: Double, highlighted: Bool) -> some View {
-        HStack(spacing: 8) {
-            GeometryReader { geo in
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(highlighted ? AnyShapeStyle(.primary) : AnyShapeStyle(.fill.secondary))
-                    .frame(width: max(geo.size.width * day.value / peak, 72))
-                    .overlay(alignment: .leading) {
-                        Text(day.label)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(highlighted ? AnyShapeStyle(Color(uiColor: .systemBackground)) : AnyShapeStyle(.primary))
-                            .padding(.leading, 8)
-                    }
-            }
-            .frame(height: 24)
-            Text("\(Self.speed(day.value)) m/s")
-                .font(.subheadline.weight(.semibold))
-                .monospacedDigit()
-                .frame(width: 56, alignment: .trailing)
-        }
+        ComparisonBar(
+            label: day.label,
+            value: day.value,
+            valueText: "\(Self.speed(day.value)) m/s",
+            peak: peak,
+            highlighted: highlighted
+        )
     }
 }
 

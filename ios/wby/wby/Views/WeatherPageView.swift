@@ -28,6 +28,7 @@ struct WeatherPageView: View {
         case wind
         case precipitation
         case visibility
+        case humidity
 
         var id: Self { self }
     }
@@ -198,7 +199,10 @@ struct WeatherPageView: View {
                             current: weather.current,
                             onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .visibility }
                         )
-                        HumidityCard(current: weather.current)
+                        HumidityCard(
+                            current: weather.current,
+                            onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .humidity }
+                        )
                     }
                     MoonPhaseCard(
                         coordinate: coordinate,
@@ -310,6 +314,12 @@ struct WeatherPageView: View {
                             details: details,
                             current: weather.current,
                             observed: observedVisibility,
+                            isLoadingHours: hourlyWindow == nil
+                        )
+                    case .humidity:
+                        HumidityDetailView(
+                            details: details,
+                            current: weather.current,
                             isLoadingHours: hourlyWindow == nil
                         )
                     }

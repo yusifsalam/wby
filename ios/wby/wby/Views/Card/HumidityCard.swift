@@ -2,8 +2,25 @@ import SwiftUI
 
 struct HumidityCard: View {
     let current: CurrentConditions
+    var onOpen: (() -> Void)?
 
     var body: some View {
+        if let onOpen {
+            Button(action: onOpen) {
+                card.overlay(alignment: .topTrailing) {
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .padding(16)
+                }
+            }
+            .buttonStyle(.plain)
+        } else {
+            card
+        }
+    }
+
+    private var card: some View {
         HalfCard(
             title: "HUMIDITY",
             icon: "humidity",
@@ -42,7 +59,8 @@ struct HumidityCard: View {
                 dewPoint: -9,
                 pressure: 1012,
                 observedAt: .now
-            )
+            ),
+            onOpen: {}
         )
         .padding()
     }
