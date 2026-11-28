@@ -14,6 +14,14 @@ enum Moon {
         var symbolName: String { Moon.phaseInfo(for: phase).symbol }
     }
 
+    /// How the disc sits in the sky, both angles in radians counterclockwise.
+    struct Orientation {
+        /// Direction of the sun from lunar north, as seen on the disc.
+        let sunAngle: Double
+        /// Lunar north from celestial north.
+        let rotation: Double
+    }
+
     struct Event: Identifiable {
         enum Kind { case rise, set }
 
@@ -26,6 +34,35 @@ enum Moon {
     static func snapshot(at date: Date) -> Snapshot {
         let jd = julianDay(date)
         return Snapshot(date: date, phase: moonPhaseFraction(jd: jd), distanceKm: moonEclipticFull(jd: jd).delta)
+    }
+
+    /// The bright limb (Meeus 48.5) and the axis position angle (Meeus 53,
+    /// optical libration only), with celestial north up.
+    static func orientation(at date: Date) -> Orientation {
+        let jd = julianDay(date)
+        let T = (jd - 2451545.0) / 36525.0
+        let eps = obliquity(T: T)
+        let (lambdaDeg, betaDeg, _) = moonEclipticFull(jd: jd)
+        let (ra, dec, _) = moonEquatorialCoords(jd: jd)
+
+        let sunLon = deg2rad(sunEclipticLongitudeDeg(jd: jd))
+        let sunRA = atan2(sin(sunLon) * cos(eps), cos(sunLon))
+        let sunDec = asin(sin(sunLon) * sin(eps))
+        let chi = atan2(cos(sunDec) * sin(sunRA - ra),
+                        sin(sunDec) * cos(dec) - cos(sunDec) * sin(dec) * cos(sunRA - ra))
+
+        let inclination = deg2rad(1.54242)
+        let node = deg2rad(normDeg(125.0445479 - 1934.1362891 * T + 0.0020754 * T * T
+                                   + T * T * T / 467441.0 - T * T * T * T / 60616000.0))
+        let beta = deg2rad(betaDeg)
+        let w = deg2rad(lambdaDeg) - node
+        let bPrime = asin(max(-1.0, min(1.0, -sin(w) * cos(beta) * sin(inclination) - sin(beta) * cos(inclination))))
+        let x = sin(inclination) * sin(node)
+        let y = sin(inclination) * cos(node) * cos(eps) - cos(inclination) * sin(eps)
+        let omega = atan2(x, y)
+        let axis = asin(max(-1.0, min(1.0, sqrt(x * x + y * y) * cos(ra - omega) / cos(bPrime))))
+
+        return Orientation(sunAngle: chi - axis, rotation: axis)
     }
 
     /// The first full moon after `date`, refined from the mean synodic month.
@@ -142,10 +179,7 @@ enum Moon {
     /// Moon's geocentric altitude above the horizon in degrees at the given JD, lat, lon.
     private static func moonAltitudeDeg(jd: Double, latitudeDeg: Double, longitudeDeg: Double) -> Double {
         let (ra, dec, _) = moonEquatorialCoords(jd: jd)
-        let T    = (jd - 2451545.0) / 36525.0
-        let gmst = deg2rad(normDeg(280.46061837 + 360.98564736629 * (jd - 2451545.0)
-                                 + 0.000387933 * T * T))
-        let lha  = gmst + deg2rad(longitudeDeg) - ra
+        let lha  = greenwichSiderealRad(jd: jd) + deg2rad(longitudeDeg) - ra
         let latRad = deg2rad(latitudeDeg)
         let sinAlt = sin(dec) * sin(latRad) + cos(dec) * cos(latRad) * cos(lha)
         return rad2deg(asin(max(-1.0, min(1.0, sinAlt))))
@@ -157,12 +191,20 @@ enum Moon {
         let (lambdaDeg, betaDeg, delta) = moonEclipticFull(jd: jd)
         let lambda = deg2rad(lambdaDeg)
         let beta   = deg2rad(betaDeg)
-        let T      = (jd - 2451545.0) / 36525.0
-        // Mean obliquity of the ecliptic (Meeus, accurate to 0.001")
-        let eps = deg2rad(23.4392911 - 0.013004167 * T - 0.000000164 * T * T + 0.000000504 * T * T * T)
+        let eps    = obliquity(T: (jd - 2451545.0) / 36525.0)
         let ra  = atan2(sin(lambda) * cos(eps) - tan(beta) * sin(eps), cos(lambda))
         let dec = asin(max(-1.0, min(1.0, sin(beta) * cos(eps) + cos(beta) * sin(eps) * sin(lambda))))
         return (ra, dec, delta)
+    }
+
+    private static func greenwichSiderealRad(jd: Double) -> Double {
+        let T = (jd - 2451545.0) / 36525.0
+        return deg2rad(normDeg(280.46061837 + 360.98564736629 * (jd - 2451545.0) + 0.000387933 * T * T))
+    }
+
+    /// Mean obliquity of the ecliptic (Meeus, accurate to 0.001″).
+    private static func obliquity(T: Double) -> Double {
+        deg2rad(23.4392911 - 0.013004167 * T - 0.000000164 * T * T + 0.000000504 * T * T * T)
     }
 
     // Table 47.A — longitude (Σl × 10⁻⁶ °) and distance (Σr × 10⁻³ km)

@@ -4,8 +4,8 @@ using namespace metal;
 // Near-side moon disc lit by the sun at the given phase.
 // `map` stacks three equirectangular crops of longitude -90…90°, top to
 // bottom: Clementine 750 nm albedo (sRGB-encoded), then LOLA east and north
-// surface slopes (0.5 = flat, ±0.5 = slope ±0.5). Seen north-up from the
-// northern hemisphere, so selenographic east (Mare Crisium) is on the right.
+// surface slopes (0.5 = flat, ±0.5 = slope ±0.5). With lunar north up,
+// selenographic east (Mare Crisium) is on the right.
 
 constant float wby_moon_relief = 1.5;
 constant float wby_moon_earthshine = 0.06;
@@ -35,7 +35,8 @@ static float4 wby_moon_shade(float2 p, float3 sunDir, float earth, texture2d<hal
 
     float mu0 = max(dot(bumped, sunDir), 0.0);
     float mu = max(dot(bumped, float3(0.0, 0.0, 1.0)), 0.0);
-    float sunlight = min(2.0 * mu0 / max(mu0 + mu, 1e-4), 1.15);
+    float visible = smoothstep(0.0, 0.08, dot(n, sunDir)) * smoothstep(0.0, 0.02, mu);
+    float sunlight = visible * min(2.0 * mu0 / max(mu0 + mu, 1e-4), 1.15);
 
     float3 tint = float3(1.0, 0.98, 0.94);
     float3 earthLight = float3(0.55, 0.65, 0.85) * wby_moon_earthshine * earth * max(n.z, 0.0);
@@ -45,18 +46,22 @@ static float4 wby_moon_shade(float2 p, float3 sunDir, float earth, texture2d<hal
 
 // bounds: shape rect (x, y, width, height) in points
 // phase: 0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter
+// sunAngle: direction of the sun from lunar north, radians counterclockwise
+// rotation: lunar north from the top of the shape, radians counterclockwise
 // scale: display scale, for edge antialiasing and supersampling
-[[ stitchable ]] half4 wby_moon(float2 pos, float4 bounds, float phase, float scale, texture2d<half> map) {
+[[ stitchable ]] half4 wby_moon(float2 pos, float4 bounds, float phase, float sunAngle, float rotation, float scale, texture2d<half> map) {
     float radius = min(bounds.z, bounds.w) * 0.5;
     float2 center = bounds.xy + bounds.zw * 0.5;
     float2 q = (pos - center) / radius;
     q.y = -q.y;
+    q = float2(q.x * cos(rotation) + q.y * sin(rotation), q.y * cos(rotation) - q.x * sin(rotation));
     float dist = length(q);
     float pixel = 1.0 / (radius * max(scale, 1.0));
     if (dist > 1.0 + pixel) { return half4(0.0); }
 
     float elongation = phase * 2.0 * M_PI_F;
-    float3 sunDir = float3(sin(elongation), 0.0, -cos(elongation));
+    float sideways = abs(sin(elongation));
+    float3 sunDir = float3(-sin(sunAngle) * sideways, cos(sunAngle) * sideways, -cos(elongation));
     float earth = 0.5 + 0.5 * cos(elongation);
 
     constexpr sampler s(coord::normalized, address::clamp_to_edge, filter::linear);

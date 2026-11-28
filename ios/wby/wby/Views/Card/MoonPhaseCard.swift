@@ -41,8 +41,11 @@ struct MoonPhaseCard: View {
                 ("Next Full Moon", MoonFormat.daysUntil(fullMoon, from: referenceDate)),
             ]
         ) {
-            MoonDiscView(phase: moon.phase)
-                .frame(width: 120, height: 120)
+            MoonDiscView(
+                phase: moon.phase,
+                orientation: Moon.orientation(at: referenceDate)
+            )
+            .frame(width: 120, height: 120)
         }
     }
 }

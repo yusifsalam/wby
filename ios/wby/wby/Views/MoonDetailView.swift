@@ -43,9 +43,12 @@ struct MoonDetailView: View {
         ScrollView {
             VStack(spacing: 16) {
                 VStack(spacing: 6) {
-                    MoonDiscView(phase: moon.phase)
-                        .frame(width: 200, height: 200)
-                        .padding(.vertical, 8)
+                    MoonDiscView(
+                        phase: moon.phase,
+                        orientation: Moon.orientation(at: date)
+                    )
+                    .frame(width: 200, height: 200)
+                    .padding(.vertical, 8)
                     Text(moon.phaseName)
                         .font(.title2.weight(.semibold))
                     Text(dateLine(date))

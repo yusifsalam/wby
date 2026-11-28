@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MoonDiscView: View {
     let phase: Double
+    var orientation: Moon.Orientation?
 
     @Environment(\.displayScale) private var displayScale
 
@@ -10,6 +11,8 @@ struct MoonDiscView: View {
             .fill(ShaderLibrary.wby_moon(
                 .boundingRect,
                 .float(phase),
+                .float(orientation?.sunAngle ?? (phase < 0.5 ? -.pi / 2 : .pi / 2)),
+                .float(orientation?.rotation ?? 0),
                 .float(displayScale),
                 .image(Image("MoonMap"))
             ))
