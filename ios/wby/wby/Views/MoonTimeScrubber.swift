@@ -120,7 +120,7 @@ struct MoonTimeScrubber: View {
                 let today = calendar.isDateInToday(date)
                 Text(today ? "TODAY" : Self.weekday(date, timeZone: timeZone))
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(today ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(Color.primary.opacity(0.85))
                     .fixedSize()
                     .frame(width: 0)
                     .offset(y: 30)
