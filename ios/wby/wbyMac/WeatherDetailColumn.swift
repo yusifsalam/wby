@@ -28,8 +28,10 @@ struct WeatherDetailColumn: View {
             .onPreferenceChange(BackgroundCoveredKey.self) { sheetPresented = $0 }
         }
         .environment(\.weatherRefreshRequest, model.refreshRequest)
+        .scrollEdgeEffectHidden(true, for: .top)
         .navigationTitle(model.name(for: page.location))
         .toolbar(removing: .title)
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button("Refresh", systemImage: "arrow.clockwise") {
