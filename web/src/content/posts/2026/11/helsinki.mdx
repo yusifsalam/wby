@@ -1,0 +1,131 @@
+---
+title: November 2026 in Helsinki
+kicker: Monthly climate report
+description: A mild, wet, and windy November in Helsinki, with the latest first frost in the city center since 2011, snow that never stayed on the ground, and a short cold snap before a thaw at the end of the month.
+published: "2026-12-01"
+image: ./helsinki-2026-11-og.jpg
+---
+
+import data from "./helsinki.json";
+import HeroCollage from "../../../../components/report/collage/HeroCollage.astro";
+import Mark from "../../../../components/report/collage/Mark.astro";
+import SectionHead from "../../../../components/report/collage/SectionHead.astro";
+import TransectExhibit from "../../../../components/report/collage/TransectExhibit.astro";
+import DaytimeSummary from "../../../../components/report/DaytimeSummary.astro";
+import MonthSummary from "../../../../components/report/MonthSummary.astro";
+import ReportChart from "../../../../components/report/ReportChart.astro";
+import StationsTable from "../../../../components/report/StationsTable.astro";
+import V from "../../../../components/report/V.astro";
+import { dailyChart, rainChart, sunshineChart, yearsChart } from "../../../../lib/reportChart";
+
+<HeroCollage art="station-tram" title="Helsinki, November 2026" notes={["wet", "first snow"]} />
+
+November 2026 in Helsinki was mild, wet, and windy for three weeks, then turned cold for four days and thawed again at the end. Kaisaniemi, the weather station in central Helsinki, averaged <V t={3.8} />, <Mark><V dd={1.4} /> above the 1991–2020 normal</Mark> and <V dd={1.0} /> above the average of the last 30 Novembers. That makes it the 16th-mildest November since 1961.
+
+The city center's first frost came on November 4, the latest since 2011. Snow fell on five days but never stayed on the ground. The middle of the month brought almost two and a half times the usual rain, and November 25–28 were the city center's first days with a mean below freezing.
+
+If you'd rather look at the month as an infographic, <a href="/infographics/2026/11/helsinki" target="_blank">check it out here</a>.
+
+<MonthSummary report={data} monthName="November" />
+
+<SectionHead id="mild-until-the-last-week" title="Mild until the last week" art="coatrack" report={data} />
+
+Fifteen Novembers since 1961 were milder, the mildest of them 2020 at <V t={5.6} />. The nights did a little better than the days: the average daily low, <V t={1.8} />, ranked 20th, and the average high, <V t={5.4} />, 22nd.
+
+<ReportChart title="Every November at Kaisaniemi since 1961" spec={yearsChart(data.years, data.standard_normals, 2026, "November")} />
+
+November has warmed more than October. Its 1961–1990 normal was <V t={1.4} />, a degree below 1991–2020, where October's two normals are only <V dd={0.2} /> apart.
+
+<SectionHead id="day-by-day" title="Lows in the middle, a cold snap at the end" art="clothesline" report={data} />
+
+<ReportChart title="Daily temperature against the normal" spec={dailyChart(data.days)} />
+
+The normal daily mean falls from <V t={5.1} /> on November 1 to <V t={0.8} /> on the 30th. This year 20 of the 30 days were milder than the running normal, 12 of them by <V dd={2} d={0} /> or more, and only three, the 26th to the 28th, fell that far below it.
+
+- **November 1–2** were gray and mild under southwesterly winds, at <V t={8.3} /> on average and <V dt={3.3} /> against the normal. Both days reached the month's high, <V t={9.6} />.
+- **November 3–9** turned west and northwest, with broken cloud and almost no rain, <V mm={0.4} /> against a normal <V mm={17.6} />. A clear night brought the first frost early on the 4th, and the 5th, at <V t={6.9} />, was the sunniest day of the month.
+- **November 10–20** belonged to a string of lows. The wind backed to the south, the sky stayed overcast, and the pressure fell to <V hpa={981} /> on the evening of the 13th. These eleven days averaged <V dt={2.6} /> against the normal and brought <V mm={58.1} /> of rain, more than twice the usual <V mm={25.7} />. The 14th was cold and raw, with freezing rain and the first snowflakes in the city. The next day, a strong southwesterly pushed the mean to <V t={7.7} />, <V dt={4.8} /> against the normal, the mildest margin of the month, with gusts to <V ms={18.6} />. The wettest day was the 19th, with <V mm={18.1} />.
+- **November 21–24** turned northerly. Rain changed to sleet and snow, and the days hovered just above freezing at <V t={1.7} /> on average, close to normal.
+- **November 25–28** came under high pressure from the north. The skies cleared, and the daily means dropped below zero for the first time: just below it on the 25th, then <V t={-1.7} />, <V t={-3.5} />, and <V t={-2.9} />. The 27th was <V dd={4.4} /> colder than normal, the coldest margin of the month. On the still morning of the 28th the temperature fell to <V t={-6.9} />, the month's lowest reading, and the pressure peaked at <V hpa={1042} />.
+- **November 29–30** brought a thaw on southwesterly winds. Sleet and snow showers on the 29th turned to rain on the 30th, and the two days averaged <V t={1.4} /> and <V t={2.9} />.
+
+<SectionHead id="late-first-frost" title="The latest first frost since 2011" art="geraniums" report={data} />
+
+October ended without a frost in the city center, and November took its time. Kaisaniemi first dropped below zero at dawn on the 4th, and only just: <V t={-0.1} /> at 6:30 and 6:50 am. In 1991–2020 the median first frost came on October 15, and only 2011, on November 10, waited longer. Since 1961, just four years had a later first frost: 1961, 1964, 1967, and 2011.
+
+After that one frosty night came three weeks without another. The month ended with five frosty nights, the 4th and the 25th to the 28th, where a normal November has about 13. Only four Novembers since 1961 had fewer.
+
+Thermal autumn, which began on October 29, is now confirmed: no November day reached a mean of <V t={10} d={0} />. The first mean below zero, on the 25th, was late too. Its median date in 1991–2020 was October 29, and only two of those 30 years waited past November. Thermal winter begins once the daily mean stays below zero, and the thaw of the 29th means it had not settled in by the end of the month.
+
+Heating demand stayed below normal for the month: 395 heating degree days against a normal 437.
+
+<SectionHead id="snow-that-didnt-stay" title="Snow that didn't stay" art="snowglobe" report={data} />
+
+Kaisaniemi's present-weather sensor reported snow on five days: the 14th, mixed with freezing rain, the 21st, 23rd, and 25th, and the 29th, in sleet and snow showers as the thaw came in. None of it stayed. The snow depth at Kaisaniemi read zero every day. In 1991–2020, the city center had its first snow cover by November 18 in half of all years, and 77% had some by the end of the month. Eleven earlier Novembers since 1961 had no snow on the ground either.
+
+The suburbs did a little better. Helsinki-Vantaa airport had a centimeter or two of snow on the ground on four days, November 23–26, and Kumpula on four, the 23rd, 24th, 28th, and 29th.
+
+<SectionHead id="feels-like" title="The wind took off more than usual" art="jogger" report={data} />
+
+<ReportChart title="Daily feels-like against the normal" spec={dailyChart(data.days, "feels")} />
+
+With the wind factored in, the month felt like <V t={-0.3} />, <V dd={0.8} /> warmer than the 1991–2020 normal, a smaller margin than the air temperature's because the wind blew harder than usual. It took off <V dd={4.1} />, where a normal November's wind takes off <V dd={3.9} />. Fourteen of the last 30 Novembers felt milder.
+
+The coldest-feeling hour was 9 am on the 28th, at <V t={-9.7} /> (air <V t={-6.7} />, wind <V ms={1.7} />). In a typical November the coldest hour feels like about <V t={-11.2} />. The warmest-feeling hour was 5 pm on the 2nd, at <V t={7.5} />.
+
+<SectionHead id="rain" title="A wet middle between two dry spells" art="gauges" report={data} />
+
+<ReportChart title="Rain, month to date" spec={rainChart(data.days)} />
+
+Kaisaniemi collected <V mm={74.4} />, 107% of the 1991–2020 normal of <V mm={69.3} />. Twenty-five Novembers since 1961 were wetter. Rain fell on 19 days (normal 17.2), and on 16 of them it reached <V mm={1} d={0} /> (normal 11.5).
+
+Almost all of it fell in the middle of the month. November 1–10 brought <V mm={7.9} />, a third of the usual <V mm={25.4} />. November 11–20 brought <V mm={55.7} />, against a normal <V mm={23.1} />, as one low after another crossed southern Finland. The last ten days brought <V mm={10.8} />, half the usual <V mm={22.4} />, much of it as sleet and wet snow, with five dry days from the 24th to the 28th.
+
+<SectionHead id="sunshine" title="The sun came with the cold" art="sunbeam" report={data} />
+
+Kaisaniemi has no sunshine recorder, so this section uses Helsinki-Vantaa airport and Kumpula. Helsinki-Vantaa logged <Mark>37.7 hours of sunshine</Mark>, against an average of 31.3 since 1999, the seventh-sunniest of 28. Kumpula logged 44.4 hours against 31.2, its fourth-sunniest since 2006.
+
+<ReportChart title="Hours of sunshine each day at Helsinki-Vantaa" spec={sunshineChart(data.sunshine.primary.days, data.sunshine.primary.name, data.sunshine.primary.base_years)} />
+
+The sun came in two bursts. The clear spell of November 5–7 brought 14.7 hours, and the last ten days 21.0 hours, more than two and a half times the usual 8.1, most of it on the 22nd and from the 25th to the 27th. In between, November 11–20 saw just 1.2 hours, where ten is usual. Nineteen days had less than half an hour of sun, about the normal number for a November.
+
+The days kept shortening. Between sunrise and sunset, Helsinki-Vantaa had 8 hours 44 minutes of daylight on November 1 and 6 hours 29 minutes on the 30th, and the sun shone for 17% of it.
+
+<SectionHead id="out-and-about" title="Out and about" report={data} />
+
+This section looks at the hours from 8 am to 9 pm, when most people are outside, the window WeatherSpark uses for its tourism score. In November that makes 390 hours.
+
+<DaytimeSummary daytime={data.daytime} />
+
+Those hours averaged <V t={4.2} />, <V dd={1.1} /> above the same hours in 1996–2025, and felt like <V t={0.0} />, against a usual <V t={-0.8} />.
+
+They were also unusually wet. It rained in 82 of them, against a 2013–2025 November average of 62, and only 2017, with 91, had more. The daytime caught 64% of the month's rain, where about half is usual. The nights were closer to normal, with 61 rainy hours against 59.
+
+<SectionHead id="wind-humidity-and-cloud" title="Windy, with dry air" art="anemometer" report={data} />
+
+Mean wind speed was <V ms={4.5} />, against <V ms={4.0} /> in the hourly record since 1996. Only two of the last 30 Novembers were windier. The strongest gust in the city center was <V ms={18.6} />, at 9:20 pm on the 15th, and Harmaja, out at sea, gusted to <V ms={24.1} />. The wind swung through the compass: southerly during the lows of mid-month, northwesterly and northerly at the start and the end, which made northwest (21% of the time), west (19%), north (17%), and south (17%) the commonest directions.
+
+Kaisaniemi's anemometer stopped reporting reliably during the freezing rain of the 14th and fell almost silent from the 22nd until the thaw of the 29th, so more than a quarter of the month's wind readings are filled from Kumpula (see About the data). The windy result holds on Kaisaniemi's own readings alone, which average <V ms={4.5} /> as well.
+
+Relative humidity averaged 83.4%, against a usual 87.3%. Only one November since 1996 had drier air. Cloud cover averaged 6.1 oktas (eighths of the sky), with three mostly clear days and 18 overcast ones. The pressure swung from <V hpa={981} /> on the 13th to <V hpa={1042} /> on the 28th.
+
+<SectionHead id="across-helsinki" title="Mildest at sea, frosty at the airport" report={data} />
+
+<TransectExhibit stations={data.stations} caption="From the airport to the sea. Each thermometer is filled to the station's November mean, and the blue tab marks its feels-like." />
+
+<StationsTable stations={data.stations} />
+
+The three stations with normals of their own all ran about <V dd={1.4} /> to <V dd={1.6} /> above them. Harmaja, the lighthouse island off Helsinki, was mildest at <V t={4.6} /> and had only three frosty nights, all in the cold snap at the end of the month. Helsinki-Vantaa airport, 17 kilometers inland, averaged <V t={2.7} /> and had 14, the first of them, like the city center's, on the 4th. Feels-like reorders the list again: the sea wind brought Harmaja down to <V t={-1.1} />, below central Helsinki's <V t={-0.3} />. Kumpula collected <V mm={83.4} /> of rain, more than the city center.
+
+<SectionHead id="about-the-data" title="About the data" art="stamp" report={data} />
+
+- **Stations:** Helsinki Kaisaniemi (FMISID 100971); Kumpula, Harmaja, and Helsinki-Vantaa for the comparison table. Kumpula has too short a record for normals of its own, and Harmaja has no rain gauge or snow sensor. The airport's rain record is missing one hour on the 20th, so its monthly total is left out.
+- **November 2026:** The 10-minute observations this site collects from FMI's open data, grouped into Helsinki calendar days. The daily means are within <V dd={0.2} /> of FMI's own daily means.
+- **Wind:** Kaisaniemi's wind readings are missing for about half of the 14th and 15th and for most of November 22–28, when freezing rain and snow likely iced the anemometer; FMI's open data has the same gaps. Those readings, 27% of the month, are filled from Kumpula, three kilometers away, scaled by the ratio of the two stations' wind at each hour of the day. Tested on days when both stations reported, the fill comes within <V ms={0.6} /> of Kaisaniemi's hourly means and runs about 5% high. The month's strongest gust was measured, not filled.
+- **History:** FMI's daily observations for 1961–2025, and its hourly observations for wind, gusts, and humidity in 1996–2025.
+- **Normals:** The 1991–2020 and running 1996–2025 normals are the means of November over each period, computed from the same history. Daily normal curves average each calendar day with the week on either side (five days for rain), as on this site's climate normals card.
+- **Frost, snow, and thermal seasons:** A frost is a daily low below <V t={0} d={0} /> at two meters. A day with snow cover is one with at least one centimeter on the ground in the morning. Thermal autumn begins the day after the last day of the year with a mean of at least <V t={10} d={0} />. Snowfall days are those on which Kaisaniemi's present-weather sensor reported snow, snow showers, or freezing rain.
+- **Feels-like:** Hourly mean temperature, wind, and humidity through the site's feels-like formula (wind chill, plus a humidity correction above <V t={14.5} />; no solar radiation).
+- **Sunshine:** FMI's minute-by-minute sunshine and global radiation observations at Helsinki-Vantaa and Kumpula, whose November records start in 1999 and 2006. Daylight is the time between sunrise and sunset at Helsinki-Vantaa.
+- **Daytime:** The hours from 8 am to 9 pm Helsinki time. A rainy hour is one in which the gauge measured any rain; FMI's hourly rain totals for Kaisaniemi start in 2013.
+- **Heating:** FMI's heating degree days. In autumn, each day with a mean temperature below <V t={10} d={0} /> adds the gap between that mean and <V t={17} d={0} />.

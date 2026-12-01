@@ -12,6 +12,9 @@ const load = async (p) =>
 const { paletteLiteralCss } = await load("src/lib/collage/palette.ts");
 const { heroScene } = await load("src/lib/collage/scenes/hero.ts");
 const { goldenParkScene } = await load("src/lib/collage/scenes/goldenPark.ts");
+const { stationTramScene } = await load(
+  "src/lib/collage/scenes/stationTram.ts",
+);
 
 const W = 1200;
 const M = 80;
@@ -1017,9 +1020,265 @@ function october(data) {
   footer("wb.yusif.fi/posts/2026/10/helsinki");
 }
 
+function november(data) {
+  const obs = data.observed;
+  const n91 = data.normals["1991-2020"];
+  header(
+    stationTramScene("Helsinki, November 2026", ["wet", "first snow"]),
+    "November 2026 in Helsinki",
+    "Mild, wet, and windy, with a late frost and no snow cover: Helsinki Kaisaniemi",
+  );
+  heroTiles([
+    {
+      big: `${fmt(obs.temp_avg)} °C`,
+      label: "Mean temperature",
+      sub: `Normal ${fmt(n91.temp_avg)} °C`,
+    },
+    {
+      big: `${signed(obs.temp_avg - n91.temp_avg)} °C`,
+      color: C.warm,
+      label: "Above the 1991–2020 normal",
+      sub: `Running 1996–2025 normal: ${signed(obs.temp_avg - data.normals["1996-2025"].temp_avg)} °C`,
+    },
+    {
+      big: `${fmt(obs.precip_mm)} mm`,
+      color: C.rain,
+      label: "Rain at Kaisaniemi",
+      sub: `${Math.round((100 * obs.precip_mm) / n91.precip_mm)}% of the normal ${fmt(n91.precip_mm)} mm`,
+    },
+  ]);
+
+  section(
+    "Day by day",
+    "Daily mean temperature against the 1996–2025 normal; bars span each day's low to high",
+  );
+  dailyChart(data, {
+    lo: -8,
+    hi: 12,
+    ticks: [-5, 0, 5, 10],
+    monthAbbr: "Nov",
+    caption:
+      "20 of 30 days were milder than normal, 12 of them by 2 °C or more.",
+    notes: [
+      { at: 1, v: 9.6, dx: 10, dy: -8, text: "9.6 °C high on the 1st" },
+      {
+        at: 15,
+        v: 11,
+        dy: -6,
+        anchor: "middle",
+        color: C.warm,
+        text: "+4.8 °C on the 15th",
+        line: [9.2, 10.6],
+      },
+      {
+        at: 27.6,
+        v: -7.2,
+        dy: 6,
+        anchor: "end",
+        color: C.cool,
+        text: "−6.9 °C on the 28th, then a thaw",
+      },
+    ],
+  });
+
+  section(
+    "Every November since 1961",
+    `Difference from the 1991–2020 normal (${fmt(n91.temp_avg)} °C), Helsinki Kaisaniemi`,
+  );
+  yearsChart(data, {
+    normal: n91.temp_avg,
+    lo: -6,
+    hi: 5,
+    ticks: [-6, -4, -2, 0, 2, 4],
+    notes: [
+      {
+        at: 2026,
+        v: 4.1,
+        dx: 6,
+        anchor: "end",
+        size: 34,
+        color: C.warm,
+        text: "2026: +1.4 °C, the 16th-mildest",
+        line: [1.6, 3.4],
+      },
+      {
+        at: 1965,
+        v: -2.9 - n91.temp_avg,
+        dx: 12,
+        dy: 6,
+        size: 26,
+        text: "1965: −5.3 °C",
+      },
+    ],
+  });
+
+  section("The month in numbers");
+  tiles([
+    {
+      big: "Nov 4",
+      unit: "first frost in the center",
+      color: C.cool,
+      lines: ["The latest since 2011.", "Median: Oct 15 (1991–2020)."],
+    },
+    {
+      big: "5",
+      unit: "frosty nights",
+      color: C.cool,
+      lines: [
+        "A normal November has about 13.",
+        "Only four since 1961 had fewer.",
+      ],
+    },
+    {
+      big: "0",
+      unit: "days with snow cover",
+      color: C.cool,
+      lines: [
+        "Snow fell on five days",
+        "but never stayed. 77% of years",
+        "in 1991–2020 had some.",
+      ],
+    },
+    {
+      big: "−0.3 °C",
+      unit: "feels-like",
+      color: C.warm,
+      lines: [
+        "+0.8 °C against the normal.",
+        "The wind took off 4.1 °C,",
+        "where 3.9 °C is usual.",
+      ],
+    },
+    {
+      big: "82",
+      unit: "rainy hours from 8 am to 9 pm",
+      color: C.rain,
+      lines: [
+        "Usually 62. Only 2017,",
+        "with 91, had more since",
+        "the hourly record began in 2013.",
+      ],
+    },
+    {
+      big: "395",
+      unit: "heating degree days",
+      color: C.warm,
+      lines: ["A normal November has 437.", "Fifteen since 1961 needed less."],
+    },
+  ]);
+
+  section(
+    "A wet middle between two dry spells",
+    "Kaisaniemi, millimeters: daily bars and the running month total against the normal",
+  );
+  rainChart(data, {
+    hi: 100,
+    ticks: [0, 20, 40, 60, 80, 100],
+    monthAbbr: "Nov",
+    notes: [
+      {
+        at: 30,
+        v: obs.precip_mm,
+        dx: 6,
+        dy: -14,
+        anchor: "end",
+        size: 28,
+        color: C.rain,
+        text: `2026: ${fmt(obs.precip_mm)} mm`,
+      },
+      {
+        at: 2,
+        v: 28,
+        size: 26,
+        text: `normal: ${fmt(n91.precip_mm)} mm`,
+      },
+      {
+        at: 2,
+        v: 50,
+        size: 26,
+        color: C.rain,
+        text: "Nov 11–20: 55.7 mm, 2.4 times the normal",
+      },
+      {
+        at: 19.6,
+        v: 18.1,
+        dx: 6,
+        dy: 4,
+        size: 24,
+        text: "18.1 mm on the 19th",
+      },
+    ],
+  });
+
+  section(
+    "The sun came with the cold",
+    "Hours of sunshine each day at Helsinki-Vantaa; ticks mark the usual amount",
+  );
+  sunChart(data, {
+    hi: 8,
+    ticks: [0, 2, 4, 6, 8],
+    monthAbbr: "Nov",
+    band: [21, 30],
+    notes: [
+      {
+        at: 15.5,
+        v: 6.6,
+        anchor: "middle",
+        size: 28,
+        text: "Nov 11–20: 1.2 h",
+      },
+      {
+        at: 25.5,
+        v: 7.2,
+        anchor: "middle",
+        size: 30,
+        color: C.sunDeep,
+        text: "Nov 21–30: 21.0 h",
+      },
+    ],
+  });
+  y += 44;
+  out.push(
+    t(
+      M,
+      y,
+      "37.7 hours in all, against an average of 31.3 since 1999: the seventh-sunniest November of 28.",
+      { size: 19 },
+    ),
+  );
+
+  section(
+    "Mildest at sea, frosty at the airport",
+    "November mean temperature, lowest reading, and frosty nights at four stations",
+  );
+  stations(data, [
+    {
+      label: "Lowest",
+      value: (s) => `${fmt(s.abs_low)} °C`,
+      color: (s) => (s.abs_low < 0 ? C.cool : C.ink),
+    },
+    {
+      label: "Frosty nights",
+      value: (s) => `${s.frost_days}`,
+      color: (s) => (s.frost_days > 0 ? C.cool : C.ink),
+    },
+  ]);
+
+  section("Windy, with a string of lows from the south");
+  windFacts(data, [
+    ["4.5 m/s", "mean wind; only two Novembers since 1996 were windier"],
+    ["18.6 m/s", "strongest gust, 9:20 pm on November 15"],
+    ["981 hPa", "lowest pressure, on the 13th; 1042 hPa on the 28th"],
+    ["83%", "mean humidity; only one November since 1996 was drier"],
+  ]);
+
+  footer("wb.yusif.fi/posts/2026/11/helsinki");
+}
+
 const posts = {
   "2026/09/helsinki": september,
   "2026/10/helsinki": october,
+  "2026/11/helsinki": november,
 };
 
 const fontFace = (family, file, type) =>

@@ -1,18 +1,20 @@
 ---
-// The report's opening collage: an autumn day in Kaisaniemi, with the month on
-// a taped scrap and two hand-written notes.
+// The report's opening collage: a Helsinki scene with the month on a taped
+// scrap and two hand-written notes.
 import { goldenParkScene } from "../../../lib/collage/scenes/goldenPark";
 import { heroScene } from "../../../lib/collage/scenes/hero";
+import { stationTramScene } from "../../../lib/collage/scenes/stationTram";
 import CollageSheet from "./CollageSheet.astro";
 
 type Props = {
-  art: "rainy-park" | "golden-park";
+  art: "rainy-park" | "golden-park" | "station-tram";
   title: string;
   notes: [string, string];
 };
 
 const { art, title, notes } = Astro.props;
-const scene = art === "golden-park" ? goldenParkScene(title, notes) : heroScene(title, notes);
+const scenes = { "rainy-park": heroScene, "golden-park": goldenParkScene, "station-tram": stationTramScene };
+const scene = scenes[art](title, notes);
 ---
 
 <CollageSheet scene={scene} seed={907} narrow="crop" class="cl-hero" parallax />

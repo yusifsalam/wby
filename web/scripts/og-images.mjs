@@ -19,12 +19,17 @@ const load = async (p) =>
 const { paletteLiteralCss } = await load("src/lib/collage/palette.ts");
 const { heroScene } = await load("src/lib/collage/scenes/hero.ts");
 const { goldenParkScene } = await load("src/lib/collage/scenes/goldenPark.ts");
+const { stationTramScene } = await load(
+  "src/lib/collage/scenes/stationTram.ts",
+);
 
 const posts = {
   "2026/09/helsinki": () =>
     heroScene("Helsinki, September 2026", ["wet!", "mild"]),
   "2026/10/helsinki": () =>
     goldenParkScene("Helsinki, October 2026", ["mild", "no frost"]),
+  "2026/11/helsinki": () =>
+    stationTramScene("Helsinki, November 2026", ["wet", "first snow"]),
 };
 
 const hidden = [

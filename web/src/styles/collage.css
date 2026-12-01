@@ -657,6 +657,139 @@
   }
 }
 
+/* November hero. Everything that loops runs over the same 34s, with
+   keyframes that come with the scene: a tram rolls in and stops, slides its
+   doors open and shut, and pulls away toward us, its pantograph sparking
+   while it moves; the drizzle turns to snow that settles on roofs and rails
+   and thaws again, and each note is written as its weather arrives. The
+   clock ticks, the lantern bearers' globes glow and umbrellas sway. */
+.cl-motion [data-cl]:not(.is-in) .cl-tram-drive {
+  visibility: hidden;
+}
+
+.cl-motion [data-cl].is-in .cl-tram-drive {
+  animation: cl-tram-drive 34s linear 0.8s infinite both;
+}
+
+.cl-motion [data-cl].is-in .cl-tram-door {
+  animation: cl-tram-door 34s linear calc(0.8s + var(--dd, 0s)) infinite both;
+}
+
+.cl-tram-doorlight {
+  opacity: 0;
+}
+
+.cl-motion [data-cl].is-in .cl-tram-doorlight {
+  animation: cl-tram-doorlight 34s linear calc(0.8s + var(--dd, 0s)) infinite
+    both;
+}
+
+.cl-motion [data-cl].is-in .cl-spark {
+  animation: cl-spark 34s steps(1, end) 0.8s infinite both;
+}
+
+.cl-motion [data-cl].is-in .cl-brolly-gust {
+  animation: cl-brolly-gust 34s linear 0.8s infinite both;
+}
+
+.cl-motion [data-cl].is-in .cl-brolly {
+  animation: cl-brolly 3.4s steps(5, jump-none) var(--bd, 0s) infinite alternate;
+}
+
+@keyframes cl-brolly {
+  from {
+    transform: rotate(-2.5deg);
+  }
+  to {
+    transform: rotate(2deg);
+  }
+}
+
+.cl-motion [data-cl].is-in .cl-clock-min {
+  animation: cl-spin 60s steps(60) infinite;
+}
+
+.cl-motion [data-cl].is-in .cl-lantern {
+  animation: cl-lantern 3.4s ease-in-out var(--ld, 0s) infinite alternate;
+}
+
+@keyframes cl-lantern {
+  from {
+    opacity: 0.28;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+
+.cl-motion [data-cl]:not(.is-in) :is(.cl-wx-snow, .cl-rime, .cl-settle) {
+  opacity: 0;
+}
+
+.cl-motion [data-cl].is-in .cl-wx-rain {
+  animation: cl-wx-rain 34s linear 0.8s infinite both;
+}
+
+.cl-motion [data-cl].is-in .cl-wx-snow {
+  animation: cl-wx-snow 34s linear 0.8s infinite both;
+}
+
+.cl-motion [data-cl].is-in :is(.cl-rime, .cl-settle) {
+  animation: cl-wx-settle 34s linear 0.8s infinite both;
+}
+
+.cl-motion [data-cl].is-in .cl-note-rain > .cl-loop {
+  animation: cl-note-rain 34s linear 0.8s infinite both;
+}
+
+.cl-motion [data-cl].is-in .cl-note-rain .cl-write {
+  animation: cl-note-rain-write 34s linear 0.8s infinite both;
+}
+
+.cl-motion [data-cl].is-in .cl-note-rain .cl-draw {
+  animation: cl-note-rain-draw 34s linear 0.8s infinite both;
+}
+
+.cl-motion [data-cl].is-in .cl-note-snow > .cl-loop {
+  animation: cl-note-snow 34s linear 0.8s infinite both;
+}
+
+.cl-motion [data-cl].is-in .cl-note-snow .cl-write {
+  animation: cl-note-snow-write 34s linear 0.8s infinite both;
+}
+
+.cl-motion [data-cl].is-in .cl-note-snow .cl-draw {
+  animation: cl-note-snow-draw 34s linear 0.8s infinite both;
+}
+
+.cl-motion [data-cl].is-in .cl-snow-fall {
+  animation: cl-fall var(--speed, 12s) linear infinite;
+}
+
+.cl-motion [data-cl].is-in .cl-snow-sway {
+  animation: cl-snow-sway var(--sws, 3s) ease-in-out var(--swd, 0s) infinite
+    alternate;
+}
+
+@keyframes cl-snow-sway {
+  to {
+    transform: translateX(var(--sw, 8px));
+  }
+}
+
+.cl-motion [data-cl].is-in .cl-dangle {
+  animation: cl-dangle 2.6s ease-in-out var(--ssd, 0s) infinite alternate;
+}
+
+@keyframes cl-dangle {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+
 /* Wide scenes: a deckled sheet taped into the article. The hero crops to
    the middle of its scene on narrow screens; the transect scrolls. */
 .cl-sheet {
@@ -1294,6 +1427,382 @@ html:not(.cl-motion) .cl-tear {
    scene). */
 .cl-motion [data-cl].is-in .cl-vane {
   animation: cl-vane var(--vane, 12s) ease-in-out 1.2s infinite;
+}
+
+/* November doodles. Whatever has had its day fades out on cue. */
+.cl-vanish {
+  opacity: 0;
+}
+
+.cl-motion [data-cl]:not(.is-in) .cl-vanish {
+  opacity: 1;
+}
+
+.cl-motion [data-cl].is-in .cl-vanish {
+  animation: cl-vanish 0.4s ease-in var(--sd, 1s) both;
+}
+
+@keyframes cl-vanish {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.cl-motion [data-cl].is-in .cl-twinkle {
+  animation: cl-twinkle 1.5s ease-in-out var(--tw, 0s) infinite alternate;
+}
+
+@keyframes cl-twinkle {
+  from {
+    opacity: 0.15;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cl-motion .cl-still {
+  opacity: 0;
+}
+
+/* Balcony geraniums meet the first frost: the mercury sinks below zero,
+   rime grows up the flower box, and each bloom droops in turn and sheds
+   its petals. */
+.cl-motion [data-cl]:not(.is-in) .cl-mercury-sink {
+  transform: scaleY(var(--from, 1.5));
+}
+
+.cl-motion [data-cl].is-in .cl-mercury-sink {
+  animation: cl-mercury-sink 1.8s cubic-bezier(0.4, 0, 0.3, 1) 1s both;
+}
+
+@keyframes cl-mercury-sink {
+  from {
+    transform: scaleY(var(--from, 1.5));
+  }
+}
+
+.cl-motion [data-cl]:not(.is-in) .cl-rime-grow {
+  transform: scale(0);
+}
+
+.cl-motion [data-cl].is-in .cl-rime-grow {
+  animation: cl-rime-grow 1.1s cubic-bezier(0.3, 0.6, 0.3, 1) var(--rg, 2.7s)
+    both;
+}
+
+@keyframes cl-rime-grow {
+  from {
+    transform: scale(0);
+  }
+}
+
+.cl-droop {
+  transform: rotate(var(--lean, 110deg));
+}
+
+.cl-motion [data-cl]:not(.is-in) .cl-droop {
+  transform: none;
+}
+
+.cl-motion [data-cl].is-in .cl-droop {
+  animation: cl-droop 0.9s cubic-bezier(0.5, 0, 0.3, 1) var(--dd, 3s) both;
+}
+
+@keyframes cl-droop {
+  0% {
+    transform: rotate(0deg);
+  }
+  70% {
+    transform: rotate(calc(var(--lean, 110deg) * 1.08));
+  }
+  100% {
+    transform: rotate(var(--lean, 110deg));
+  }
+}
+
+.cl-motion [data-cl]:not(.is-in) .cl-petal {
+  opacity: 0;
+}
+
+.cl-motion [data-cl].is-in .cl-petal {
+  animation: cl-petal 1.1s ease-in var(--pd, 3s) both;
+}
+
+@keyframes cl-petal {
+  0% {
+    opacity: 0;
+    transform: translate(var(--px), var(--py)) rotate(-160deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  55% {
+    transform: translate(calc(var(--px) * 0.2), calc(var(--py) * 0.5))
+      rotate(-70deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg);
+  }
+}
+
+/* A snow globe is shaken once per snowy day: its flakes fly up, drift down
+   and melt before they land; afterwards a few keep drifting. */
+.cl-motion [data-cl].is-in .cl-globe-shake {
+  animation: cl-globe-shake var(--gp, 1.7s) ease-in-out var(--gd, 1s)
+    var(--gn, 1);
+}
+
+@keyframes cl-globe-shake {
+  0%,
+  42%,
+  100% {
+    transform: none;
+  }
+  7% {
+    transform: translateY(-5px) rotate(-9deg);
+  }
+  15% {
+    transform: translateY(-3px) rotate(8deg);
+  }
+  23% {
+    transform: translateY(-4px) rotate(-6deg);
+  }
+  32% {
+    transform: translateY(-1px) rotate(4deg);
+  }
+}
+
+.cl-globe-flake,
+.cl-globe-drift {
+  opacity: 0;
+}
+
+.cl-motion [data-cl].is-in .cl-globe-flake {
+  animation: cl-globe-flake var(--gp, 1.7s) ease-out var(--gd, 1s) var(--gn, 1)
+    both;
+}
+
+@keyframes cl-globe-flake {
+  0% {
+    opacity: 0;
+    transform: translate(var(--sx), var(--sy));
+  }
+  6% {
+    opacity: 1;
+  }
+  24% {
+    transform: translate(var(--ax), var(--ay));
+    animation-timing-function: ease-in-out;
+  }
+  58% {
+    transform: translate(calc(var(--ax) * -0.25), calc(var(--ay) * 0.5));
+    animation-timing-function: ease-in-out;
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+}
+
+.cl-motion [data-cl].is-in .cl-globe-drift {
+  animation: cl-globe-drift 5.4s linear var(--gd, 8s) infinite both;
+}
+
+@keyframes cl-globe-drift {
+  0% {
+    opacity: 0;
+    transform: translate(var(--ax), var(--ay));
+  }
+  10%,
+  82% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(calc(var(--ax) * 0.3), calc(var(--ay) * 0.5));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+}
+
+/* The month plays out day by day on a living-room floor (its keyframes
+   come with the scene): a patch of sun brightens and slides across the
+   floor on the sunny days, the cat stretches out in it and curls up again
+   when it goes, and a marker steps along the skirting board. */
+.cl-sunbeam {
+  opacity: var(--to, 1);
+}
+
+.cl-motion [data-cl]:not(.is-in) .cl-sunbeam {
+  opacity: var(--from, 0);
+}
+
+.cl-motion [data-cl].is-in .cl-sunbeam {
+  animation: cl-sunbeam var(--month, 6.5s) linear 0.8s both;
+}
+
+.cl-sunbeam-slide {
+  transform: translateX(var(--to, 0px));
+}
+
+.cl-motion [data-cl]:not(.is-in) .cl-sunbeam-slide {
+  transform: translateX(var(--from, 0px));
+}
+
+.cl-motion [data-cl].is-in .cl-sunbeam-slide {
+  animation: cl-sunbeam-slide var(--month, 6.5s) linear 0.8s both;
+}
+
+.cl-cat-pose {
+  visibility: var(--to, visible);
+}
+
+.cl-motion [data-cl]:not(.is-in) .cl-cat-pose {
+  visibility: var(--from, visible);
+}
+
+.cl-motion [data-cl].is-in .cl-cat-curl {
+  animation: cl-cat-curl var(--month, 6.5s) steps(1, end) 0.8s both;
+}
+
+.cl-motion [data-cl].is-in .cl-cat-bask {
+  animation: cl-cat-bask var(--month, 6.5s) steps(1, end) 0.8s both;
+}
+
+.cl-day-marker {
+  transform: translateX(var(--span, 228px));
+}
+
+.cl-motion [data-cl]:not(.is-in) .cl-day-marker {
+  transform: none;
+}
+
+.cl-motion [data-cl].is-in .cl-day-marker {
+  animation: cl-day-marker var(--month, 6.5s) steps(var(--days, 27), jump-none)
+    0.8s both;
+}
+
+@keyframes cl-day-marker {
+  from {
+    transform: translateX(0);
+  }
+}
+
+.cl-motion [data-cl].is-in .cl-breathe {
+  animation: cl-breathe 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes cl-breathe {
+  to {
+    transform: scaleY(1.06);
+  }
+}
+
+.cl-motion [data-cl].is-in .cl-tail {
+  animation: cl-tail 2.8s steps(1, end) infinite;
+}
+
+@keyframes cl-tail {
+  0%,
+  30%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: rotate(-12deg);
+  }
+  20% {
+    transform: rotate(8deg);
+  }
+}
+
+/* On the coat rack whatever is in use swings on its hook, a set number of
+   times. */
+.cl-motion [data-cl].is-in .cl-coat-swing {
+  animation: cl-coat-swing 0.6s ease-in-out var(--cs, 1s) var(--cn, 1);
+}
+
+@keyframes cl-coat-swing {
+  30% {
+    transform: rotate(4.5deg);
+  }
+  70% {
+    transform: rotate(-3.5deg);
+  }
+}
+
+/* Rain gauges fill one after another, each for as long as its rain lasted,
+   with drops falling in while it fills. */
+.cl-motion [data-cl]:not(.is-in) .cl-gauge-fill {
+  transform: scaleY(0);
+}
+
+.cl-motion [data-cl].is-in .cl-gauge-fill {
+  animation: cl-gauge-fill var(--gft, 1.6s) cubic-bezier(0.3, 0.6, 0.3, 1)
+    var(--gfd, 0.4s) both;
+}
+
+@keyframes cl-gauge-fill {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.cl-gauge-drop {
+  opacity: 0;
+}
+
+.cl-motion [data-cl].is-in .cl-gauge-drop {
+  animation: cl-gauge-drop 0.48s cubic-bezier(0.5, 0, 1, 1) var(--gdd, 0.4s)
+    var(--gdn, 3);
+}
+
+@keyframes cl-gauge-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(var(--gdy, 60px));
+  }
+}
+
+/* The anemometer spins, slows and seizes as rime covers its cups and
+   icicles grow from them. */
+.cl-motion [data-cl].is-in .cl-anemo-spin {
+  animation:
+    cl-spin 0.42s linear 0.3s 7,
+    cl-spin 1.1s cubic-bezier(0.2, 0.5, 0.4, 1) 3.24s 1;
+}
+
+.cl-motion [data-cl]:not(.is-in) .cl-icicle {
+  transform: scaleY(0);
+}
+
+.cl-motion [data-cl].is-in .cl-icicle {
+  animation: cl-icicle 1.1s cubic-bezier(0.3, 0.6, 0.3, 1) var(--id, 4s) both;
+}
+
+@keyframes cl-icicle {
+  from {
+    transform: scaleY(0);
+  }
 }
 
 /* Section headings: the title with a hand-drawn underline, and a doodle on a

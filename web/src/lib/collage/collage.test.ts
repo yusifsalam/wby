@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import data from "../../content/posts/2026/09/helsinki.json";
 import october from "../../content/posts/2026/10/helsinki.json";
+import november from "../../content/posts/2026/11/helsinki.json";
 import type { MonthReport } from "../reportChart";
 import { paletteCss } from "./palette";
 import { cutRect, tape, torn } from "./paper";
@@ -21,11 +22,21 @@ import {
 } from "./scenes/doodles";
 import { goldenParkScene } from "./scenes/goldenPark";
 import { heroScene } from "./scenes/hero";
+import {
+  anemometerScene,
+  coatRackScene,
+  gaugesScene,
+  geraniumScene,
+  snowGlobeScene,
+  sunbeamCatScene,
+} from "./scenes/novemberDoodles";
+import { stationTramScene } from "./scenes/stationTram";
 import { transectScene } from "./scenes/transect";
 import { cloudShape, curve, line, rng } from "./sketch";
 
 const report = data as unknown as MonthReport;
 const octoberReport = october as unknown as MonthReport;
+const novemberReport = november as unknown as MonthReport;
 
 describe("sketch", () => {
   it("draws the same lines for the same seed", () => {
@@ -236,5 +247,160 @@ describe("scenes", () => {
     expect(svg).toContain(">SW 17%</text>");
     expect(svg).toMatch(/100%\{transform:scaleX\(0\.71\)\}/);
     expect(svg).toContain("transform:scaleX(0.71)");
+  });
+
+  it("runs the tram past the station while drizzle turns to snow", () => {
+    const scene = stationTramScene("Helsinki, November 2026", [
+      "wet",
+      "first snow",
+    ]);
+    const svg = scene.layers.map((l) => l.svg).join("");
+    expect(svg.match(/class="cl-tram-drive"/g)).toHaveLength(1);
+    expect(svg).toContain("@keyframes cl-tram-drive");
+    expect(svg).toMatch(/23\.53%\{transform:scale\(1\)\}/);
+    expect(svg.match(/class="cl-tram-door"/g)).toHaveLength(6);
+    expect(svg.match(/class="f-lamp cl-tram-doorlight"/g)).toHaveLength(3);
+    for (const name of [
+      "cl-tram-door",
+      "cl-spark",
+      "cl-wx-rain",
+      "cl-wx-snow",
+      "cl-wx-settle",
+      "cl-note-rain-write",
+      "cl-note-snow-write",
+    ])
+      expect(svg).toContain(`@keyframes ${name}{0%{`);
+    expect(svg).toContain('class="cl-settle"');
+    expect(svg.match(/class="cl-brolly-gust"/g)).toHaveLength(2);
+    expect(svg).toContain('class="cl-spark"');
+    expect(svg.match(/class="f-lamp cl-lantern"/g)).toHaveLength(4);
+    expect(svg).toContain('class="cl-clock-min"');
+    expect(svg).toContain('class="cl-wx-snow"');
+    expect(svg).toContain('class="cl-rime"');
+    expect(svg).toContain("Helsinki, November 2026");
+    expect(scene.layers.find((l) => l.svg.includes(">wet<"))?.loop).toBe(
+      "cl-note-rain",
+    );
+    expect(scene.layers.find((l) => l.svg.includes(">first snow<"))?.loop).toBe(
+      "cl-note-snow",
+    );
+  });
+
+  it("droops one geranium after another once the mercury sinks to the frost's low", () => {
+    const svg = geraniumScene("2026-11-04", -0.1)
+      .layers.map((l) => l.svg)
+      .join("");
+    expect(svg).toContain(">Nov 4</text>");
+    expect(svg).toContain(">−0.1°</text>");
+    expect(svg).toContain(">31.8°</text>");
+    const droops = [
+      ...svg.matchAll(/class="cl-droop"[^>]*--dd:([\d.]+)s/g),
+    ].map((m) => Number(m[1]));
+    expect(droops).toHaveLength(3);
+    expect([...droops].sort((a, b) => a - b)).toEqual(droops);
+    expect(droops[0]).toBeGreaterThan(2.8);
+    expect(svg.match(/class="cl-petal"/g)).toHaveLength(9);
+    const from = Number(svg.match(/cl-mercury-sink"[^>]*--from:([\d.]+)/)?.[1]);
+    expect(from).toBeGreaterThan(1);
+  });
+
+  it("shakes the snow globe once per snowy day over a plaque reading zero", () => {
+    const scene = (days: string[], cover: number) =>
+      snowGlobeScene(days, cover)
+        .layers.map((l) => l.svg)
+        .join("");
+    const svg = scene(novemberReport.winter?.snowfall_days ?? [], 0);
+    expect(svg).toMatch(/class="cl-globe-shake"[^>]*--gn:5"/);
+    expect(svg.match(/cl-globe-flake"[^>]*--gn:5"/g)).toHaveLength(34);
+    for (const day of ["Nov 14", "Nov 21", "Nov 23", "Nov 25", "Nov 29"])
+      expect(svg).toContain(`>${day}</text>`);
+    expect(svg).toContain(">0 cm</text>");
+    expect(svg).toContain(">stayed</text>");
+    const stayed = scene(["2026-11-21"], 2);
+    expect(stayed).toContain(">2 days</text>");
+    expect(stayed).not.toContain(">stayed</text>");
+  });
+
+  it("fills one gauge per third of the month with its rain", () => {
+    const { days } = novemberReport;
+    const svg = gaugesScene(days)
+      .layers.map((l) => l.svg)
+      .join("");
+    expect(svg.match(/class="cl-gauge-fill"/g)).toHaveLength(3);
+    const takes = [...svg.matchAll(/--gft:([\d.]+)s/g)].map((m) =>
+      Number(m[1]),
+    );
+    expect(takes[1]).toBeGreaterThan(takes[0] * 2);
+    const total = days.reduce((sum, d) => sum + d.precip_mm, 0);
+    const shown = [...svg.matchAll(/u-metric"[^>]*>(\d+) mm</g)].map((m) =>
+      Number(m[1]),
+    );
+    expect(shown).toHaveLength(3);
+    expect(Math.abs(shown.reduce((a, b) => a + b, 0) - total)).toBeLessThan(2);
+  });
+
+  it("has the cat bask on the sunny days and curl up on the gray ones", () => {
+    const day = (date: string, sun_h: number) => ({
+      date,
+      sun_h,
+      daylight_h: 8,
+      normal_h: 1,
+    });
+    const svg = sunbeamCatScene([
+      day("2026-11-01", 0),
+      day("2026-11-02", 5),
+      day("2026-11-03", 2.5),
+      day("2026-11-04", 0.5),
+    ])
+      .layers.map((l) => l.svg)
+      .join("");
+    expect(svg).toContain(
+      "@keyframes cl-cat-bask{0%{visibility:hidden}25%{visibility:visible}50%{visibility:visible}75%{visibility:hidden}100%{visibility:hidden}}",
+    );
+    expect(svg).toContain(
+      "@keyframes cl-sunbeam{0%{opacity:0}25%{opacity:1}50%{opacity:0.5}75%{opacity:0.1}100%{opacity:0.1}}",
+    );
+    expect(svg).toContain(
+      "@keyframes cl-sunbeam-slide{0%{transform:translateX(-22px)}25%{transform:translateX(-22px)}75%{transform:translateX(22px)}100%{transform:translateX(22px)}}",
+    );
+    expect(svg).toMatch(
+      /cl-cat-pose cl-cat-curl" style="--from:visible;--to:visible"/,
+    );
+    expect(svg.match(/class="f-sun" cx="[\d.]+" cy="133"/g)).toHaveLength(3);
+    expect(svg).toContain(">8 h of sun</text>");
+    const month = sunbeamCatScene(novemberReport.sunshine.primary.days)
+      .layers.map((l) => l.svg)
+      .join("");
+    expect(month).toContain(">38 h of sun</text>");
+    expect(month).toMatch(
+      /cl-cat-pose cl-cat-bask" style="--from:hidden;--to:hidden"/,
+    );
+  });
+
+  it("tallies the raincoat's mild days and the parka's cold ones", () => {
+    const svg = coatRackScene(27, "2026-11-25")
+      .layers.map((l) => l.svg)
+      .join("");
+    expect(svg.match(/class="s-ink cl-draw"/g)).toHaveLength(27);
+    expect(svg).toContain(">24 days</text>");
+    expect(svg).toContain(">from Nov 25</text>");
+    expect(svg).toContain('class="cl-vanish"');
+    const none = coatRackScene(27, null)
+      .layers.map((l) => l.svg)
+      .join("");
+    expect(none).toContain(">27 days</text>");
+    expect(none).toContain(">not yet</text>");
+    expect(none).not.toContain('class="cl-vanish"');
+    expect(none.match(/--cn:0"/g)).toHaveLength(3);
+  });
+
+  it("spins the anemometer and labels the month's mean wind", () => {
+    const svg = anemometerScene(4.62)
+      .layers.map((l) => l.svg)
+      .join("");
+    expect(svg).toContain('class="cl-anemo-spin"');
+    expect(svg.match(/class="cl-icicle"/g)).toHaveLength(9);
+    expect(svg).toContain("4.6 m/s");
+    expect(svg).toContain("10.3 mph");
   });
 });

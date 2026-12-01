@@ -193,7 +193,19 @@ export type MonthReport = {
   stations: ReportStation[];
   sunshine: ReportSunshine;
   daytime: ReportDaytime;
-  wind?: { sector_share: Record<string, number> };
+  wind?: {
+    sector_share: Record<string, number>;
+    mean?: number;
+    gust_max?: number;
+    filled_share_pct?: number;
+  };
+  winter?: {
+    first_frost: string | null;
+    first_mean_below_0: string | null;
+    snowfall_days: string[];
+    snow_cover_days: number;
+    snow_cover_share_by_through_1991_2020: number;
+  };
 };
 
 export function ordinal(n: number): string {

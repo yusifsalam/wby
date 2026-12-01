@@ -95,15 +95,15 @@ function startParallax(root: ParentNode): () => void {
   return update;
 }
 
-// Clicking a doodle plays it again.
+// Clicking or tapping a doodle plays it again from the start.
 function startReplay(root: ParentNode): void {
   for (const doodle of root.querySelectorAll<HTMLElement>(".cl-doodle")) {
     const stage = doodle.querySelector<HTMLElement>("[data-cl]");
     if (!stage) continue;
     doodle.addEventListener("click", () => {
-      stage.classList.remove("is-in");
+      stage.style.display = "none";
       void stage.offsetWidth;
-      stage.classList.add("is-in");
+      stage.style.display = "";
     });
   }
 }

@@ -5,6 +5,7 @@ import { tape, torn } from "../../../lib/collage/paper";
 import type { Scene } from "../../../lib/collage/scene";
 import { clotheslineScene, doorframeScene, frostScene, joggerScene, puddleScene, sundialScene, weathervaneScene } from "../../../lib/collage/scenes/autumnDoodles";
 import { calendarScene, feelsScene, radiatorScene, rainJarScene, recorderScene, rulersScene, stampScene, windsockScene } from "../../../lib/collage/scenes/doodles";
+import { anemometerScene, coatRackScene, gaugesScene, geraniumScene, snowGlobeScene, sunbeamCatScene } from "../../../lib/collage/scenes/novemberDoodles";
 import { curve, type Pt, rng } from "../../../lib/collage/sketch";
 import type { MonthReport } from "../../../lib/reportChart";
 import CollageStage from "./CollageStage.astro";
@@ -24,7 +25,13 @@ type Art =
   | "puddle"
   | "jogger"
   | "sundial"
-  | "weathervane";
+  | "weathervane"
+  | "geraniums"
+  | "snowglobe"
+  | "gauges"
+  | "sunbeam"
+  | "coatrack"
+  | "anemometer";
 
 type Props = {
   id: string;
@@ -57,6 +64,15 @@ const scenes: Record<Art, () => Scene> = {
   jogger: () => joggerScene(report.observed.feels_avg),
   sundial: () => sundialScene(report.sunshine.primary.hour_profile, report.sunshine.primary.total_h),
   weathervane: () => weathervaneScene(report.wind?.sector_share ?? {}),
+  geraniums: () => {
+    const day = report.days.find((d) => d.date === report.winter?.first_frost) ?? report.days[0];
+    return geraniumScene(day.date, day.temp_low);
+  },
+  snowglobe: () => snowGlobeScene(report.winter?.snowfall_days ?? [], report.winter?.snow_cover_days ?? 0),
+  gauges: () => gaugesScene(report.days),
+  sunbeam: () => sunbeamCatScene(report.sunshine.primary.days),
+  coatrack: () => coatRackScene(report.days.length, report.winter?.first_mean_below_0 ?? null),
+  anemometer: () => anemometerScene(report.wind?.mean ?? 0),
 };
 const cards: Record<Art, string> = {
   rulers: "notebook",
@@ -74,6 +90,12 @@ const cards: Record<Art, string> = {
   jogger: "sky",
   sundial: "sky",
   weathervane: "sky",
+  geraniums: "paper",
+  snowglobe: "sky",
+  gauges: "notebook",
+  sunbeam: "paper",
+  coatrack: "notebook",
+  anemometer: "sky",
 };
 const scene = art ? scenes[art]() : null;
 const seed = [...id].reduce((sum, c) => sum + c.charCodeAt(0), 0);

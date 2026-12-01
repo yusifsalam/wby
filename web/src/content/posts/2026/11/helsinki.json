@@ -1,0 +1,1622 @@
+{
+  "station": {
+    "name": "Helsinki Kaisaniemi",
+    "fmisid": 100971
+  },
+  "month": "2026-11",
+  "through": "2026-11-30",
+  "observed": {
+    "temp_avg": 3.83,
+    "temp_high": 5.39,
+    "temp_low": 1.78,
+    "abs_high": 9.6,
+    "abs_low": -6.9,
+    "precip_mm": 74.4,
+    "wet_days": 19.0,
+    "wet_days_1mm": 16.0,
+    "max_day_precip": 18.1,
+    "days_high_15": 0.0,
+    "days_high_10": 0.0,
+    "days_mean_10": 30.0,
+    "days_mean_5": 15.0,
+    "days_low_5": 27.0,
+    "frost_days": 5.0,
+    "days_mean_0": 4.0,
+    "ice_days": 2.0,
+    "snow_days": 0.0,
+    "hdd": 395.12,
+    "abs_high_date": "2026-11-01",
+    "abs_low_date": "2026-11-28",
+    "max_day_precip_date": "2026-11-19",
+    "abs_low_measured": -6.9,
+    "abs_low_measured_at": "2026-11-28T08:20:00+02:00",
+    "abs_high_measured": 9.6,
+    "feels_avg": -0.28
+  },
+  "normals": {
+    "1991-2020": {
+      "temp_avg": 2.4,
+      "temp_high": 4.4,
+      "temp_low": 0.4,
+      "precip_mm": 69.3,
+      "wet_days": 17.2,
+      "wet_days_1mm": 11.5,
+      "feels_avg": -1.07
+    },
+    "1996-2025": {
+      "temp_avg": 2.88,
+      "temp_high": 4.86,
+      "temp_low": 0.9,
+      "precip_mm": 70.2,
+      "wet_days": 17.8,
+      "wet_days_1mm": 12.2,
+      "feels_avg": -1.03
+    }
+  },
+  "rank_warmest": {
+    "rank": 16,
+    "of": 66,
+    "ties": 0,
+    "since": 1961,
+    "warmer_years": [
+      1967, 1982, 1986, 1991, 1996, 2000, 2005, 2011, 2012, 2013, 2015, 2017,
+      2020, 2024, 2025
+    ]
+  },
+  "years": [
+    {
+      "year": 1961,
+      "temp_avg": 3.37,
+      "running30": null
+    },
+    {
+      "year": 1962,
+      "temp_avg": 2.56,
+      "running30": null
+    },
+    {
+      "year": 1963,
+      "temp_avg": 1.52,
+      "running30": null
+    },
+    {
+      "year": 1964,
+      "temp_avg": 0.75,
+      "running30": null
+    },
+    {
+      "year": 1965,
+      "temp_avg": -2.89,
+      "running30": null
+    },
+    {
+      "year": 1966,
+      "temp_avg": 3.05,
+      "running30": null
+    },
+    {
+      "year": 1967,
+      "temp_avg": 4.43,
+      "running30": null
+    },
+    {
+      "year": 1968,
+      "temp_avg": -0.61,
+      "running30": null
+    },
+    {
+      "year": 1969,
+      "temp_avg": 1.34,
+      "running30": null
+    },
+    {
+      "year": 1970,
+      "temp_avg": 0.33,
+      "running30": null
+    },
+    {
+      "year": 1971,
+      "temp_avg": -0.17,
+      "running30": null
+    },
+    {
+      "year": 1972,
+      "temp_avg": 1.66,
+      "running30": null
+    },
+    {
+      "year": 1973,
+      "temp_avg": -1.25,
+      "running30": null
+    },
+    {
+      "year": 1974,
+      "temp_avg": 3.37,
+      "running30": null
+    },
+    {
+      "year": 1975,
+      "temp_avg": 2.26,
+      "running30": null
+    },
+    {
+      "year": 1976,
+      "temp_avg": 1.43,
+      "running30": null
+    },
+    {
+      "year": 1977,
+      "temp_avg": 2.55,
+      "running30": null
+    },
+    {
+      "year": 1978,
+      "temp_avg": 3.18,
+      "running30": null
+    },
+    {
+      "year": 1979,
+      "temp_avg": 2.53,
+      "running30": null
+    },
+    {
+      "year": 1980,
+      "temp_avg": -0.9,
+      "running30": null
+    },
+    {
+      "year": 1981,
+      "temp_avg": 1.18,
+      "running30": null
+    },
+    {
+      "year": 1982,
+      "temp_avg": 4.73,
+      "running30": null
+    },
+    {
+      "year": 1983,
+      "temp_avg": -0.44,
+      "running30": null
+    },
+    {
+      "year": 1984,
+      "temp_avg": 2.3,
+      "running30": null
+    },
+    {
+      "year": 1985,
+      "temp_avg": 0.13,
+      "running30": null
+    },
+    {
+      "year": 1986,
+      "temp_avg": 4.68,
+      "running30": null
+    },
+    {
+      "year": 1987,
+      "temp_avg": 0.68,
+      "running30": null
+    },
+    {
+      "year": 1988,
+      "temp_avg": -1.75,
+      "running30": null
+    },
+    {
+      "year": 1989,
+      "temp_avg": 1.51,
+      "running30": null
+    },
+    {
+      "year": 1990,
+      "temp_avg": 0.31,
+      "running30": 1.4
+    },
+    {
+      "year": 1991,
+      "temp_avg": 4.24,
+      "running30": 1.42
+    },
+    {
+      "year": 1992,
+      "temp_avg": -0.13,
+      "running30": 1.33
+    },
+    {
+      "year": 1993,
+      "temp_avg": -1.6,
+      "running30": 1.23
+    },
+    {
+      "year": 1994,
+      "temp_avg": 0.51,
+      "running30": 1.22
+    },
+    {
+      "year": 1995,
+      "temp_avg": -1.1,
+      "running30": 1.28
+    },
+    {
+      "year": 1996,
+      "temp_avg": 4.45,
+      "running30": 1.33
+    },
+    {
+      "year": 1997,
+      "temp_avg": 1.17,
+      "running30": 1.22
+    },
+    {
+      "year": 1998,
+      "temp_avg": -2.08,
+      "running30": 1.17
+    },
+    {
+      "year": 1999,
+      "temp_avg": 3.35,
+      "running30": 1.24
+    },
+    {
+      "year": 2000,
+      "temp_avg": 5.48,
+      "running30": 1.41
+    },
+    {
+      "year": 2001,
+      "temp_avg": 0.88,
+      "running30": 1.44
+    },
+    {
+      "year": 2002,
+      "temp_avg": -1.9,
+      "running30": 1.33
+    },
+    {
+      "year": 2003,
+      "temp_avg": 3.72,
+      "running30": 1.49
+    },
+    {
+      "year": 2004,
+      "temp_avg": 1.05,
+      "running30": 1.41
+    },
+    {
+      "year": 2005,
+      "temp_avg": 4.6,
+      "running30": 1.49
+    },
+    {
+      "year": 2006,
+      "temp_avg": 2.7,
+      "running30": 1.54
+    },
+    {
+      "year": 2007,
+      "temp_avg": 1.23,
+      "running30": 1.49
+    },
+    {
+      "year": 2008,
+      "temp_avg": 3.7,
+      "running30": 1.51
+    },
+    {
+      "year": 2009,
+      "temp_avg": 3.59,
+      "running30": 1.54
+    },
+    {
+      "year": 2010,
+      "temp_avg": -0.54,
+      "running30": 1.56
+    },
+    {
+      "year": 2011,
+      "temp_avg": 5.32,
+      "running30": 1.69
+    },
+    {
+      "year": 2012,
+      "temp_avg": 4.15,
+      "running30": 1.67
+    },
+    {
+      "year": 2013,
+      "temp_avg": 4.67,
+      "running30": 1.84
+    },
+    {
+      "year": 2014,
+      "temp_avg": 3.17,
+      "running30": 1.87
+    },
+    {
+      "year": 2015,
+      "temp_avg": 5.56,
+      "running30": 2.05
+    },
+    {
+      "year": 2016,
+      "temp_avg": 0.02,
+      "running30": 1.9
+    },
+    {
+      "year": 2017,
+      "temp_avg": 4.07,
+      "running30": 2.01
+    },
+    {
+      "year": 2018,
+      "temp_avg": 3.82,
+      "running30": 2.2
+    },
+    {
+      "year": 2019,
+      "temp_avg": 2.92,
+      "running30": 2.24
+    },
+    {
+      "year": 2020,
+      "temp_avg": 5.57,
+      "running30": 2.42
+    },
+    {
+      "year": 2021,
+      "temp_avg": 2.71,
+      "running30": 2.37
+    },
+    {
+      "year": 2022,
+      "temp_avg": 3.32,
+      "running30": 2.48
+    },
+    {
+      "year": 2023,
+      "temp_avg": 0.76,
+      "running30": 2.56
+    },
+    {
+      "year": 2024,
+      "temp_avg": 4.04,
+      "running30": 2.68
+    },
+    {
+      "year": 2025,
+      "temp_avg": 4.93,
+      "running30": 2.88
+    },
+    {
+      "year": 2026,
+      "temp_avg": 3.83,
+      "running30": null
+    }
+  ],
+  "standard_normals": [
+    {
+      "period": "1961-1990",
+      "start": 1961,
+      "end": 1990,
+      "temp_avg": 1.4
+    },
+    {
+      "period": "1991-2020",
+      "start": 1991,
+      "end": 2020,
+      "temp_avg": 2.42
+    }
+  ],
+  "days": [
+    {
+      "date": "2026-11-01",
+      "temp_avg": 8.0,
+      "temp_high": 9.6,
+      "temp_low": 6.4,
+      "precip_mm": 1.0,
+      "precip_cum": 1.0,
+      "feels_avg": 5.5,
+      "feels_high": 6.4,
+      "feels_low": 4.5,
+      "sky": "rain",
+      "n91": {
+        "temp_avg": 4.36,
+        "precip_cum": 2.4,
+        "feels_avg": 1.06
+      },
+      "n96": {
+        "temp_avg": 5.06,
+        "temp_high": 7.07,
+        "temp_low": 2.99,
+        "precip_cum": 2.6,
+        "feels_avg": 1.42,
+        "feels_high": 3.44,
+        "feels_low": -0.73
+      }
+    },
+    {
+      "date": "2026-11-02",
+      "temp_avg": 8.6,
+      "temp_high": 9.6,
+      "temp_low": 5.0,
+      "precip_mm": 4.1,
+      "precip_cum": 5.1,
+      "feels_avg": 5.2,
+      "feels_high": 7.5,
+      "feels_low": 0.9,
+      "sky": "rain",
+      "n91": {
+        "temp_avg": 4.2,
+        "precip_cum": 4.8,
+        "feels_avg": 0.9
+      },
+      "n96": {
+        "temp_avg": 4.92,
+        "temp_high": 6.92,
+        "temp_low": 2.87,
+        "precip_cum": 5.2,
+        "feels_avg": 1.28,
+        "feels_high": 3.29,
+        "feels_low": -0.88
+      }
+    },
+    {
+      "date": "2026-11-03",
+      "temp_avg": 4.7,
+      "temp_high": 8.0,
+      "temp_low": 2.4,
+      "precip_mm": 0.0,
+      "precip_cum": 5.1,
+      "feels_avg": 0.3,
+      "feels_high": 3.6,
+      "feels_low": -2.1,
+      "sky": "partly",
+      "n91": {
+        "temp_avg": 4.07,
+        "precip_cum": 7.0,
+        "feels_avg": 0.78
+      },
+      "n96": {
+        "temp_avg": 4.8,
+        "temp_high": 6.8,
+        "temp_low": 2.74,
+        "precip_cum": 7.6,
+        "feels_avg": 1.16,
+        "feels_high": 3.18,
+        "feels_low": -1.01
+      }
+    },
+    {
+      "date": "2026-11-04",
+      "temp_avg": 4.5,
+      "temp_high": 8.4,
+      "temp_low": -0.1,
+      "precip_mm": 0.4,
+      "precip_cum": 5.5,
+      "feels_avg": 0.9,
+      "feels_high": 4.7,
+      "feels_low": -3.7,
+      "sky": "partly",
+      "n91": {
+        "temp_avg": 3.92,
+        "precip_cum": 9.3,
+        "feels_avg": 0.64
+      },
+      "n96": {
+        "temp_avg": 4.69,
+        "temp_high": 6.71,
+        "temp_low": 2.66,
+        "precip_cum": 10.1,
+        "feels_avg": 1.04,
+        "feels_high": 3.05,
+        "feels_low": -1.1
+      }
+    },
+    {
+      "date": "2026-11-05",
+      "temp_avg": 6.9,
+      "temp_high": 8.7,
+      "temp_low": 4.3,
+      "precip_mm": 0.0,
+      "precip_cum": 5.5,
+      "feels_avg": 2.7,
+      "feels_high": 4.3,
+      "feels_low": -0.2,
+      "sky": "sun",
+      "n91": {
+        "temp_avg": 3.78,
+        "precip_cum": 11.6,
+        "feels_avg": 0.54
+      },
+      "n96": {
+        "temp_avg": 4.62,
+        "temp_high": 6.62,
+        "temp_low": 2.59,
+        "precip_cum": 12.6,
+        "feels_avg": 0.96,
+        "feels_high": 2.95,
+        "feels_low": -1.17
+      }
+    },
+    {
+      "date": "2026-11-06",
+      "temp_avg": 2.8,
+      "temp_high": 5.7,
+      "temp_low": 0.7,
+      "precip_mm": 0.0,
+      "precip_cum": 5.5,
+      "feels_avg": -1.0,
+      "feels_high": 1.9,
+      "feels_low": -3.0,
+      "sky": "sun",
+      "n91": {
+        "temp_avg": 3.68,
+        "precip_cum": 13.8,
+        "feels_avg": 0.42
+      },
+      "n96": {
+        "temp_avg": 4.51,
+        "temp_high": 6.5,
+        "temp_low": 2.49,
+        "precip_cum": 15.0,
+        "feels_avg": 0.83,
+        "feels_high": 2.8,
+        "feels_low": -1.3
+      }
+    },
+    {
+      "date": "2026-11-07",
+      "temp_avg": 5.1,
+      "temp_high": 6.9,
+      "temp_low": 1.8,
+      "precip_mm": 0.0,
+      "precip_cum": 5.5,
+      "feels_avg": 1.6,
+      "feels_high": 3.6,
+      "feels_low": -1.3,
+      "sky": "cloud",
+      "n91": {
+        "temp_avg": 3.57,
+        "precip_cum": 16.2,
+        "feels_avg": 0.27
+      },
+      "n96": {
+        "temp_avg": 4.36,
+        "temp_high": 6.36,
+        "temp_low": 2.34,
+        "precip_cum": 17.6,
+        "feels_avg": 0.67,
+        "feels_high": 2.65,
+        "feels_low": -1.46
+      }
+    },
+    {
+      "date": "2026-11-08",
+      "temp_avg": 5.3,
+      "temp_high": 7.5,
+      "temp_low": 2.9,
+      "precip_mm": 0.0,
+      "precip_cum": 5.5,
+      "feels_avg": 1.6,
+      "feels_high": 3.6,
+      "feels_low": -0.9,
+      "sky": "partly",
+      "n91": {
+        "temp_avg": 3.48,
+        "precip_cum": 18.6,
+        "feels_avg": 0.13
+      },
+      "n96": {
+        "temp_avg": 4.23,
+        "temp_high": 6.22,
+        "temp_low": 2.2,
+        "precip_cum": 20.2,
+        "feels_avg": 0.5,
+        "feels_high": 2.49,
+        "feels_low": -1.65
+      }
+    },
+    {
+      "date": "2026-11-09",
+      "temp_avg": 5.2,
+      "temp_high": 6.1,
+      "temp_low": 3.4,
+      "precip_mm": 0.0,
+      "precip_cum": 5.5,
+      "feels_avg": 1.0,
+      "feels_high": 1.7,
+      "feels_low": 0.0,
+      "sky": "cloud",
+      "n91": {
+        "temp_avg": 3.32,
+        "precip_cum": 21.1,
+        "feels_avg": -0.04
+      },
+      "n96": {
+        "temp_avg": 4.07,
+        "temp_high": 6.05,
+        "temp_low": 2.08,
+        "precip_cum": 22.8,
+        "feels_avg": 0.32,
+        "feels_high": 2.26,
+        "feels_low": -1.79
+      }
+    },
+    {
+      "date": "2026-11-10",
+      "temp_avg": 6.1,
+      "temp_high": 6.7,
+      "temp_low": 5.1,
+      "precip_mm": 2.4,
+      "precip_cum": 7.9,
+      "feels_avg": 3.0,
+      "feels_high": 4.7,
+      "feels_low": 1.7,
+      "sky": "rain",
+      "n91": {
+        "temp_avg": 3.17,
+        "precip_cum": 23.6,
+        "feels_avg": -0.14
+      },
+      "n96": {
+        "temp_avg": 3.94,
+        "temp_high": 5.9,
+        "temp_low": 1.96,
+        "precip_cum": 25.4,
+        "feels_avg": 0.2,
+        "feels_high": 2.12,
+        "feels_low": -1.92
+      }
+    },
+    {
+      "date": "2026-11-11",
+      "temp_avg": 5.7,
+      "temp_high": 6.3,
+      "temp_low": 4.4,
+      "precip_mm": 1.2,
+      "precip_cum": 9.1,
+      "feels_avg": 2.3,
+      "feels_high": 3.0,
+      "feels_low": 1.7,
+      "sky": "rain",
+      "n91": {
+        "temp_avg": 3.04,
+        "precip_cum": 26.0,
+        "feels_avg": -0.27
+      },
+      "n96": {
+        "temp_avg": 3.79,
+        "temp_high": 5.74,
+        "temp_low": 1.8,
+        "precip_cum": 27.7,
+        "feels_avg": 0.02,
+        "feels_high": 1.93,
+        "feels_low": -2.08
+      }
+    },
+    {
+      "date": "2026-11-12",
+      "temp_avg": 6.4,
+      "temp_high": 7.6,
+      "temp_low": 3.9,
+      "precip_mm": 2.8,
+      "precip_cum": 11.9,
+      "feels_avg": 2.1,
+      "feels_high": 3.3,
+      "feels_low": -1.1,
+      "sky": "rain",
+      "n91": {
+        "temp_avg": 2.87,
+        "precip_cum": 28.2,
+        "feels_avg": -0.44
+      },
+      "n96": {
+        "temp_avg": 3.59,
+        "temp_high": 5.56,
+        "temp_low": 1.63,
+        "precip_cum": 29.9,
+        "feels_avg": -0.19,
+        "feels_high": 1.73,
+        "feels_low": -2.28
+      }
+    },
+    {
+      "date": "2026-11-13",
+      "temp_avg": 4.0,
+      "temp_high": 6.0,
+      "temp_low": 1.2,
+      "precip_mm": 7.6,
+      "precip_cum": 19.5,
+      "feels_avg": -0.5,
+      "feels_high": 1.5,
+      "feels_low": -2.2,
+      "sky": "rain",
+      "n91": {
+        "temp_avg": 2.66,
+        "precip_cum": 30.6,
+        "feels_avg": -0.64
+      },
+      "n96": {
+        "temp_avg": 3.37,
+        "temp_high": 5.35,
+        "temp_low": 1.42,
+        "precip_cum": 32.1,
+        "feels_avg": -0.42,
+        "feels_high": 1.47,
+        "feels_low": -2.51
+      }
+    },
+    {
+      "date": "2026-11-14",
+      "temp_avg": 2.0,
+      "temp_high": 3.2,
+      "temp_low": 1.0,
+      "precip_mm": 1.3,
+      "precip_cum": 20.8,
+      "feels_avg": -2.6,
+      "feels_high": 0.1,
+      "feels_low": -4.3,
+      "sky": "rain",
+      "n91": {
+        "temp_avg": 2.47,
+        "precip_cum": 33.2,
+        "feels_avg": -0.83
+      },
+      "n96": {
+        "temp_avg": 3.13,
+        "temp_high": 5.14,
+        "temp_low": 1.17,
+        "precip_cum": 34.5,
+        "feels_avg": -0.69,
+        "feels_high": 1.22,
+        "feels_low": -2.78
+      }
+    },
+    {
+      "date": "2026-11-15",
+      "temp_avg": 7.7,
+      "temp_high": 8.9,
+      "temp_low": 2.7,
+      "precip_mm": 0.8,
+      "precip_cum": 21.6,
+      "feels_avg": 3.1,
+      "feels_high": 4.2,
+      "feels_low": -0.6,
+      "sky": "cloud",
+      "n91": {
+        "temp_avg": 2.29,
+        "precip_cum": 35.7,
+        "feels_avg": -1.04
+      },
+      "n96": {
+        "temp_avg": 2.88,
+        "temp_high": 4.91,
+        "temp_low": 0.89,
+        "precip_cum": 36.9,
+        "feels_avg": -0.97,
+        "feels_high": 0.95,
+        "feels_low": -3.1
+      }
+    },
+    {
+      "date": "2026-11-16",
+      "temp_avg": 5.8,
+      "temp_high": 7.1,
+      "temp_low": 4.6,
+      "precip_mm": 2.0,
+      "precip_cum": 23.6,
+      "feels_avg": 0.9,
+      "feels_high": 1.8,
+      "feels_low": -0.3,
+      "sky": "rain",
+      "n91": {
+        "temp_avg": 2.19,
+        "precip_cum": 38.1,
+        "feels_avg": -1.18
+      },
+      "n96": {
+        "temp_avg": 2.73,
+        "temp_high": 4.74,
+        "temp_low": 0.74,
+        "precip_cum": 39.2,
+        "feels_avg": -1.15,
+        "feels_high": 0.77,
+        "feels_low": -3.29
+      }
+    },
+    {
+      "date": "2026-11-17",
+      "temp_avg": 6.3,
+      "temp_high": 7.2,
+      "temp_low": 4.4,
+      "precip_mm": 8.1,
+      "precip_cum": 31.7,
+      "feels_avg": 2.1,
+      "feels_high": 3.2,
+      "feels_low": -0.3,
+      "sky": "rain",
+      "n91": {
+        "temp_avg": 2.12,
+        "precip_cum": 40.6,
+        "feels_avg": -1.3
+      },
+      "n96": {
+        "temp_avg": 2.6,
+        "temp_high": 4.62,
+        "temp_low": 0.62,
+        "precip_cum": 41.6,
+        "feels_avg": -1.31,
+        "feels_high": 0.61,
+        "feels_low": -3.44
+      }
+    },
+    {
+      "date": "2026-11-18",
+      "temp_avg": 6.1,
+      "temp_high": 7.0,
+      "temp_low": 4.9,
+      "precip_mm": 3.5,
+      "precip_cum": 35.2,
+      "feels_avg": 1.9,
+      "feels_high": 3.1,
+      "feels_low": 0.3,
+      "sky": "rain",
+      "n91": {
+        "temp_avg": 2.03,
+        "precip_cum": 43.1,
+        "feels_avg": -1.42
+      },
+      "n96": {
+        "temp_avg": 2.43,
+        "temp_high": 4.45,
+        "temp_low": 0.43,
+        "precip_cum": 43.9,
+        "feels_avg": -1.5,
+        "feels_high": 0.41,
+        "feels_low": -3.65
+      }
+    },
+    {
+      "date": "2026-11-19",
+      "temp_avg": 5.1,
+      "temp_high": 7.1,
+      "temp_low": 3.9,
+      "precip_mm": 18.1,
+      "precip_cum": 53.3,
+      "feels_avg": 0.2,
+      "feels_high": 2.8,
+      "feels_low": -1.3,
+      "sky": "rain",
+      "n91": {
+        "temp_avg": 1.94,
+        "precip_cum": 45.4,
+        "feels_avg": -1.57
+      },
+      "n96": {
+        "temp_avg": 2.22,
+        "temp_high": 4.25,
+        "temp_low": 0.24,
+        "precip_cum": 46.2,
+        "feels_avg": -1.73,
+        "feels_high": 0.2,
+        "feels_low": -3.87
+      }
+    },
+    {
+      "date": "2026-11-20",
+      "temp_avg": 5.6,
+      "temp_high": 7.0,
+      "temp_low": 3.2,
+      "precip_mm": 10.3,
+      "precip_cum": 63.6,
+      "feels_avg": 2.0,
+      "feels_high": 3.4,
+      "feels_low": -0.8,
+      "sky": "rain",
+      "n91": {
+        "temp_avg": 1.84,
+        "precip_cum": 47.8,
+        "feels_avg": -1.75
+      },
+      "n96": {
+        "temp_avg": 2.0,
+        "temp_high": 4.02,
+        "temp_low": 0.03,
+        "precip_cum": 48.5,
+        "feels_avg": -1.99,
+        "feels_high": -0.07,
+        "feels_low": -4.11
+      }
+    },
+    {
+      "date": "2026-11-21",
+      "temp_avg": 3.0,
+      "temp_high": 4.5,
+      "temp_low": 1.2,
+      "precip_mm": 7.3,
+      "precip_cum": 70.9,
+      "feels_avg": -1.0,
+      "feels_high": 0.3,
+      "feels_low": -3.0,
+      "sky": "rain",
+      "n91": {
+        "temp_avg": 1.67,
+        "precip_cum": 50.2,
+        "feels_avg": -1.93
+      },
+      "n96": {
+        "temp_avg": 1.82,
+        "temp_high": 3.82,
+        "temp_low": -0.17,
+        "precip_cum": 50.7,
+        "feels_avg": -2.2,
+        "feels_high": -0.26,
+        "feels_low": -4.31
+      }
+    },
+    {
+      "date": "2026-11-22",
+      "temp_avg": 1.1,
+      "temp_high": 2.1,
+      "temp_low": 0.0,
+      "precip_mm": 0.2,
+      "precip_cum": 71.1,
+      "feels_avg": -2.7,
+      "feels_high": -1.9,
+      "feels_low": -3.9,
+      "sky": "partly",
+      "n91": {
+        "temp_avg": 1.55,
+        "precip_cum": 52.6,
+        "feels_avg": -2.05
+      },
+      "n96": {
+        "temp_avg": 1.71,
+        "temp_high": 3.68,
+        "temp_low": -0.28,
+        "precip_cum": 53.1,
+        "feels_avg": -2.33,
+        "feels_high": -0.41,
+        "feels_low": -4.44
+      }
+    },
+    {
+      "date": "2026-11-23",
+      "temp_avg": 1.3,
+      "temp_high": 2.2,
+      "temp_low": 0.2,
+      "precip_mm": 1.1,
+      "precip_cum": 72.2,
+      "feels_avg": -3.8,
+      "feels_high": -3.0,
+      "feels_low": -4.8,
+      "sky": "rain",
+      "n91": {
+        "temp_avg": 1.36,
+        "precip_cum": 55.0,
+        "feels_avg": -2.28
+      },
+      "n96": {
+        "temp_avg": 1.54,
+        "temp_high": 3.5,
+        "temp_low": -0.39,
+        "precip_cum": 55.6,
+        "feels_avg": -2.55,
+        "feels_high": -0.66,
+        "feels_low": -4.62
+      }
+    },
+    {
+      "date": "2026-11-24",
+      "temp_avg": 1.4,
+      "temp_high": 1.8,
+      "temp_low": 0.9,
+      "precip_mm": 0.0,
+      "precip_cum": 72.2,
+      "feels_avg": -3.6,
+      "feels_high": -3.1,
+      "feels_low": -3.9,
+      "sky": "cloud",
+      "n91": {
+        "temp_avg": 1.26,
+        "precip_cum": 57.3,
+        "feels_avg": -2.46
+      },
+      "n96": {
+        "temp_avg": 1.38,
+        "temp_high": 3.31,
+        "temp_low": -0.54,
+        "precip_cum": 58.1,
+        "feels_avg": -2.74,
+        "feels_high": -0.85,
+        "feels_low": -4.82
+      }
+    },
+    {
+      "date": "2026-11-25",
+      "temp_avg": -0.0,
+      "temp_high": 1.3,
+      "temp_low": -1.4,
+      "precip_mm": 0.0,
+      "precip_cum": 72.2,
+      "feels_avg": -4.7,
+      "feels_high": -3.3,
+      "feels_low": -5.9,
+      "sky": "partly",
+      "n91": {
+        "temp_avg": 1.14,
+        "precip_cum": 59.6,
+        "feels_avg": -2.63
+      },
+      "n96": {
+        "temp_avg": 1.21,
+        "temp_high": 3.16,
+        "temp_low": -0.72,
+        "precip_cum": 60.5,
+        "feels_avg": -2.93,
+        "feels_high": -1.02,
+        "feels_low": -5.03
+      }
+    },
+    {
+      "date": "2026-11-26",
+      "temp_avg": -1.7,
+      "temp_high": -0.3,
+      "temp_low": -3.3,
+      "precip_mm": 0.0,
+      "precip_cum": 72.2,
+      "feels_avg": -6.5,
+      "feels_high": -4.8,
+      "feels_low": -8.5,
+      "sky": "sun",
+      "n91": {
+        "temp_avg": 1.0,
+        "precip_cum": 61.7,
+        "feels_avg": -2.83
+      },
+      "n96": {
+        "temp_avg": 1.03,
+        "temp_high": 2.99,
+        "temp_low": -0.87,
+        "precip_cum": 62.7,
+        "feels_avg": -3.14,
+        "feels_high": -1.22,
+        "feels_low": -5.23
+      }
+    },
+    {
+      "date": "2026-11-27",
+      "temp_avg": -3.5,
+      "temp_high": -2.4,
+      "temp_low": -4.4,
+      "precip_mm": 0.0,
+      "precip_cum": 72.2,
+      "feels_avg": -7.7,
+      "feels_high": -6.2,
+      "feels_low": -8.9,
+      "sky": "sun",
+      "n91": {
+        "temp_avg": 0.92,
+        "precip_cum": 63.7,
+        "feels_avg": -2.95
+      },
+      "n96": {
+        "temp_avg": 0.88,
+        "temp_high": 2.86,
+        "temp_low": -1.05,
+        "precip_cum": 64.8,
+        "feels_avg": -3.29,
+        "feels_high": -1.32,
+        "feels_low": -5.41
+      }
+    },
+    {
+      "date": "2026-11-28",
+      "temp_avg": -2.9,
+      "temp_high": 1.2,
+      "temp_low": -6.9,
+      "precip_mm": 0.0,
+      "precip_cum": 72.2,
+      "feels_avg": -5.8,
+      "feels_high": -2.4,
+      "feels_low": -9.7,
+      "sky": "cloud",
+      "n91": {
+        "temp_avg": 0.95,
+        "precip_cum": 65.8,
+        "feels_avg": -2.97
+      },
+      "n96": {
+        "temp_avg": 0.83,
+        "temp_high": 2.8,
+        "temp_low": -1.17,
+        "precip_cum": 66.8,
+        "feels_avg": -3.37,
+        "feels_high": -1.37,
+        "feels_low": -5.54
+      }
+    },
+    {
+      "date": "2026-11-29",
+      "temp_avg": 1.4,
+      "temp_high": 2.6,
+      "temp_low": 0.0,
+      "precip_mm": 1.2,
+      "precip_cum": 73.4,
+      "feels_avg": -3.2,
+      "feels_high": -1.8,
+      "feels_low": -4.4,
+      "sky": "rain",
+      "n91": {
+        "temp_avg": 0.94,
+        "precip_cum": 67.8,
+        "feels_avg": -3.0
+      },
+      "n96": {
+        "temp_avg": 0.8,
+        "temp_high": 2.72,
+        "temp_low": -1.15,
+        "precip_cum": 68.9,
+        "feels_avg": -3.41,
+        "feels_high": -1.45,
+        "feels_low": -5.54
+      }
+    },
+    {
+      "date": "2026-11-30",
+      "temp_avg": 2.9,
+      "temp_high": 4.0,
+      "temp_low": 1.0,
+      "precip_mm": 1.0,
+      "precip_cum": 74.4,
+      "feels_avg": -1.8,
+      "feels_high": 0.7,
+      "feels_low": -3.8,
+      "sky": "rain",
+      "n91": {
+        "temp_avg": 0.91,
+        "precip_cum": 69.9,
+        "feels_avg": -3.04
+      },
+      "n96": {
+        "temp_avg": 0.76,
+        "temp_high": 2.69,
+        "temp_low": -1.19,
+        "precip_cum": 70.9,
+        "feels_avg": -3.45,
+        "feels_high": -1.49,
+        "feels_low": -5.58
+      }
+    }
+  ],
+  "stations": [
+    {
+      "fmisid": 100971,
+      "name": "Kaisaniemi",
+      "temp_avg": 3.83,
+      "temp_high": 5.4,
+      "temp_low": 1.8,
+      "abs_high": 9.6,
+      "abs_low": -6.9,
+      "abs_low_date": "2026-11-28",
+      "frost_days": 5,
+      "days_mean_0": 4,
+      "snow_max": 0.0,
+      "snow_days": 0,
+      "first_frost": "2026-11-04",
+      "precip_mm": 74.4,
+      "gust_max": 18.6,
+      "feels_avg": -0.28,
+      "feels_hours": 720,
+      "feels_anomaly_1991_2020": 0.79,
+      "feels_anomaly_1996_2025": 0.75,
+      "official_temp_avg": 2.4,
+      "official_precip_mm": 69.3,
+      "normal_1991_2020_temp_avg": 2.42,
+      "anomaly_1991_2020": 1.41,
+      "normal_1996_2025_temp_avg": 2.86,
+      "anomaly_1996_2025": 0.97,
+      "anomaly_official": 1.43,
+      "normal_1991_2020_precip_mm": 69.9
+    },
+    {
+      "fmisid": 101004,
+      "name": "Kumpula",
+      "temp_avg": 3.26,
+      "temp_high": 4.9,
+      "temp_low": 1.2,
+      "abs_high": 9.2,
+      "abs_low": -7.4,
+      "abs_low_date": "2026-11-28",
+      "frost_days": 9,
+      "days_mean_0": 4,
+      "snow_max": 2.0,
+      "snow_days": 4,
+      "first_frost": "2026-11-04",
+      "precip_mm": 83.4,
+      "gust_max": 18.8,
+      "feels_avg": -1.05,
+      "feels_hours": 720,
+      "feels_anomaly_1991_2020": null,
+      "feels_anomaly_1996_2025": null,
+      "official_temp_avg": null,
+      "official_precip_mm": null,
+      "normal_1991_2020_temp_avg": null,
+      "anomaly_1991_2020": null,
+      "normal_1996_2025_temp_avg": null,
+      "anomaly_1996_2025": null,
+      "anomaly_official": null,
+      "normal_1991_2020_precip_mm": null
+    },
+    {
+      "fmisid": 100996,
+      "name": "Harmaja",
+      "temp_avg": 4.63,
+      "temp_high": 6.0,
+      "temp_low": 3.0,
+      "abs_high": 10.0,
+      "abs_low": -4.7,
+      "abs_low_date": "2026-11-28",
+      "frost_days": 3,
+      "days_mean_0": 3,
+      "snow_max": null,
+      "snow_days": null,
+      "first_frost": "2026-11-26",
+      "precip_mm": null,
+      "gust_max": 24.1,
+      "feels_avg": -1.09,
+      "feels_hours": 720,
+      "feels_anomaly_1991_2020": 0.85,
+      "feels_anomaly_1996_2025": 0.81,
+      "official_temp_avg": 3.1,
+      "official_precip_mm": null,
+      "normal_1991_2020_temp_avg": 3.07,
+      "anomaly_1991_2020": 1.56,
+      "normal_1996_2025_temp_avg": 3.52,
+      "anomaly_1996_2025": 1.11,
+      "anomaly_official": 1.53,
+      "normal_1991_2020_precip_mm": null
+    },
+    {
+      "fmisid": 100968,
+      "name": "Helsinki-Vantaa",
+      "temp_avg": 2.67,
+      "temp_high": 4.4,
+      "temp_low": 0.3,
+      "abs_high": 9.0,
+      "abs_low": -7.2,
+      "abs_low_date": "2026-11-28",
+      "frost_days": 14,
+      "days_mean_0": 4,
+      "snow_max": 2.0,
+      "snow_days": 4,
+      "first_frost": "2026-11-04",
+      "precip_mm": null,
+      "gust_max": 16.6,
+      "feels_avg": -1.55,
+      "feels_hours": 720,
+      "feels_anomaly_1991_2020": 0.62,
+      "feels_anomaly_1996_2025": 0.62,
+      "official_temp_avg": 1.4,
+      "official_precip_mm": 70.1,
+      "normal_1991_2020_temp_avg": 1.32,
+      "anomaly_1991_2020": 1.35,
+      "normal_1996_2025_temp_avg": 1.74,
+      "anomaly_1996_2025": 0.93,
+      "anomaly_official": 1.27,
+      "normal_1991_2020_precip_mm": 70.6
+    }
+  ],
+  "sunshine": {
+    "normal_1991_2020": {
+      "sun_h": 36.0,
+      "glob_mj": 34.0
+    },
+    "primary": {
+      "name": "Helsinki-Vantaa",
+      "total_h": 37.7,
+      "glob_kwh": 10.0,
+      "glob_mj": 36.0,
+      "daylight_h": 226.5,
+      "pct_possible": 17.0,
+      "base_years": [1999, 2025],
+      "base_count": 27,
+      "base_mean_h": 31.3,
+      "base_mean_glob_mj": 34.0,
+      "base_min": [2000, 11.0],
+      "base_max": [2013, 55.9],
+      "years_sunnier": [1999, 2001, 2004, 2007, 2013, 2021],
+      "rank": 7,
+      "of": 28,
+      "sunniest_day": ["2026-11-05", 6.8, 80.0],
+      "dull_days": 19,
+      "sunless_days": 16,
+      "bright_days": 1,
+      "bright_threshold_h": 6,
+      "dull_days_normal": 20.9,
+      "bright_days_normal": 1.1,
+      "thirds": {
+        "1-10": {
+          "sun_h": 15.6,
+          "normal_h": 12.6
+        },
+        "11-20": {
+          "sun_h": 1.2,
+          "normal_h": 10.0
+        },
+        "21-30": {
+          "sun_h": 21.0,
+          "normal_h": 8.1
+        }
+      },
+      "hour_profile": [
+        0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.039, 0.102, 0.191, 0.221,
+        0.231, 0.237, 0.201, 0.034, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+      ],
+      "days": [
+        {
+          "date": "2026-11-01",
+          "sun_h": 0.0,
+          "daylight_h": 8.74,
+          "normal_h": 1.37
+        },
+        {
+          "date": "2026-11-02",
+          "sun_h": 0.0,
+          "daylight_h": 8.66,
+          "normal_h": 1.31
+        },
+        {
+          "date": "2026-11-03",
+          "sun_h": 0.72,
+          "daylight_h": 8.57,
+          "normal_h": 1.25
+        },
+        {
+          "date": "2026-11-04",
+          "sun_h": 0.0,
+          "daylight_h": 8.48,
+          "normal_h": 1.25
+        },
+        {
+          "date": "2026-11-05",
+          "sun_h": 6.75,
+          "daylight_h": 8.39,
+          "normal_h": 1.25
+        },
+        {
+          "date": "2026-11-06",
+          "sun_h": 4.82,
+          "daylight_h": 8.31,
+          "normal_h": 1.23
+        },
+        {
+          "date": "2026-11-07",
+          "sun_h": 3.15,
+          "daylight_h": 8.22,
+          "normal_h": 1.24
+        },
+        {
+          "date": "2026-11-08",
+          "sun_h": 0.11,
+          "daylight_h": 8.14,
+          "normal_h": 1.24
+        },
+        {
+          "date": "2026-11-09",
+          "sun_h": 0.0,
+          "daylight_h": 8.05,
+          "normal_h": 1.24
+        },
+        {
+          "date": "2026-11-10",
+          "sun_h": 0.0,
+          "daylight_h": 7.97,
+          "normal_h": 1.17
+        },
+        {
+          "date": "2026-11-11",
+          "sun_h": 0.0,
+          "daylight_h": 7.88,
+          "normal_h": 1.13
+        },
+        {
+          "date": "2026-11-12",
+          "sun_h": 0.0,
+          "daylight_h": 7.8,
+          "normal_h": 1.08
+        },
+        {
+          "date": "2026-11-13",
+          "sun_h": 0.73,
+          "daylight_h": 7.72,
+          "normal_h": 1.06
+        },
+        {
+          "date": "2026-11-14",
+          "sun_h": 0.07,
+          "daylight_h": 7.64,
+          "normal_h": 1.04
+        },
+        {
+          "date": "2026-11-15",
+          "sun_h": 0.35,
+          "daylight_h": 7.55,
+          "normal_h": 1.02
+        },
+        {
+          "date": "2026-11-16",
+          "sun_h": 0.0,
+          "daylight_h": 7.47,
+          "normal_h": 0.96
+        },
+        {
+          "date": "2026-11-17",
+          "sun_h": 0.0,
+          "daylight_h": 7.4,
+          "normal_h": 0.97
+        },
+        {
+          "date": "2026-11-18",
+          "sun_h": 0.0,
+          "daylight_h": 7.32,
+          "normal_h": 0.97
+        },
+        {
+          "date": "2026-11-19",
+          "sun_h": 0.0,
+          "daylight_h": 7.24,
+          "normal_h": 0.92
+        },
+        {
+          "date": "2026-11-20",
+          "sun_h": 0.0,
+          "daylight_h": 7.17,
+          "normal_h": 0.89
+        },
+        {
+          "date": "2026-11-21",
+          "sun_h": 0.0,
+          "daylight_h": 7.09,
+          "normal_h": 0.91
+        },
+        {
+          "date": "2026-11-22",
+          "sun_h": 5.72,
+          "daylight_h": 7.02,
+          "normal_h": 0.86
+        },
+        {
+          "date": "2026-11-23",
+          "sun_h": 0.0,
+          "daylight_h": 6.95,
+          "normal_h": 0.85
+        },
+        {
+          "date": "2026-11-24",
+          "sun_h": 0.0,
+          "daylight_h": 6.88,
+          "normal_h": 0.8
+        },
+        {
+          "date": "2026-11-25",
+          "sun_h": 2.75,
+          "daylight_h": 6.81,
+          "normal_h": 0.78
+        },
+        {
+          "date": "2026-11-26",
+          "sun_h": 5.69,
+          "daylight_h": 6.74,
+          "normal_h": 0.79
+        },
+        {
+          "date": "2026-11-27",
+          "sun_h": 5.56,
+          "daylight_h": 6.67,
+          "normal_h": 0.75
+        },
+        {
+          "date": "2026-11-28",
+          "sun_h": 0.56,
+          "daylight_h": 6.61,
+          "normal_h": 0.76
+        },
+        {
+          "date": "2026-11-29",
+          "sun_h": 0.72,
+          "daylight_h": 6.55,
+          "normal_h": 0.78
+        },
+        {
+          "date": "2026-11-30",
+          "sun_h": 0.0,
+          "daylight_h": 6.49,
+          "normal_h": 0.8
+        }
+      ]
+    },
+    "city": {
+      "name": "Kumpula",
+      "total_h": 44.4,
+      "base_years": [2006, 2025],
+      "base_mean_h": 31.2,
+      "rank": 4,
+      "of": 21
+    }
+  },
+  "daytime": {
+    "hours": [8, 21],
+    "window_hours": 390,
+    "temp_avg": 4.15,
+    "feels_avg": 0.03,
+    "night_temp_avg": 3.45,
+    "base_years": [1996, 2025],
+    "base_temp_avg": 3.1,
+    "base_feels_avg": -0.8,
+    "temp_rank": {
+      "rank": 12,
+      "of": 31
+    },
+    "feels_rank": {
+      "rank": 15,
+      "of": 31
+    },
+    "rain": {
+      "base_years": [2013, 2025],
+      "wet_hours": 82,
+      "night_wet_hours": 61,
+      "base_wet_hours": 62.0,
+      "base_night_wet_hours": 58.6,
+      "wet_hours_max": [2017, 91],
+      "wet_hours_rank": {
+        "rank": 2,
+        "of": 13
+      },
+      "mm": 47.3,
+      "share_pct": 64.0,
+      "base_share_pct": 52.0,
+      "days_1mm": 9,
+      "base_days_1mm": 7.5,
+      "dry_days": 15,
+      "base_dry_days": 16.2
+    },
+    "sunshine": {
+      "name": "Helsinki-Vantaa",
+      "sun_h": 37.7,
+      "share_pct": 100.0,
+      "base_years": [1999, 2025],
+      "base_sun_h": 31.0
+    }
+  },
+  "wind": {
+    "sector_share": {
+      "N": 17.0,
+      "NE": 3.0,
+      "E": 1.0,
+      "SE": 8.0,
+      "S": 17.0,
+      "SW": 15.0,
+      "W": 19.0,
+      "NW": 21.0
+    },
+    "mean": 4.55,
+    "gust_max": 18.6,
+    "filled_share_pct": 27.3
+  },
+  "winter": {
+    "first_frost": "2026-11-04",
+    "first_mean_below_0": "2026-11-25",
+    "snowfall_days": [
+      "2026-11-14",
+      "2026-11-21",
+      "2026-11-23",
+      "2026-11-25",
+      "2026-11-29"
+    ],
+    "snow_cover_days": 0,
+    "snow_cover_share_by_through_1991_2020": 77.0
+  }
+}
