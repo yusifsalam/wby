@@ -7,27 +7,54 @@ struct DailyForecastCard: View {
     let timeZone: TimeZone
     private let minimumBarFraction = 0.03
 
+    #if os(macOS)
+    private let textFont = Font.title3.weight(.medium)
+    private let symbolFont = Font.title2
+    private let dayWidth: CGFloat = 80
+    private let symbolWidth: CGFloat = 44
+    private let tempWidth: CGFloat = 44
+    private let barHeight: CGFloat = 5
+    #else
+    private let textFont = Font.body
+    private let symbolFont = Font.body
+    private let dayWidth: CGFloat = 64
+    private let symbolWidth: CGFloat = 40
+    private let tempWidth: CGFloat = 36
+    private let barHeight: CGFloat = 4
+    #endif
+
     var body: some View {
         HStack {
             Text(dayName)
                 .foregroundStyle(.primary)
-                .frame(width: 64, alignment: .leading)
+                .frame(width: dayWidth, alignment: .leading)
 
-            Image(systemName: symbolName)
-                .frame(width: 40)
-                .symbolRenderingMode(.multicolor)
+            VStack(spacing: 2) {
+                Image(systemName: symbolName)
+                    .font(symbolFont)
+                    .symbolRenderingMode(.multicolor)
+                #if os(macOS)
+                if let rainChance {
+                    Text(DayDetail.formatPercent(rainChance))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.cyan)
+                }
+                #endif
+            }
+            .frame(width: symbolWidth)
 
             Text(formatTemp(forecast.low))
                 .foregroundStyle(.secondary)
-                .frame(width: 36, alignment: .trailing)
+                .frame(width: tempWidth, alignment: .trailing)
 
             temperatureBar
-                .frame(height: 4)
+                .frame(height: barHeight)
 
             Text(formatTemp(forecast.high))
                 .foregroundStyle(.primary)
-                .frame(width: 36, alignment: .trailing)
+                .frame(width: tempWidth, alignment: .trailing)
         }
+        .font(textFont)
         .padding(.vertical, 8)
     }
 
@@ -48,6 +75,11 @@ struct DailyForecastCard: View {
         f.dateFormat = "EEE"
         return f
     }()
+
+    private var rainChance: Double? {
+        guard let chance = forecast.rainChance, chance.rounded() >= 20 else { return nil }
+        return chance
+    }
 
     private var symbolName: String {
         SmartSymbol.systemImageName(for: forecast.symbol)

@@ -638,7 +638,11 @@ struct WeatherPageView: View {
                     dayDetail(day)
                 }
                 if day.id != forecasts.last?.id {
+                    #if os(macOS)
+                    Divider().opacity(0.6)
+                    #else
                     Divider().overlay(Color.primary.opacity(0.18))
+                    #endif
                 }
             }
         }
