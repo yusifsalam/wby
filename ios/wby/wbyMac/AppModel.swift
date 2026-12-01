@@ -25,13 +25,14 @@ final class AppModel {
     private static let menuBarRefreshInterval: Duration = .seconds(10 * 60)
 
     init() {
-        selection = .gps
+        var restored = WeatherPageID.gps
         if let raw = UserDefaults.standard.string(forKey: Self.selectionKey),
            let id = UUID(uuidString: raw),
            favoritesStore.favorites.contains(where: { $0.id == id })
         {
-            selection = .favorite(id)
+            restored = .favorite(id)
         }
+        selection = restored
     }
 
     var pages: [LocationPage] {
