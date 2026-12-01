@@ -50,6 +50,7 @@ const (
 	extractTimeout = 15 * time.Second
 	seriesTimeout  = 120 * time.Second
 	nowcastTimeout = 60 * time.Second
+	ingestTimeout  = 60 * time.Second
 )
 
 // Client talks to a gribsvc instance over HTTP for one configured field.
@@ -141,6 +142,32 @@ func (c *Client) RunNowcast(ctx context.Context) error {
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
 		return fmt.Errorf("gribsvc nowcast returned %d: %s", resp.StatusCode, string(body))
+	}
+	return nil
+}
+
+// IngestRadarFrame has gribsvc decode a raw radar download into a frame.
+func (c *Client) IngestRadarFrame(ctx context.Context, in weather.RadarIngest) error {
+	payload, err := json.Marshal(in)
+	if err != nil {
+		return fmt.Errorf("marshal radar ingest: %w", err)
+	}
+	ctx, cancel := context.WithTimeout(ctx, ingestTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/radar/ingest", bytes.NewReader(payload))
+	if err != nil {
+		return fmt.Errorf("build radar ingest request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("call gribsvc radar ingest: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
+		return fmt.Errorf("gribsvc radar ingest of %s returned %d: %s", in.Out, resp.StatusCode, string(body))
 	}
 	return nil
 }

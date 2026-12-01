@@ -1,8 +1,8 @@
-"""Radar GeoTIFF parsing — uint16 rasters fetched from FMI's open radar WMS.
+"""Radar GeoTIFF parsing — uint16 rain-rate frames on a regular lat/lon grid.
 
-Each ``.tif`` is a single field on a regular lat/lon grid (the fetcher requests
-EPSG:4326 GetMap, so GeoServer has already reprojected). Georeferencing and
-units come from a JSON sidecar written next to the tiff by the fetcher::
+Each ``.tif`` is a single field written by ``radar.ingest`` (observed frames)
+or ``nowcast`` (extrapolated ones). Georeferencing and units come from a JSON
+sidecar next to the tiff::
 
     {"param": "rr", "time": "2026-09-01T16:05:00Z",
      "bbox": [19.0, 59.0, 32.0, 71.5], "scale": 0.01, "nodata": 65535,
@@ -13,6 +13,7 @@ get final units and never see the uint16 encoding.
 """
 
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -79,9 +80,33 @@ def _check_field(path: Path, meta: dict, param: str, at: Optional[datetime]) -> 
         raise GribError(f"field not found: param={param!r} time mismatch in {path.name}")
 
 
+RR_SCALE = 0.01
+RR_NODATA = 65535
+
+
+def write_rr_frame(path: Path, values: np.ndarray, meta: dict) -> None:
+    """Encode mm/h (NaN = no data) as a uint16 frame plus sidecar. The sidecar
+    lands first and the tiff is renamed into place, so a frame is never visible
+    without its metadata."""
+    raw = np.round(np.nan_to_num(values, nan=0.0) / RR_SCALE)
+    encoded = np.clip(raw, 0, RR_NODATA - 1).astype(np.uint16)
+    encoded[np.isnan(values)] = RR_NODATA
+
+    sidecar = {**meta, "scale": RR_SCALE, "nodata": RR_NODATA, "units": "mm/h"}
+    path.with_suffix(".json").write_text(json.dumps(sidecar))
+
+    tmp = path.with_name("." + path.name + ".tmp")
+    Image.fromarray(encoded).save(tmp, format="TIFF")
+    os.replace(tmp, path)
+
+
 def _latlon_mesh(meta: dict, shape: tuple[int, int]) -> tuple[np.ndarray, np.ndarray]:
+    return latlon_mesh(meta["bbox"], shape)
+
+
+def latlon_mesh(bbox, shape: tuple[int, int]) -> tuple[np.ndarray, np.ndarray]:
     """Cell-center coordinates. Row 0 is the northernmost row (GetMap order)."""
-    min_lon, min_lat, max_lon, max_lat = (float(v) for v in meta["bbox"])
+    min_lon, min_lat, max_lon, max_lat = (float(v) for v in bbox)
     rows, cols = shape
     dy = (max_lat - min_lat) / rows
     dx = (max_lon - min_lon) / cols

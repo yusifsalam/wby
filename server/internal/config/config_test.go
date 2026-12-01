@@ -14,6 +14,7 @@ func setValidEnv(t *testing.T) {
 		"PORT", "DATABASE_URL", "FMI_BASE_URL", "FMI_API_KEY", "GRIB_FETCH_ENABLE", "RADAR_FETCH_ENABLE",
 		"GRIB_STEP", "GRIB_BBOX", "RADAR_BBOX", "REQUEST_TIMEOUT_SECONDS", "OBSERVATION_INTERVAL_MINUTES",
 		"FORECAST_CACHE_TTL_MINUTES", "GRIB_INTERVAL_MINUTES", "GRIBSVC_URL",
+		"RADAR_SOURCE", "RADAR_COMPARE_SOURCE", "RADAR_S3_URL", "RADAR_ZR_A", "RADAR_ZR_B",
 	} {
 		t.Setenv(key, "")
 	}
@@ -32,6 +33,9 @@ func TestLoadDefaults(t *testing.T) {
 	}
 	if cfg.GribFetchEnable || cfg.RadarFetchEnable {
 		t.Error("fetch loops should be off unless enabled")
+	}
+	if cfg.RadarSource != "wms" || cfg.RadarCompareSource != "" || cfg.RadarZRA != 200 || cfg.RadarZRB != 1.6 {
+		t.Errorf("radar defaults: source %q compare %q zr %v/%v", cfg.RadarSource, cfg.RadarCompareSource, cfg.RadarZRA, cfg.RadarZRB)
 	}
 	if cfg.ClientSecrets["web"] != "dev-secret" || cfg.ClientSecrets["ios"] != "other-secret" {
 		t.Errorf("client secrets = %v", cfg.ClientSecrets)
@@ -64,6 +68,11 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 		"GRIB_BBOX":                    "10,56.5,37.6",
 		"RADAR_BBOX":                   "32,59,19,71.5",
 		"OBSERVATION_INTERVAL_MINUTES": "ten",
+		"RADAR_SOURCE":                 "opera",
+		"RADAR_COMPARE_SOURCE":         "wms",
+		"RADAR_ZR_A":                   "-200",
+		"RADAR_ZR_B":                   "NaN",
+		"RADAR_S3_URL":                 "s3://bucket",
 	}
 	for key, value := range cases {
 		setValidEnv(t)

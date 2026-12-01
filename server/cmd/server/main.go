@@ -71,8 +71,10 @@ func run(logger *slog.Logger) error {
 	svc.SetGribTemperatureSource(grib.New(cfg.GribsvcURL, cfg.GribFilename, cfg.GribTempParam, cfg.GribStep))
 	svc.SetGribPrecipitationSource(grib.NewPrecipitation(cfg.GribsvcURL, cfg.GribFilename, cfg.GribPrecipParam, cfg.GribPrecipStep))
 	svc.SetGribFile(filepath.Join(cfg.GRIBDataDir, cfg.GribFilename))
+	var radarGrib *grib.Client
 	if cfg.RadarFetchEnable {
-		svc.SetRadarPrecipitationSource(grib.NewRadar(cfg.GribsvcURL, cfg.RadarGridStep))
+		radarGrib = grib.NewRadar(cfg.GribsvcURL, cfg.RadarGridStep)
+		svc.SetRadarPrecipitationSource(radarGrib)
 	}
 
 	f := fetcher.New(fmiClient, db)
@@ -103,12 +105,15 @@ func run(logger *slog.Logger) error {
 	}
 	if cfg.RadarFetchEnable {
 		start("radar", func(ctx context.Context) {
-			f.RunRadarLoop(ctx, fmi.NewRadarClient(cfg.RadarWMSURL, cfg.RadarLayer), fetcher.RadarJob{
+			f.RunRadarLoop(ctx, fetcher.RadarJob{
 				DataDir: cfg.GRIBDataDir,
 				BBox:    cfg.RadarBBox,
 				Width:   cfg.RadarWidth,
 				Height:  cfg.RadarHeight,
 				Span:    cfg.RadarFrameSpan,
+				Source:  radarSource(cfg, cfg.RadarSource),
+				Compare: radarSource(cfg, cfg.RadarCompareSource),
+				Ingest:  radarGrib,
 				Nowcast: svc,
 			}, func(ctx context.Context) {
 				svc.WarmRadarGrids(ctx)
@@ -220,4 +225,15 @@ func healthChecks(cfg config.Config, db *store.Store, f *fetcher.Fetcher, svc *w
 		})
 	}
 	return checks
+}
+
+// radarSource builds the configured radar source; nil for "" (no source).
+func radarSource(cfg config.Config, name string) fetcher.RadarSource {
+	switch name {
+	case "wms":
+		return fmi.NewRadarWMSClient(cfg.RadarWMSURL, cfg.RadarLayer, cfg.RadarBBox, cfg.RadarWidth, cfg.RadarHeight)
+	case "s3":
+		return fmi.NewRadarS3Client(cfg.RadarS3URL, cfg.RadarZRA, cfg.RadarZRB)
+	}
+	return nil
 }

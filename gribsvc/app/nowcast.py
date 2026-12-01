@@ -10,14 +10,11 @@ encoding, so geotiff.py serves them unchanged. Each run overwrites the frames
 for its valid times and prunes leftovers from older runs.
 """
 
-import json
-import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image
 
 from . import geotiff
 from .config import config
@@ -32,7 +29,6 @@ DEFAULT_LEADS = 15
 OBS_PREFIX = "radar_rr_"
 NOWCAST_PREFIX = "nowcast_rr_"
 
-NODATA = 65535
 
 # dBR window for the flow-estimation image: 10*log10(mm/h) mapped to uint8.
 _DB_MIN = -15.0
@@ -103,27 +99,16 @@ def _advect(values: np.ndarray, flow: np.ndarray, steps: int) -> np.ndarray:
 def _write_frame(
     base: Path, valid: datetime, run: datetime, values: np.ndarray, bbox: list
 ) -> None:
-    """Encode mm/h back to the uint16 radar convention, sidecar-first like the
-    fetcher so a frame is never visible without metadata."""
-    raw = np.round(np.nan_to_num(values, nan=0.0) / 0.01)
-    encoded = np.clip(raw, 0, NODATA - 1).astype(np.uint16)
-    encoded[np.isnan(values)] = NODATA
-
-    name = frame_name(valid)
-    sidecar = {
-        "param": "rr",
-        "time": valid.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "run": run.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "bbox": bbox,
-        "scale": 0.01,
-        "nodata": NODATA,
-        "units": "mm/h",
-    }
-    (base / name).with_suffix(".json").write_text(json.dumps(sidecar))
-
-    tmp = base / ("." + name + ".tmp")
-    Image.fromarray(encoded).save(tmp, format="TIFF")
-    os.replace(tmp, base / name)
+    geotiff.write_rr_frame(
+        base / frame_name(valid),
+        values,
+        {
+            "param": "rr",
+            "time": valid.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "run": run.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "bbox": bbox,
+        },
+    )
 
 
 def _prune(base: Path, keep: set[str]) -> None:

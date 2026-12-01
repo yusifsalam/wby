@@ -9,17 +9,19 @@ Endpoints:
   POST /grib/extract_raster_series  the series as concatenated float32 frames
   POST /grib/render      colormapped PNG tile of a field over a bbox
   POST /nowcast/run      extrapolate radar frames into nowcast frames
+  POST /radar/ingest     decode a raw radar download into a standard frame
 """
 
 import os
+import re
 import threading
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import Response
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
-from . import geotiff, grib, nowcast, raster, render, sources
+from . import geotiff, grib, nowcast, radar, raster, render, sources
 
 app = FastAPI(title="gribsvc", version="0.1.0")
 
@@ -202,6 +204,43 @@ def nowcast_run(req: Optional[NowcastRequest] = None):
     try:
         with _work_slots:
             return nowcast.run(leads=leads)
+    except grib.GribError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+_RADAR_FRAME_NAME = re.compile(r"radar_(cmp_)?rr_\d{8}T\d{4}Z\.tif")
+
+
+class RadarIngestRequest(BaseModel):
+    src: str
+    out: str
+    time: str
+    bbox: list[float] = Field(min_length=4, max_length=4)
+    width: int = Field(gt=0, le=4096)
+    height: int = Field(gt=0, le=4096)
+    encoding: dict
+    source: Optional[str] = None
+
+
+@app.post("/radar/ingest")
+def radar_ingest(req: RadarIngestRequest):
+    if not _RADAR_FRAME_NAME.fullmatch(req.out):
+        raise HTTPException(status_code=400, detail=f"invalid frame name {req.out!r}")
+    try:
+        src = sources.resolve(req.src)
+        with _work_slots:
+            return radar.ingest(
+                src,
+                src.parent / req.out,
+                req.time,
+                req.bbox,
+                req.width,
+                req.height,
+                req.encoding,
+                req.source,
+            )
+    except sources.SourceError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
     except grib.GribError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 

@@ -26,6 +26,27 @@ func RadarFrameFile(at time.Time) string {
 	return "radar_rr_" + at.UTC().Format("20060102T1504Z") + ".tif"
 }
 
+// RadarCompareFrameFile is the on-disk name of the frame from the secondary
+// (comparison) radar source. Nothing serves these; they exist to be compared
+// with RadarFrameFile frames.
+func RadarCompareFrameFile(at time.Time) string {
+	return "radar_cmp_rr_" + at.UTC().Format("20060102T1504Z") + ".tif"
+}
+
+// RadarIngest asks gribsvc to decode a raw radar download (Src, a file in the
+// shared data dir) into the frame Out on the BBox/Width/Height lat/lon grid.
+// Encoding is the source-specific decoding recipe, passed through as JSON.
+type RadarIngest struct {
+	Src      string    `json:"src"`
+	Out      string    `json:"out"`
+	Time     string    `json:"time"`
+	BBox     []float64 `json:"bbox"`
+	Width    int       `json:"width"`
+	Height   int       `json:"height"`
+	Encoding any       `json:"encoding"`
+	Source   string    `json:"source,omitempty"`
+}
+
 // NowcastFrameFile is the on-disk name of the extrapolation nowcast frame valid
 // at the given instant, written by gribsvc's nowcast run.
 func NowcastFrameFile(at time.Time) string {

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/url"
 	"os"
 	"slices"
@@ -39,14 +40,19 @@ type Config struct {
 	GribInterval    time.Duration
 	GribFetchEnable bool
 
-	RadarWMSURL      string
-	RadarLayer       string
-	RadarBBox        string
-	RadarWidth       int
-	RadarHeight      int
-	RadarGridStep    int
-	RadarFrameSpan   time.Duration
-	RadarFetchEnable bool
+	RadarSource        string
+	RadarCompareSource string
+	RadarWMSURL        string
+	RadarLayer         string
+	RadarS3URL         string
+	RadarZRA           float64
+	RadarZRB           float64
+	RadarBBox          string
+	RadarWidth         int
+	RadarHeight        int
+	RadarGridStep      int
+	RadarFrameSpan     time.Duration
+	RadarFetchEnable   bool
 }
 
 // Load reads the configuration from the environment. It returns every
@@ -82,19 +88,30 @@ func Load() (Config, error) {
 		GribInterval:    time.Duration(l.positiveInt("GRIB_INTERVAL_MINUTES", 60)) * time.Minute,
 		GribFetchEnable: l.boolean("GRIB_FETCH_ENABLE"),
 
-		// Keyless radar rain-rate composites from FMI's open WMS, fetched as
-		// EPSG:4326 GeoTIFF data grids (not styled tiles). The bbox matches the
-		// radar network's useful coverage; width/height set the stored raster
+		// Keyless radar composites, from FMI's open WMS rain-rate layer
+		// ("wms") or the open-data S3 reflectivity composite ("s3"),
+		// decoded onto an EPSG:4326 grid. RADAR_COMPARE_SOURCE fetches the
+		// other one alongside for comparison. The bbox matches the radar
+		// network's useful coverage; width/height set the stored raster
 		// resolution (~1.3km, close to the 1km radar native), RADAR_GRID_STEP
-		// the extraction stride on top.
-		RadarWMSURL:      l.url("RADAR_WMS_URL", "https://openwms.fmi.fi/geoserver/Radar/wms"),
-		RadarLayer:       getEnv("RADAR_LAYER", "Radar:suomi_rr_eureffin"),
-		RadarBBox:        l.bbox("RADAR_BBOX", "19,59,32,71.5"),
-		RadarWidth:       l.positiveInt("RADAR_WIDTH", 512),
-		RadarHeight:      l.positiveInt("RADAR_HEIGHT", 1024),
-		RadarGridStep:    l.positiveInt("RADAR_GRID_STEP", 1),
-		RadarFrameSpan:   time.Duration(l.positiveInt("RADAR_FRAME_SPAN_MINUTES", 70)) * time.Minute,
-		RadarFetchEnable: l.boolean("RADAR_FETCH_ENABLE"),
+		// the extraction stride on top. RADAR_ZR_A/B are the Z = a*R^b
+		// coefficients for the S3 reflectivity.
+		RadarSource:        l.oneOf("RADAR_SOURCE", "wms", "wms", "s3"),
+		RadarCompareSource: l.oneOf("RADAR_COMPARE_SOURCE", "", "", "wms", "s3"),
+		RadarWMSURL:        l.url("RADAR_WMS_URL", "https://openwms.fmi.fi/geoserver/Radar/wms"),
+		RadarLayer:         getEnv("RADAR_LAYER", "Radar:radar_finland_cappi_rate"),
+		RadarS3URL:         l.url("RADAR_S3_URL", "https://fmi-opendata-radar-geotiff.s3.amazonaws.com"),
+		RadarZRA:           l.positiveFloat("RADAR_ZR_A", 200),
+		RadarZRB:           l.positiveFloat("RADAR_ZR_B", 1.6),
+		RadarBBox:          l.bbox("RADAR_BBOX", "19,59,32,71.5"),
+		RadarWidth:         l.positiveInt("RADAR_WIDTH", 512),
+		RadarHeight:        l.positiveInt("RADAR_HEIGHT", 1024),
+		RadarGridStep:      l.positiveInt("RADAR_GRID_STEP", 1),
+		RadarFrameSpan:     time.Duration(l.positiveInt("RADAR_FRAME_SPAN_MINUTES", 70)) * time.Minute,
+		RadarFetchEnable:   l.boolean("RADAR_FETCH_ENABLE"),
+	}
+	if cfg.RadarCompareSource != "" && cfg.RadarCompareSource == cfg.RadarSource {
+		l.fail("RADAR_COMPARE_SOURCE", "%q is already RADAR_SOURCE", cfg.RadarCompareSource)
 	}
 	if len(l.errs) > 0 {
 		return Config{}, fmt.Errorf("invalid configuration: %w", errors.Join(l.errs...))
@@ -124,6 +141,8 @@ func (c Config) LogValue() slog.Value {
 		slog.Bool("grib_fetch", c.GribFetchEnable),
 		slog.String("grib_interval", c.GribInterval.String()),
 		slog.Bool("radar_fetch", c.RadarFetchEnable),
+		slog.String("radar_source", c.RadarSource),
+		slog.String("radar_compare_source", c.RadarCompareSource),
 	)
 }
 
@@ -161,6 +180,31 @@ func (l *loader) positiveInt(key string, fallback int) int {
 		return fallback
 	}
 	return v
+}
+
+func (l *loader) positiveFloat(key string, fallback float64) float64 {
+	raw := os.Getenv(key)
+	if raw == "" {
+		return fallback
+	}
+	v, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
+	if err != nil || !(v > 0) || math.IsInf(v, 0) {
+		l.fail(key, "%q is not a positive number", raw)
+		return fallback
+	}
+	return v
+}
+
+func (l *loader) oneOf(key, fallback string, allowed ...string) string {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return fallback
+	}
+	if !slices.Contains(allowed, raw) {
+		l.fail(key, "%q is not one of %s", raw, strings.Join(slices.DeleteFunc(slices.Clone(allowed), func(s string) bool { return s == "" }), ", "))
+		return fallback
+	}
+	return raw
 }
 
 func (l *loader) port(key, fallback string) string {

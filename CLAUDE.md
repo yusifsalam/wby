@@ -173,13 +173,28 @@ the day variant, so a rainy morning before a clear afternoon shows rain.
 
 Radiation observations come from a separate query and are merged into the nearest station's data as a fallback when the primary station lacks a radiometer.
 
-### Open radar composites (openwms.fmi.fi)
+### Open radar composites (openwms.fmi.fi / S3)
 
-Keyless radar rain-rate composites (`Radar:suomi_rr_eureffin`, 5-min cadence)
-are fetched as EPSG:4326 **GeoTIFF data grids** via GetMap (`RADAR_FETCH_ENABLE=1`).
-The fetcher keeps a rolling ~70min window of frames (uint16, value÷100 = mm/h,
-65535 = outside coverage) plus JSON sidecars in the gribsvc volume; gribsvc
-parses them next to the GRIBs. After new frames land the server POSTs gribsvc
+Keyless 5-min radar composites (`RADAR_FETCH_ENABLE=1`) come from one of two
+sources, `RADAR_SOURCE`:
+
+- `wms` (default): the open WMS rain-rate layer `Radar:radar_finland_cappi_rate`
+  (FMI retired `suomi_rr_eureffin` at the end of Nov 2026). Its built-in styles
+  return rescaled display bytes, not values, so the fetcher POSTs GetMap with an
+  `SLD_BODY` that puts each log-spaced mm/h interval on its own gray level
+  (`internal/fmi/radar.go`; 255 ColorMap entries at most, or GeoServer switches
+  to a 16-bit palette). Native -1 means outside coverage.
+- `s3`: the national dBZ composite from the public `fmi-opendata-radar-geotiff`
+  bucket (`finrad/…_finland_cappi_600_dbzh_finrad_qc.tif`, 250 m EPSG:3067),
+  converted with Z = `RADAR_ZR_A`·R^`RADAR_ZR_B` (default 200/1.6).
+
+The fetcher downloads each raw file into the gribsvc volume and POSTs gribsvc
+`/radar/ingest` (`gribsvc/app/radar.py`), which decodes it onto the EPSG:4326
+frame grid and writes the frame (uint16, value÷100 = mm/h, 65535 = outside
+coverage) plus a JSON sidecar. The fetcher keeps a rolling ~70min window.
+`RADAR_COMPARE_SOURCE` fetches the other source into `radar_cmp_rr_*` frames
+that nothing serves; `docker exec wby-gribsvc-1 python -m app.compare_radar >
+report.html` compares the pairs. After new frames land the server POSTs gribsvc
 `/nowcast/run`, which extrapolates the newest frames (OpenCV DIS optical flow
 + backward semi-Lagrangian advection, `gribsvc/app/nowcast.py`) into
 `nowcast_rr_*` frames out to +75min in the same encoding.
