@@ -90,6 +90,14 @@ struct WeatherPageView: View {
         }
     }
 
+    private var locationAccessOff: Bool {
+        #if os(macOS)
+        locationService.isAuthorizationKnown && !locationService.isAuthorized
+        #else
+        locationService.isDenied
+        #endif
+    }
+
     private var locationName: String? {
         switch location {
         case .gps: return locationService.placeName
@@ -174,7 +182,7 @@ struct WeatherPageView: View {
                         .padding(.top, 100)
                 } else if coordinate == nil {
                     LocationUnavailableView(
-                        isDenied: locationService.isDenied,
+                        isDenied: locationAccessOff,
                         didFail: locationService.lastFixFailed
                     )
                 } else {

@@ -33,9 +33,17 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     var placeName: String?
     private(set) var authorizationStatus: CLAuthorizationStatus = .notDetermined
     private(set) var lastFixFailed = false
+    private(set) var isAuthorizationKnown = false
 
     var isDenied: Bool {
         authorizationStatus == .denied || authorizationStatus == .restricted
+    }
+
+    var isAuthorized: Bool {
+        switch authorizationStatus {
+        case .authorizedWhenInUse, .authorizedAlways: true
+        default: false
+        }
     }
 
     private var pendingContinuations: [CheckedContinuation<CLLocationCoordinate2D?, Never>] = []
@@ -71,6 +79,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         authorizationStatus = manager.authorizationStatus
+        isAuthorizationKnown = true
         switch manager.authorizationStatus {
         case .authorizedWhenInUse, .authorizedAlways:
             manager.requestLocation()
