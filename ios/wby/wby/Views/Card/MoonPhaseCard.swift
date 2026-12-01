@@ -20,12 +20,12 @@ struct MoonPhaseCard: View {
             }
         }
         .buttonStyle(.plain)
-        .coversWeatherBackground(showingDetail)
-        .sheet(isPresented: $showingDetail) {
-            NavigationStack {
-                MoonDetailView(coordinate: coordinate, timeZone: timeZone)
-                    .detailSheetChrome()
-            }
+        .detailPresentation(
+            isPresented: $showingDetail,
+            title: "Moon",
+            systemImage: Moon.snapshot(at: referenceDate).symbolName
+        ) {
+            MoonDetailView(coordinate: coordinate, timeZone: timeZone)
         }
     }
 

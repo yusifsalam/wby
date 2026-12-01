@@ -7,6 +7,10 @@ struct WeatherCommands: Commands {
         CommandGroup(before: .toolbar) {
             Button("Refresh") { model.refreshRequest += 1 }
                 .keyboardShortcut("r")
+            Button("Weather Map") { model.pager.showingMap = true }
+                .keyboardShortcut("m", modifiers: [.command, .shift])
+            Button("Leaderboard") { model.showingLeaderboard = true }
+                .keyboardShortcut("l", modifiers: [.command, .shift])
             Divider()
         }
 

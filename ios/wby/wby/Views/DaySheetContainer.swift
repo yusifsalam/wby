@@ -51,6 +51,7 @@ struct DaySheetContainer<Content: View>: View {
         if let i = details.firstIndex(where: { $0.id == selection }) {
             page(details[i], at: i)
                 .id(details[i].id)
+                .transition(.identity)
                 .focusable()
                 .focusEffectDisabled()
                 .onKeyPress(.leftArrow) { step(to: i - 1) }

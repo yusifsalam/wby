@@ -208,75 +208,15 @@ struct WeatherPageView: View {
         .refreshable {
             await Task { await refresh(reload: true) }.value
         }
+        #if os(iOS)
         .coversWeatherBackground(selectedDay != nil || detailSheet != nil)
         .sheet(item: $selectedDay) { day in
-            if let weather, let coordinate {
-                NavigationStack {
-                    DayDetailView(
-                        details: DayDetail.build(
-                            days: weather.dailyForecast,
-                            hours: hourlyWindow ?? weather.hourlyForecast,
-                            timeZone: weather.resolvedTimeZone
-                        ),
-                        initialDate: day.date,
-                        isLoadingHours: hourlyWindow == nil,
-                        coordinate: coordinate,
-                        elevationMeters: elevationMeters ?? 0
-                    )
-                    .detailSheetChrome()
-                }
-                .task { await loadHourlyWindow(coord: coordinate) }
-            }
+            NavigationStack { dayDetail(day) }
         }
         .sheet(item: $detailSheet) { sheet in
-            if let weather, let coordinate {
-                let details = DayDetail.build(
-                    days: weather.dailyForecast,
-                    hours: hourlyWindow ?? weather.hourlyForecast,
-                    timeZone: weather.resolvedTimeZone
-                )
-                NavigationStack {
-                    Group {
-                        switch sheet {
-                        case .feelsLike:
-                            FeelsLikeDetailView(
-                                details: details,
-                                current: weather.current,
-                                isLoadingHours: hourlyWindow == nil,
-                                coordinate: coordinate,
-                                elevationMeters: elevationMeters ?? 0
-                            )
-                        case .wind:
-                            WindDetailView(
-                                details: details,
-                                current: weather.current,
-                                isLoadingHours: hourlyWindow == nil
-                            )
-                        case .precipitation:
-                            PrecipitationDetailView(
-                                details: details,
-                                isLoadingHours: hourlyWindow == nil
-                            )
-                        case .visibility:
-                            VisibilityDetailView(
-                                details: details,
-                                current: weather.current,
-                                observed: observedVisibility,
-                                isLoadingHours: hourlyWindow == nil
-                            )
-                        case .humidity:
-                            HumidityDetailView(
-                                details: details,
-                                current: weather.current,
-                                isLoadingHours: hourlyWindow == nil
-                            )
-                        }
-                    }
-                    .detailSheetChrome()
-                }
-                .task { await loadHourlyWindow(coord: coordinate) }
-            }
+            NavigationStack { detail(sheet) }
         }
+        #endif
         .onScrollVisibilityChange(threshold: 0.5) { visible in
             guard visible, !disableAutoLoad, weather == nil, errorMessage != nil, inFlightKey == nil else { return }
             Task { await refresh(reload: false) }
@@ -295,6 +235,88 @@ struct WeatherPageView: View {
             if loadedKey == loadKey, !isStale { return }
             await fetchWeather(coord: coordinate, reload: false)
         }
+    }
+
+    // MARK: - Details
+
+    @ViewBuilder
+    private func dayDetail(_ day: DailyForecast) -> some View {
+        if let weather, let coordinate {
+            DayDetailView(
+                details: DayDetail.build(
+                    days: weather.dailyForecast,
+                    hours: hourlyWindow ?? weather.hourlyForecast,
+                    timeZone: weather.resolvedTimeZone
+                ),
+                initialDate: day.date,
+                isLoadingHours: hourlyWindow == nil,
+                coordinate: coordinate,
+                elevationMeters: elevationMeters ?? 0
+            )
+            .task { await loadHourlyWindow(coord: coordinate) }
+        }
+    }
+
+    @ViewBuilder
+    private func detail(_ sheet: DetailSheet) -> some View {
+        if let weather, let coordinate {
+            let details = DayDetail.build(
+                days: weather.dailyForecast,
+                hours: hourlyWindow ?? weather.hourlyForecast,
+                timeZone: weather.resolvedTimeZone
+            )
+            Group {
+                switch sheet {
+                case .feelsLike:
+                    FeelsLikeDetailView(
+                        details: details,
+                        current: weather.current,
+                        isLoadingHours: hourlyWindow == nil,
+                        coordinate: coordinate,
+                        elevationMeters: elevationMeters ?? 0
+                    )
+                case .wind:
+                    WindDetailView(
+                        details: details,
+                        current: weather.current,
+                        isLoadingHours: hourlyWindow == nil
+                    )
+                case .precipitation:
+                    PrecipitationDetailView(
+                        details: details,
+                        isLoadingHours: hourlyWindow == nil
+                    )
+                case .visibility:
+                    VisibilityDetailView(
+                        details: details,
+                        current: weather.current,
+                        observed: observedVisibility,
+                        isLoadingHours: hourlyWindow == nil
+                    )
+                case .humidity:
+                    HumidityDetailView(
+                        details: details,
+                        current: weather.current,
+                        isLoadingHours: hourlyWindow == nil
+                    )
+                }
+            }
+            .task { await loadHourlyWindow(coord: coordinate) }
+        }
+    }
+
+    private func detailBinding(_ sheet: DetailSheet) -> Binding<Bool> {
+        Binding(
+            get: { detailSheet == sheet },
+            set: { if !$0, detailSheet == sheet { detailSheet = nil } }
+        )
+    }
+
+    private func dayBinding(_ day: DailyForecast) -> Binding<Bool> {
+        Binding(
+            get: { selectedDay?.id == day.id },
+            set: { if !$0, selectedDay?.id == day.id { selectedDay = nil } }
+        )
     }
 
     // MARK: - Cards
@@ -344,6 +366,9 @@ struct WeatherPageView: View {
             current: weather.current,
             onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .feelsLike }
         )
+        .detailPopover(isPresented: detailBinding(.feelsLike), title: "Feels Like", systemImage: "thermometer.medium") {
+            detail(.feelsLike)
+        }
     }
 
     private func uvIndexCard(_ weather: WeatherResponse) -> some View {
@@ -363,6 +388,9 @@ struct WeatherPageView: View {
             current: weather.current,
             onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .wind }
         )
+        .detailPopover(isPresented: detailBinding(.wind), title: "Wind", systemImage: "wind") {
+            detail(.wind)
+        }
     }
 
     private func sunriseCard(_ weather: WeatherResponse, coordinate: CLLocationCoordinate2D) -> some View {
@@ -381,6 +409,9 @@ struct WeatherPageView: View {
             timeZone: weather.resolvedTimeZone,
             onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .precipitation }
         )
+        .detailPopover(isPresented: detailBinding(.precipitation), title: "Precipitation", systemImage: "drop.fill") {
+            detail(.precipitation)
+        }
     }
 
     private func precipitationMapCard(_ weather: WeatherResponse, coordinate: CLLocationCoordinate2D) -> some View {
@@ -399,6 +430,9 @@ struct WeatherPageView: View {
             current: weather.current,
             onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .visibility }
         )
+        .detailPopover(isPresented: detailBinding(.visibility), title: "Visibility", systemImage: "eye") {
+            detail(.visibility)
+        }
     }
 
     private func humidityCard(_ weather: WeatherResponse) -> some View {
@@ -406,6 +440,9 @@ struct WeatherPageView: View {
             current: weather.current,
             onOpen: weather.hourlyForecast.isEmpty ? nil : { detailSheet = .humidity }
         )
+        .detailPopover(isPresented: detailBinding(.humidity), title: "Humidity", systemImage: "humidity") {
+            detail(.humidity)
+        }
     }
 
     private func moonPhaseCard(_ weather: WeatherResponse, coordinate: CLLocationCoordinate2D) -> some View {
@@ -597,6 +634,9 @@ struct WeatherPageView: View {
                     #endif
                 }
                 .buttonStyle(.plain)
+                .detailPopover(isPresented: dayBinding(day), title: "Forecast", systemImage: "calendar") {
+                    dayDetail(day)
+                }
                 if day.id != forecasts.last?.id {
                     Divider().overlay(Color.primary.opacity(0.18))
                 }

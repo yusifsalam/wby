@@ -19,6 +19,7 @@ final class AppModel {
     }
 
     var refreshRequest = 0
+    var showingLeaderboard = false
 
     private static let selectionKey = "selectedLocationID"
     private static let menuBarRefreshInterval: Duration = .seconds(10 * 60)

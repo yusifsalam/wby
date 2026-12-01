@@ -68,6 +68,16 @@ struct MoonDetailView: View {
                         .monospacedDigit()
                 }
                 .accessibilityElement(children: .combine)
+                #if os(macOS)
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .topTrailing) {
+                    if hour != nowHour {
+                        Button("Now") {
+                            withAnimation(.snappy) { hour = nowHour }
+                        }
+                    }
+                }
+                #endif
 
                 MoonTimeScrubber(start: start, hourCount: hourCount, timeZone: timeZone, hour: $hour)
                     .accessibilityValue(dateLine(date))

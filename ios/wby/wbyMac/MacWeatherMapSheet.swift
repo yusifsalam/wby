@@ -1,7 +1,8 @@
 import SwiftUI
 
-struct MacWeatherMapWindow: View {
+struct MacWeatherMapSheet: View {
     let model: AppModel
+    let size: CGSize
 
     @State private var viewModel: WeatherMapViewModel?
 
@@ -11,7 +12,7 @@ struct MacWeatherMapWindow: View {
                 MacWeatherMapView(model: model, viewModel: viewModel)
             }
         }
-        .frame(minWidth: 600, minHeight: 480)
+        .frame(width: size.width, height: size.height)
         .onAppear {
             viewModel = WeatherMapViewModel(weatherStore: model.weatherStore)
         }

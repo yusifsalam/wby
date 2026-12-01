@@ -38,16 +38,12 @@ struct UVIndexCard: View {
                 }
             }
             .buttonStyle(.plain)
-            .coversWeatherBackground(showingDetail)
-            .sheet(isPresented: $showingDetail) {
-                NavigationStack {
-                    UVIndexDetailView(
-                        details: DayDetail.build(days: days, hours: [], timeZone: timeZone),
-                        points: uvForecast,
-                        timeZone: timeZone
-                    )
-                    .detailSheetChrome()
-                }
+            .detailPresentation(isPresented: $showingDetail, title: "UV Index", systemImage: "sun.max") {
+                UVIndexDetailView(
+                    details: DayDetail.build(days: days, hours: [], timeZone: timeZone),
+                    points: uvForecast,
+                    timeZone: timeZone
+                )
             }
         } else {
             card

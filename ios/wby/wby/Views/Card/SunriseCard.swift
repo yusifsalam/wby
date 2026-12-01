@@ -33,17 +33,13 @@ struct SunriseCard: View {
                 }
             }
             .buttonStyle(.plain)
-            .coversWeatherBackground(showingDetail)
-            .sheet(isPresented: $showingDetail) {
-                NavigationStack {
-                    SunDetailView(
-                        details: DayDetail.build(days: days, hours: [], timeZone: timeZone),
-                        coordinate: coordinate,
-                        timeZone: timeZone,
-                        elevationMeters: elevationMeters ?? 0
-                    )
-                    .detailSheetChrome()
-                }
+            .detailPresentation(isPresented: $showingDetail, title: "Sunrise and Sunset", systemImage: "sunrise") {
+                SunDetailView(
+                    details: DayDetail.build(days: days, hours: [], timeZone: timeZone),
+                    coordinate: coordinate,
+                    timeZone: timeZone,
+                    elevationMeters: elevationMeters ?? 0
+                )
             }
         }
     }

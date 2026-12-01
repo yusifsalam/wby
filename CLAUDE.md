@@ -119,7 +119,7 @@ exception set in the pbxproj); platform differences in shared files go through
 `Components/Platform.swift` or `#if os(...)`.
 
 - `AppModel` owns the shared services and the sidebar selection
-- `Window` scenes: main (`NavigationSplitView`, sidebar of locations + search, detail = `WeatherPageView` laid out as an Apple Weather–style square-tile grid by `WeatherTileLayout`: 6 columns on wide windows, 4 on medium, the stacked iOS column when narrow), Weather Map (`WeatherMapAppKitBridge`; right-click or press-and-hold drops a pin; `MacWeatherMapWindow` builds the map view model when the window opens and shuts it down when it closes), Leaderboard; plus `Settings` and a `MenuBarExtra`
+- One main `Window` (`NavigationSplitView`, sidebar of locations + search, detail = `WeatherPageView` laid out as an Apple Weather–style square-tile grid by `WeatherTileLayout`: 6 columns on wide windows, 4 on medium, the stacked iOS column when narrow), plus `Settings` and a `MenuBarExtra`. Nothing opens a new window. Card details are Apple Weather–style popovers anchored to the card (`detailPresentation` / `detailPopover` in `Components/DetailPresentation.swift`: a sheet on iOS, a popover with an icon + title header, no Done button and no scroll indicators on macOS). Weather Map and Leaderboard are sheets with an in-content glass close button (Esc) instead of a toolbar: Weather Map (`WeatherMapAppKitBridge`; right-click or press-and-hold drops a pin; `MacWeatherMapSheet` builds the map view model when the sheet opens and shuts it down when it closes; ⇧⌘M), Leaderboard (⇧⌘L)
 - ⌘R refreshes through the `weatherRefreshRequest` environment value; ⌘1–9 and ⌘[ / ⌘] switch locations
 
 ## Key Conventions

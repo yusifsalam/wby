@@ -3,7 +3,7 @@ import SwiftUI
 struct MacRootView: View {
     let model: AppModel
 
-    @Environment(\.openWindow) private var openWindow
+    @State private var windowSize = CGSize(width: 1100, height: 820)
 
     var body: some View {
         NavigationSplitView {
@@ -29,10 +29,23 @@ struct MacRootView: View {
                 model.selection = .gps
             }
         }
-        .onChange(of: model.pager.showingMap) { _, showing in
-            guard showing else { return }
-            model.pager.showingMap = false
-            openWindow(id: WindowID.map)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
+        .sheet(isPresented: Bindable(model.pager).showingMap) {
+            MacWeatherMapSheet(
+                model: model,
+                size: CGSize(
+                    width: max(640, windowSize.width - 120),
+                    height: max(480, windowSize.height - 100)
+                )
+            )
+        }
+        .sheet(isPresented: Bindable(model).showingLeaderboard) {
+            LeaderboardView(
+                locationService: model.locationService,
+                weatherService: model.weatherStore.service
+            )
+            .scrollIndicators(.never)
+            .frame(width: 560, height: max(480, min(820, windowSize.height - 100)))
         }
     }
 }

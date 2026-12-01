@@ -15,23 +15,6 @@ struct wbyMacApp: App {
             WeatherCommands(model: model)
         }
 
-        Window("Weather Map", id: WindowID.map) {
-            MacWeatherMapWindow(model: model)
-        }
-        .defaultSize(width: 1100, height: 820)
-        .keyboardShortcut("m", modifiers: [.command, .shift])
-
-        Window("Leaderboard", id: WindowID.leaderboard) {
-            LeaderboardView(
-                locationService: model.locationService,
-                weatherService: model.weatherStore.service
-            )
-            .frame(minWidth: 420, minHeight: 520)
-            .scrollIndicators(.never)
-        }
-        .defaultSize(width: 520, height: 760)
-        .keyboardShortcut("l", modifiers: [.command, .shift])
-
         Settings {
             SettingsView()
                 .formStyle(.grouped)
@@ -50,6 +33,4 @@ struct wbyMacApp: App {
 
 enum WindowID {
     static let main = "main"
-    static let map = "map"
-    static let leaderboard = "leaderboard"
 }

@@ -5,14 +5,13 @@ struct WeatherDetailColumn: View {
     let page: LocationPage
 
     @AppStorage("dynamicEffectsEnabled") private var dynamicEffectsEnabled = true
-    @Environment(\.openWindow) private var openWindow
     @State private var sheetPresented = false
 
     var body: some View {
         ZStack {
             RootBackgroundView(
                 dynamicEffectsEnabled: dynamicEffectsEnabled,
-                isCovered: sheetPresented,
+                isCovered: sheetPresented || model.showingLeaderboard,
                 currentPageID: page.id,
                 pager: model.pager
             )
@@ -38,11 +37,11 @@ struct WeatherDetailColumn: View {
                 }
                 .help("Refresh (⌘R)")
                 Button("Weather Map", systemImage: "map") {
-                    openWindow(id: WindowID.map)
+                    model.pager.showingMap = true
                 }
                 .help("Weather Map (⇧⌘M)")
                 Button("Leaderboard", systemImage: "chart.bar.fill") {
-                    openWindow(id: WindowID.leaderboard)
+                    model.showingLeaderboard = true
                 }
                 .help("Leaderboard (⇧⌘L)")
             }

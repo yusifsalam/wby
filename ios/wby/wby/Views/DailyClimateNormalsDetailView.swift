@@ -54,11 +54,13 @@ struct DailyClimateNormalsDetailView: View {
         }
         .navigationTitle("Climate Normals")
         .inlineNavigationTitle()
+        #if os(iOS)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Done") { dismiss() }
             }
         }
+        #endif
     }
 
     private var footnote: String {

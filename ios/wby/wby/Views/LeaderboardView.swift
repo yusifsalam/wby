@@ -69,71 +69,79 @@ struct LeaderboardView: View {
             )
             .ignoresSafeArea()
 
-            ScrollView {
-                VStack(spacing: 12) {
-                    if let response, !response.leaderboard.isEmpty {
-                        ForEach(response.leaderboard) { entry in
-                            leaderboardCard(entry)
-                        }
-                    } else if isLoading {
-                        ProgressView("Loading leaderboard...")
-                            .tint(foreground)
-                            .foregroundStyle(foreground)
-                            .padding(.top, 100)
-                    } else {
-                        ContentUnavailableView(
-                            "No Leaderboard Data",
-                            systemImage: "chart.bar",
-                            description: Text(errorMessage ?? PlatformText.refreshHint)
-                        )
-                        .foregroundStyle(foreground)
-                    }
-                }
-                .padding()
-            }
-            .scrollBounceBehavior(.always)
-            .refreshable {
-                guard !disableAutoLoad else { return }
-                await fetchLeaderboard()
-            }
             #if os(iOS)
-            .safeAreaBar(edge: .top) {
-                HStack {
-                    Button("Close", systemImage: "xmark", role: .close) { dismiss() }
-                        .labelStyle(.iconOnly)
-                        .font(.system(size: 17, weight: .medium))
-                        .buttonStyle(.glass)
-                        .buttonBorderShape(.circle)
-                        .controlSize(.large)
-                        .tint(.primary)
-
-                    Spacer()
-
-                    timeframePicker
-                        .frame(width: 200)
+            list(foreground: foreground)
+                .safeAreaBar(edge: .top) {
+                    topBar
+                        .padding(.horizontal)
+                        .padding(.bottom, 8)
                 }
-                .padding(.horizontal)
-                .padding(.bottom, 8)
+            #else
+            VStack(spacing: 0) {
+                topBar
+                    .padding([.horizontal, .top])
+                list(foreground: foreground)
             }
             #endif
         }
-        #if os(macOS)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                timeframePicker
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button("Refresh", systemImage: "arrow.clockwise") {
-                    Task { await fetchLeaderboard() }
-                }
-                .keyboardShortcut("r")
-                .disabled(disableAutoLoad)
-            }
-        }
-        #endif
         .task(id: timeframe) {
             guard !disableAutoLoad else { return }
             await fetchLeaderboard()
+        }
+    }
+
+    private func list(foreground: Color) -> some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                if let response, !response.leaderboard.isEmpty {
+                    ForEach(response.leaderboard) { entry in
+                        leaderboardCard(entry)
+                    }
+                } else if isLoading {
+                    ProgressView("Loading leaderboard...")
+                        .tint(foreground)
+                        .foregroundStyle(foreground)
+                        .padding(.top, 100)
+                } else {
+                    ContentUnavailableView(
+                        "No Leaderboard Data",
+                        systemImage: "chart.bar",
+                        description: Text(errorMessage ?? PlatformText.refreshHint)
+                    )
+                    .foregroundStyle(foreground)
+                }
+            }
+            .padding()
+        }
+        .scrollBounceBehavior(.always)
+        .refreshable {
+            guard !disableAutoLoad else { return }
+            await fetchLeaderboard()
+        }
+    }
+
+    private var topBar: some View {
+        HStack {
+            GlassCloseButton { dismiss() }
+
+            Spacer()
+
+            timeframePicker
+                .frame(width: 200)
+
+            #if os(macOS)
+            Button("Refresh", systemImage: "arrow.clockwise") {
+                Task { await fetchLeaderboard() }
+            }
+            .labelStyle(.iconOnly)
+            .font(.system(size: 15, weight: .medium))
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .controlSize(.large)
+            .tint(.primary)
+            .keyboardShortcut("r")
+            .disabled(disableAutoLoad)
+            #endif
         }
     }
 
@@ -144,6 +152,7 @@ struct LeaderboardView: View {
             }
         }
         .pickerStyle(.segmented)
+        .labelsHidden()
     }
 
     private func leaderboardCard(_ entry: LeaderboardEntry) -> some View {

@@ -54,12 +54,8 @@ struct DailyClimateNormalsCard: View {
             .weatherCard()
         }
         .buttonStyle(.plain)
-        .coversWeatherBackground(showingDetail)
-        .sheet(isPresented: $showingDetail) {
-            NavigationStack {
-                DailyClimateNormalsDetailView(comparison: comparison)
-                    .detailSheetChrome(showsDone: false)
-            }
+        .detailPresentation(isPresented: $showingDetail, title: "Climate Normals", systemImage: "thermometer.medium") {
+            DailyClimateNormalsDetailView(comparison: comparison)
         }
     }
 

@@ -60,9 +60,19 @@ struct DayDetailView: View {
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
         #else
-        if details.indices.contains(index) {
-            panel(details[index])
-                .id(details[index].id)
+        VStack(spacing: 0) {
+            DayStripView(details: details, selection: $selection)
+                .padding([.horizontal, .top])
+                .padding(.bottom, 8)
+            if details.indices.contains(index) {
+                panel(details[index])
+                    .id(details[index].id)
+                    .transition(.identity)
+                    .focusable()
+                    .focusEffectDisabled()
+                    .onKeyPress(.leftArrow) { move(by: -1); return .handled }
+                    .onKeyPress(.rightArrow) { move(by: 1); return .handled }
+            }
         }
         #endif
     }

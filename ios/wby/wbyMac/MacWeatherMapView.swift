@@ -9,6 +9,7 @@ struct MacWeatherMapView: View {
     @AppStorage(MapRampStyle.storageKey) private var mapRamp: MapRampStyle = .smooth
     @State private var scrubberHeight: CGFloat = 0
     @Namespace private var glassNamespace
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ZStack {
@@ -18,13 +19,19 @@ struct MacWeatherMapView: View {
             GlassEffectContainer(spacing: 4) {
                 VStack {
                     HStack(alignment: .top) {
-                        legend
+                        VStack(alignment: .leading, spacing: 10) {
+                            GlassCloseButton(title: "Close map") { dismiss() }
+                            legend
+                        }
                         Spacer()
-                        if let min = viewModel.meta?.minTemp, let max = viewModel.meta?.maxTemp {
-                            Text("\(min.displayText())° … \(max.displayText())°")
-                                .font(.caption.bold())
-                                .padding(10)
-                                .glassEffect(in: RoundedRectangle(cornerRadius: 10))
+                        VStack(alignment: .trailing, spacing: 10) {
+                            layerPicker
+                            if let min = viewModel.meta?.minTemp, let max = viewModel.meta?.maxTemp {
+                                Text("\(min.displayText())° … \(max.displayText())°")
+                                    .font(.caption.bold())
+                                    .padding(10)
+                                    .glassEffect(in: RoundedRectangle(cornerRadius: 10))
+                            }
                         }
                     }
                     Spacer()
@@ -36,18 +43,6 @@ struct MacWeatherMapView: View {
                 .padding()
             }
         }
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Picker("Layer", selection: $layer) {
-                    ForEach(MapLayerKind.allCases, id: \.self) { layer in
-                        Label(layer.displayName, systemImage: layer.symbolName)
-                            .tag(layer)
-                    }
-                }
-                .pickerStyle(.segmented)
-            }
-        }
-        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .focusable()
         .focusEffectDisabled()
         .onKeyPress(.space) {
@@ -69,6 +64,20 @@ struct MacWeatherMapView: View {
         .onChange(of: model.favoritesStore.favorites) {
             viewModel.setFavoriteLocations(model.favoritesStore.favorites)
         }
+    }
+
+    private var layerPicker: some View {
+        Picker("Layer", selection: $layer) {
+            ForEach(MapLayerKind.allCases, id: \.self) { layer in
+                Label(layer.displayName, systemImage: layer.symbolName)
+                    .tag(layer)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .padding(6)
+        .glassEffect(in: Capsule())
     }
 
     @ViewBuilder

@@ -72,32 +72,4 @@ extension View {
         self
         #endif
     }
-
-    func detailSheetChrome(showsDone: Bool = true) -> some View {
-        #if os(iOS)
-        self
-        #else
-        modifier(MacSheetChrome(showsDone: showsDone))
-        #endif
-    }
 }
-
-#if os(macOS)
-private struct MacSheetChrome: ViewModifier {
-    let showsDone: Bool
-
-    @Environment(\.dismiss) private var dismiss
-
-    func body(content: Content) -> some View {
-        content
-            .toolbar {
-                if showsDone {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
-                    }
-                }
-            }
-            .frame(minWidth: 560, idealWidth: 640, minHeight: 560, idealHeight: 760)
-    }
-}
-#endif
