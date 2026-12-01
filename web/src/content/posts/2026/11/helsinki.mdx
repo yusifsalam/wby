@@ -55,7 +55,7 @@ October ended without a frost in the city center, and November took its time. Ka
 
 After that one frosty night came three weeks without another. The month ended with five frosty nights, the 4th and the 25th to the 28th, where a normal November has about 13. Only four Novembers since 1961 had fewer.
 
-Thermal autumn, which began on October 29, is now confirmed: no November day reached a mean of <V t={10} d={0} />. The first mean below zero, on the 25th, was late too. Its median date in 1991–2020 was October 29, and only two of those 30 years waited past November. Thermal winter begins once the daily mean stays below zero, and the thaw of the 29th means it had not settled in by the end of the month.
+Thermal autumn, which began on October 29, is now confirmed: no November day reached a mean of <V t={10} d={0} />. The first mean below zero, on the 25th, was late too. Its median date in 1991–2020 was October 29, and only two of those 30 years waited past November. Thermal winter begins once the daily mean stays below zero, and the thaw of the 29th ended the month without it.
 
 Heating demand stayed below normal for the month: 395 heating degree days against a normal 437.
 
@@ -87,7 +87,7 @@ Kaisaniemi has no sunshine recorder, so this section uses Helsinki-Vantaa airpor
 
 <ReportChart title="Hours of sunshine each day at Helsinki-Vantaa" spec={sunshineChart(data.sunshine.primary.days, data.sunshine.primary.name, data.sunshine.primary.base_years)} />
 
-The sun came in two bursts. The clear spell of November 5–7 brought 14.7 hours, and the last ten days 21.0 hours, more than two and a half times the usual 8.1, most of it on the 22nd and from the 25th to the 27th. In between, November 11–20 saw just 1.2 hours, where ten is usual. Nineteen days had less than half an hour of sun, about the normal number for a November.
+The sun came in two bursts. The clear spell of November 5–7 brought 14.7 hours, and the last ten days 21.0 hours, more than two and a half times the usual 8.1, most of it on the 22nd and from the 25th to the 27th. In between, November 11–20 saw just 1.2 hours of a usual ten. Nineteen days had less than half an hour of sun, about the normal number for a November.
 
 The days kept shortening. Between sunrise and sunset, Helsinki-Vantaa had 8 hours 44 minutes of daylight on November 1 and 6 hours 29 minutes on the 30th, and the sun shone for 17% of it.
 
@@ -99,7 +99,7 @@ This section looks at the hours from 8 am to 9 pm, when most people are outside,
 
 Those hours averaged <V t={4.2} />, <V dd={1.1} /> above the same hours in 1996–2025, and felt like <V t={0.0} />, against a usual <V t={-0.8} />.
 
-They were also unusually wet. It rained in 82 of them, against a 2013–2025 November average of 62, and only 2017, with 91, had more. The daytime caught 64% of the month's rain, where about half is usual. The nights were closer to normal, with 61 rainy hours against 59.
+They were also unusually wet. It rained in 82 of them, against a 2013–2025 November average of 62, and only 2017, with 91, had more. The daytime caught 64% of the month's rain, against a usual 52%. The nights were closer to normal, with 61 rainy hours against 59.
 
 <SectionHead id="wind-humidity-and-cloud" title="Windy, with dry air" art="anemometer" report={data} />
 
@@ -121,7 +121,7 @@ The three stations with normals of their own all ran about <V dd={1.4} /> to <V 
 
 - **Stations:** Helsinki Kaisaniemi (FMISID 100971); Kumpula, Harmaja, and Helsinki-Vantaa for the comparison table. Kumpula has too short a record for normals of its own, and Harmaja has no rain gauge or snow sensor. The airport's rain record is missing one hour on the 20th, so its monthly total is left out.
 - **November 2026:** The 10-minute observations this site collects from FMI's open data, grouped into Helsinki calendar days. The daily means are within <V dd={0.2} /> of FMI's own daily means.
-- **Wind:** Kaisaniemi's wind readings are missing for about half of the 14th and 15th and for most of November 22–28, when freezing rain and snow likely iced the anemometer; FMI's open data has the same gaps. Those readings, 27% of the month, are filled from Kumpula, three kilometers away, scaled by the ratio of the two stations' wind at each hour of the day. Tested on days when both stations reported, the fill comes within <V ms={0.6} /> of Kaisaniemi's hourly means and runs about 5% high. The month's strongest gust was measured, not filled.
+- **Wind:** Kaisaniemi's wind readings are missing for about half of the 14th and 15th and for most of November 22–28, when freezing rain and snow likely iced the anemometer; FMI's open data has the same gaps. Those readings, 27% of the month, are filled from Kumpula, three kilometers away, scaled by the ratio of the two stations' wind at each hour of the day. Tested on days when both stations reported, the fill comes within <V ms={0.6} /> of Kaisaniemi's hourly means and runs about 5% high. The month's strongest gust is Kaisaniemi's own reading.
 - **History:** FMI's daily observations for 1961–2025, and its hourly observations for wind, gusts, and humidity in 1996–2025.
 - **Normals:** The 1991–2020 and running 1996–2025 normals are the means of November over each period, computed from the same history. Daily normal curves average each calendar day with the week on either side (five days for rain), as on this site's climate normals card.
 - **Frost, snow, and thermal seasons:** A frost is a daily low below <V t={0} d={0} /> at two meters. A day with snow cover is one with at least one centimeter on the ground in the morning. Thermal autumn begins the day after the last day of the year with a mean of at least <V t={10} d={0} />. Snowfall days are those on which Kaisaniemi's present-weather sensor reported snow, snow showers, or freezing rain.
