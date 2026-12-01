@@ -12,6 +12,7 @@ struct WeatherPageView: View {
     @Environment(\.scenePhase) private var scenePhase
     #if os(macOS)
     @Environment(\.weatherRefreshRequest) private var refreshRequest
+    @State private var detailPopoverPresented = false
     #endif
 
     @State private var displayedKey: WeatherStore.Key?
@@ -213,6 +214,10 @@ struct WeatherPageView: View {
             pager.offsets[pageID] = newValue
         }
         .scrollBounceBehavior(.always)
+        #if os(macOS)
+        .scrollDisabled(detailPopoverPresented)
+        .onPreferenceChange(DetailPopoverPresentedKey.self) { detailPopoverPresented = $0 }
+        #endif
         .refreshable {
             await Task { await refresh(reload: true) }.value
         }

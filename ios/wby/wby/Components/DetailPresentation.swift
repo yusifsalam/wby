@@ -30,6 +30,7 @@ extension View {
         popover(isPresented: isPresented) {
             DetailPopover(title: title, systemImage: systemImage, content: content)
         }
+        .transformPreference(DetailPopoverPresentedKey.self) { $0 = $0 || isPresented.wrappedValue }
         #else
         self
         #endif
@@ -37,6 +38,15 @@ extension View {
 }
 
 #if os(macOS)
+/// Read by the page so it can stop scrolling while a card's popover is open.
+nonisolated struct DetailPopoverPresentedKey: PreferenceKey {
+    static let defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}
+
 private struct DetailPopover<Content: View>: View {
     let title: LocalizedStringKey
     let systemImage: String
@@ -51,6 +61,7 @@ private struct DetailPopover<Content: View>: View {
             content()
         }
         .scrollIndicators(.never)
+        .environment(\.isScrollEnabled, true)
         .frame(width: 400, height: 680)
     }
 }
