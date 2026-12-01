@@ -3,7 +3,9 @@ import SwiftUI
 struct MacRootView: View {
     let model: AppModel
 
-    @State private var windowSize = CGSize(width: 1100, height: 820)
+    @State private var windowFrame = CGRect(x: 0, y: 0, width: 1100, height: 820)
+
+    private var windowSize: CGSize { windowFrame.size }
 
     var body: some View {
         NavigationSplitView {
@@ -21,6 +23,7 @@ struct MacRootView: View {
             }
         }
         .frame(minWidth: 760, minHeight: 560)
+        .environment(\.detailPopoverBounds, windowFrame)
         .onChange(of: model.favoritesStore.favorites) {
             let ids = Set(model.pages.map(\.id))
             model.pager.backgrounds = model.pager.backgrounds.filter { ids.contains($0.key) }
@@ -29,7 +32,7 @@ struct MacRootView: View {
                 model.selection = .gps
             }
         }
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { windowFrame = $0 }
         .sheet(isPresented: Bindable(model.pager).showingMap) {
             MacWeatherMapSheet(
                 model: model,
