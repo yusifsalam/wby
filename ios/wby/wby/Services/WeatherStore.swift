@@ -79,6 +79,7 @@ final class WeatherStore {
                 )
                 let entry = Entry(weather: load.weather, fetchedAt: Date(), isSavedCopy: load.isSavedCopy)
                 if inFlight[key]?.id == id { slot(key).entry = entry }
+                if !load.isSavedCopy { WidgetRefresh.request() }
                 return entry
             } catch WeatherError.httpStatus(404, let message) {
                 if inFlight[key]?.id == id { slot(key).entry = nil }

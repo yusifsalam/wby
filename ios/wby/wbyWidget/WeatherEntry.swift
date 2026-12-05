@@ -42,6 +42,8 @@ enum WidgetProblem: Error {
 }
 
 struct WeatherEntry: TimelineEntry {
+    private static let observationValidFor: TimeInterval = 60 * 60
+
     let date: Date
     let locationID: String
     let place: WidgetPlace?
@@ -66,15 +68,41 @@ struct WeatherEntry: TimelineEntry {
     }
 
     var temperature: Double? {
-        weather?.current.resolvedTemperature ?? currentHour?.temperature
+        if let current = weather?.current, let observed = current.resolvedTemperature,
+           date.timeIntervalSince(current.observedAt) < Self.observationValidFor {
+            return observed
+        }
+        return currentHour?.temperature ?? weather?.current.resolvedTemperature
     }
 
-    var today: DailyForecast? { weather?.dailyForecast.first }
+    var today: DailyForecast? { upcomingDays(1).first }
+
+    func upcomingDays(_ count: Int) -> [DailyForecast] {
+        guard let daily = weather?.dailyForecast else { return [] }
+        let todayString = APIDay.string(date, in: timeZone)
+        let upcoming = daily.filter { $0.date >= todayString }
+        return Array((upcoming.isEmpty ? daily : upcoming).prefix(count))
+    }
+
+    func at(_ date: Date) -> WeatherEntry {
+        WeatherEntry(
+            date: date,
+            locationID: locationID,
+            place: place,
+            weather: weather,
+            isSavedCopy: isSavedCopy,
+            problem: problem
+        )
+    }
+
+    private var baseSymbolCode: String? {
+        currentHour?.symbol ?? today?.symbol
+    }
 
     var symbolCode: String? {
-        guard let coordinate = place?.coordinate else { return WeatherSymbols.primarySymbol(from: weather) }
+        guard let coordinate = place?.coordinate else { return baseSymbolCode }
         return WeatherSymbols.nightAdjusted(
-            WeatherSymbols.primarySymbol(from: weather),
+            baseSymbolCode,
             coordinate: coordinate,
             at: date,
             timeZone: timeZone,

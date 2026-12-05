@@ -18,4 +18,6 @@ struct MediumWeatherView: View {
     WeatherWidget()
 } timeline: {
     WeatherEntry.sample
+    WeatherEntry.sample.at(.now.addingTimeInterval(3600))
+    WeatherEntry.sample.at(.now.addingTimeInterval(4 * 3600))
 }

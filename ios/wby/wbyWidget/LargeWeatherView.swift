@@ -5,7 +5,7 @@ struct LargeWeatherView: View {
     let entry: WeatherEntry
 
     private var days: [DailyForecast] {
-        Array(entry.weather?.dailyForecast.prefix(5) ?? [])
+        entry.upcomingDays(5)
     }
 
     var body: some View {
