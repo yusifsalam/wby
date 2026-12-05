@@ -17,3 +17,16 @@ final class WeatherPagerModel {
     var backgrounds: [WeatherPageID: WeatherBackgroundState] = [:]
     var showingMap = false
 }
+
+extension WeatherPageID {
+    init?(url: URL) {
+        guard let id = WeatherPageLink.locationID(from: url) else { return nil }
+        if id == WeatherPageLink.currentLocationID {
+            self = .gps
+        } else if let uuid = UUID(uuidString: id) {
+            self = .favorite(uuid)
+        } else {
+            return nil
+        }
+    }
+}

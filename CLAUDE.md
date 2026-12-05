@@ -108,6 +108,7 @@ the override, so `.dev.yml` is self-contained.
 - `WeatherMapViewModel` drives the UIKit `MKMapView` bridge for the map; overlays are rendered through `TemperatureMetalRenderer`
 - `APIDay`: parses and formats the API's `yyyy-MM-dd` days in the place time zone, independent of device calendar and locale
 - `SmartSymbol`: maps FMI SmartSymbol codes (1-77, 100+ for night) to SF Symbols
+- Widgets (`wbyWidget/`, target `wbyWidgetExtension`, iOS only): small/medium/large home-screen widgets with an App Intent location picker (current location or a favorite). The extension compiles a hand-picked list of `wby/` files (the "Exceptions for wby folder in wbyWidgetExtension" set in the pbxproj) and has its own Inject Keys.plist phase. App and widget share the App Group `group.fi.yusif.wby`: `favorites.json` lives in its container on iOS (moved from Documents on first launch), and `SharedLocationCache` holds the last GPS fix + place name. Widget taps open `wby://location/<gps|uuid>`, handled by `ContentView.onOpenURL`
 - No third-party dependencies
 
 ### macOS Architecture

@@ -81,6 +81,10 @@ struct ContentView: View {
                     currentPageID = .gps
                 }
             }
+            .onOpenURL { url in
+                guard let pageID = WeatherPageID(url: url) else { return }
+                currentPageID = pageIDs.contains(pageID) ? pageID : .gps
+            }
             .sheet(isPresented: $showingLocations, onDismiss: {
                 if let pageID = pendingPageID {
                     let resolved = pageIDs.contains(pageID) ? pageID : .gps

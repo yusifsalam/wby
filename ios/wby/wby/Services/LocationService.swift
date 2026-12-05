@@ -1,5 +1,8 @@
 @preconcurrency import CoreLocation
 import MapKit
+#if os(iOS)
+import WidgetKit
+#endif
 
 @MainActor
 @Observable
@@ -93,6 +96,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         lastFixFailed = false
         coordinate = location.coordinate
         altitudeMeters = Self.validAltitude(from: location)
+        shareLocation(location.coordinate, placeName: nil)
         reverseGeocode(location)
         let waiting = pendingContinuations
         pendingContinuations.removeAll()
@@ -110,8 +114,25 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         guard let request = MKReverseGeocodingRequest(location: location) else { return }
         request.getMapItems { [weak self] items, _ in
             guard let mapItem = items?.first else { return }
-            Task { @MainActor in self?.placeName = mapItem.areaName }
+            let name = mapItem.areaName
+            Task { @MainActor in
+                self?.placeName = name
+                self?.shareLocation(location.coordinate, placeName: name)
+            }
         }
+    }
+
+    private func shareLocation(_ coordinate: CLLocationCoordinate2D, placeName: String?) {
+        #if os(iOS)
+        let changed = SharedLocationCache.save(
+            latitude: coordinate.latitude,
+            longitude: coordinate.longitude,
+            placeName: placeName
+        )
+        if changed {
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+        #endif
     }
 
     private static func validAltitude(from location: CLLocation) -> Double? {

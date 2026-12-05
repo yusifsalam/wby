@@ -1,0 +1,153 @@
+import CoreLocation
+import WidgetKit
+
+struct WidgetPlace {
+    let name: String?
+    let latitude: Double
+    let longitude: Double
+
+    var coordinate: CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+    }
+}
+
+enum WidgetProblem: Error {
+    case locationUnavailable
+    case locationRemoved
+    case weatherUnavailable
+
+    var message: String {
+        switch self {
+        case .locationUnavailable: "Open wby to share your location"
+        case .locationRemoved: "Location removed. Edit the widget to pick another."
+        case .weatherUnavailable: "Weather unavailable"
+        }
+    }
+}
+
+struct WeatherEntry: TimelineEntry {
+    let date: Date
+    let locationID: String
+    let place: WidgetPlace?
+    let weather: WeatherResponse?
+    var isSavedCopy = false
+    var problem: WidgetProblem?
+
+    var isCurrentLocation: Bool { locationID == WeatherPageLink.currentLocationID }
+    var url: URL { WeatherPageLink.url(locationID: locationID) }
+
+    var locationName: String {
+        place?.name ?? weather?.station.name ?? (isCurrentLocation ? "My Location" : "—")
+    }
+
+    var timeZone: TimeZone {
+        weather?.resolvedTimeZone ?? TimeZone(identifier: "Europe/Helsinki")!
+    }
+
+    var currentHour: HourlyForecast? {
+        guard let hourly = weather?.hourlyForecast else { return nil }
+        return hourly.last { $0.time <= date } ?? hourly.first
+    }
+
+    var temperature: Double? {
+        weather?.current.resolvedTemperature ?? currentHour?.temperature
+    }
+
+    var today: DailyForecast? { weather?.dailyForecast.first }
+
+    var symbolCode: String? {
+        guard let coordinate = place?.coordinate else { return WeatherSymbols.primarySymbol(from: weather) }
+        return WeatherSymbols.nightAdjusted(
+            WeatherSymbols.primarySymbol(from: weather),
+            coordinate: coordinate,
+            at: date,
+            timeZone: timeZone,
+            elevationMeters: 0
+        )
+    }
+
+    var symbolName: String { SmartSymbol.systemImageName(for: symbolCode) }
+
+    var condition: String? { WeatherSymbols.conditionDescription(from: symbolCode) }
+
+    var scene: WeatherScene { WeatherScene.from(symbolCode: symbolCode) }
+
+    var highLowText: String? {
+        guard let high = today?.high, let low = today?.low else { return nil }
+        return "H:\(high.displayText())°  L:\(low.displayText())°"
+    }
+
+    func symbolName(for hour: HourlyForecast) -> String {
+        guard let coordinate = place?.coordinate else { return SmartSymbol.systemImageName(for: hour.symbol) }
+        return SmartSymbol.systemImageName(for: WeatherSymbols.nightAdjusted(
+            hour.symbol,
+            coordinate: coordinate,
+            at: hour.time,
+            timeZone: timeZone,
+            elevationMeters: 0
+        ))
+    }
+
+    static func degrees(_ value: Double?) -> String {
+        value.map { "\($0.displayText())°" } ?? "--"
+    }
+
+    func upcomingHours(_ count: Int) -> [HourlyForecast] {
+        guard let hourly = weather?.hourlyForecast else { return [] }
+        return Array(hourly.filter { $0.time > date }.prefix(count))
+    }
+}
+
+extension WeatherEntry {
+    static let sample: WeatherEntry = {
+        let now = Date()
+        let hourStart = Calendar.current.dateInterval(of: .hour, for: now)?.start ?? now
+        let symbols = ["2", "4", "4", "6", "7", "37", "38", "6", "4", "2", "1", "1"]
+        let temperatures: [Double] = [-3, -2, -2, -1, -1, 0, 0, -1, -2, -3, -4, -4]
+        let hourly = symbols.indices.map { index in
+            HourlyForecast(
+                time: hourStart.addingTimeInterval(Double(index) * 3600),
+                temperature: temperatures[index],
+                symbol: symbols[index]
+            )
+        }
+        let days = ["2", "38", "57", "4", "1"]
+        let highs: [Double] = [0, 2, -1, -4, -6]
+        let lows: [Double] = [-5, -1, -6, -9, -12]
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Helsinki")!
+        let daily = days.indices.map { index in
+            let day = calendar.date(byAdding: .day, value: index, to: calendar.startOfDay(for: now)) ?? now
+            return DailyForecast(
+                date: APIDay.string(day, in: calendar.timeZone),
+                high: highs[index],
+                low: lows[index],
+                symbol: days[index],
+                windSpeedAvg: nil,
+                precipitationMm: nil
+            )
+        }
+        let weather = WeatherResponse(
+            station: StationInfo(name: "Helsinki Kaisaniemi", distanceKm: 1.2),
+            current: CurrentConditions(
+                temperature: -3,
+                feelsLike: -7,
+                windSpeed: 3,
+                windGust: 6,
+                windDirection: 200,
+                humidity: 88,
+                pressure: 1012,
+                observedAt: now
+            ),
+            hourlyForecast: hourly,
+            dailyForecast: daily,
+            timezone: "Europe/Helsinki"
+        )
+        return WeatherEntry(
+            date: now,
+            locationID: WeatherPageLink.currentLocationID,
+            place: WidgetPlace(name: "Helsinki", latitude: 60.1699, longitude: 24.9384),
+            weather: weather
+        )
+    }()
+}

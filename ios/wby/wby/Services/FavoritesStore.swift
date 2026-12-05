@@ -1,5 +1,8 @@
 import Foundation
 import SwiftUI
+#if os(iOS)
+import WidgetKit
+#endif
 
 @Observable
 final class FavoritesStore {
@@ -13,6 +16,7 @@ final class FavoritesStore {
         self.persistenceEnabled = persistenceEnabled
         favorites = initialFavorites
         if persistenceEnabled {
+            Self.migrateFromDocuments()
             load()
         }
     }
@@ -39,15 +43,45 @@ final class FavoritesStore {
         save()
     }
 
-    private var storeURL: URL {
+    nonisolated static func savedFavorites() -> [FavoriteLocation] {
+        guard let data = try? Data(contentsOf: storeURL) else { return [] }
+        return (try? JSONDecoder().decode([FavoriteLocation].self, from: data)) ?? []
+    }
+
+    private nonisolated static var documentsURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("favorites.json")
+    }
+
+    private nonisolated static var storeURL: URL {
+        #if os(iOS)
+        if let container = AppGroup.containerURL {
+            return container.appendingPathComponent("favorites.json")
+        }
+        #endif
+        return documentsURL
+    }
+
+    private var storeURL: URL { Self.storeURL }
+
+    private static func migrateFromDocuments() {
+        let source = documentsURL
+        let destination = storeURL
+        let fileManager = FileManager.default
+        guard source != destination,
+              fileManager.fileExists(atPath: source.path),
+              !fileManager.fileExists(atPath: destination.path)
+        else { return }
+        try? fileManager.moveItem(at: source, to: destination)
     }
 
     private func save() {
         guard persistenceEnabled else { return }
         guard let data = try? JSONEncoder().encode(favorites) else { return }
         try? data.write(to: storeURL, options: .atomic)
+        #if os(iOS)
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
     }
 
     private func load() {

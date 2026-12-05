@@ -5,6 +5,7 @@ struct DailyForecastCard: View {
     let overallLow: Double
     let overallHigh: Double
     let timeZone: TimeZone
+    var rowPadding: CGFloat = 8
     private let minimumBarFraction = 0.03
 
     #if os(macOS)
@@ -55,7 +56,7 @@ struct DailyForecastCard: View {
                 .frame(width: tempWidth, alignment: .trailing)
         }
         .font(textFont)
-        .padding(.vertical, 8)
+        .padding(.vertical, rowPadding)
     }
 
     private var dayName: String {

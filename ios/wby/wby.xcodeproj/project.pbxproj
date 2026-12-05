@@ -6,17 +6,93 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		F9205EE230C40B4A002D3D6D /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F9205EE130C40B4A002D3D6D /* WidgetKit.framework */; };
+		F9205EE430C40B4A002D3D6D /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F9205EE330C40B4A002D3D6D /* SwiftUI.framework */; };
+		F9205EF130C40B4B002D3D6D /* wbyWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F9205EDF30C40B4A002D3D6D /* wbyWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		F9205EEF30C40B4B002D3D6D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F923396D2F41BF440025D4E9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F9205EDE30C40B4A002D3D6D;
+			remoteInfo = wbyWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F9205EF630C40B4B002D3D6D /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F9205EF130C40B4B002D3D6D /* wbyWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		F9205EDF30C40B4A002D3D6D /* wbyWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = wbyWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F9205EE130C40B4A002D3D6D /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = /System/Library/Frameworks/WidgetKit.framework; sourceTree = "<absolute>"; };
+		F9205EE330C40B4A002D3D6D /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = /System/Library/Frameworks/SwiftUI.framework; sourceTree = "<absolute>"; };
+		F920608A30C40B8A002D3D6D /* wbyWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = wbyWidgetExtension.entitlements; sourceTree = "<group>"; };
 		F92339752F41BF440025D4E9 /* wby.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = wby.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FB1000022F60000100A1B2C3 /* wby.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = wby.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		F9205EF230C40B4B002D3D6D /* Exceptions for "wbyWidget" folder in "wbyWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = F9205EDE30C40B4A002D3D6D /* wbyWidgetExtension */;
+		};
+		F920608D30C40B8B002D3D6D /* Exceptions for "wby" folder in "wby" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = F92339742F41BF440025D4E9 /* wby */;
+		};
+		F9A100012F70000100A1B2C3 /* Exceptions for "wby" folder in "wbyWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Background/WeatherScene.swift,
+				Models/APIDay.swift,
+				Models/ClimateNormalsData.swift,
+				Models/DailyClimateNormalsData.swift,
+				Models/FavoriteLocation.swift,
+				Models/LeaderboardResponse.swift,
+				Models/MapOverlay.swift,
+				"Models/MKMapItem+Display.swift",
+				Models/NumberText.swift,
+				Models/SmartSymbol.swift,
+				Models/Sun.swift,
+				Models/TemperatureColor.swift,
+				Models/TemperatureSamples.swift,
+				Models/Visibility.swift,
+				Models/WeatherData.swift,
+				Models/WeatherPageLink.swift,
+				Models/WeatherSymbols.swift,
+				Services/FavoritesStore.swift,
+				Services/SharedLocationCache.swift,
+				Services/WeatherService.swift,
+				Views/Card/DailyForecastCard.swift,
+			);
+			target = F9205EDE30C40B4A002D3D6D /* wbyWidgetExtension */;
+		};
 		FB1000042F60000100A1B2C3 /* Exceptions for "wby" folder in "wbyMac" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Components/Map/WeatherMapUIKitBridge.swift,
 				ContentView.swift,
+				Info.plist,
 				Views/LocationsListView.swift,
 				Views/WeatherMapView.swift,
 				wbyApp.swift,
@@ -26,10 +102,20 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		F9205EE530C40B4A002D3D6D /* wbyWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				F9205EF230C40B4B002D3D6D /* Exceptions for "wbyWidget" folder in "wbyWidgetExtension" target */,
+			);
+			path = wbyWidget;
+			sourceTree = "<group>";
+		};
 		F92339772F41BF440025D4E9 /* wby */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
+				F920608D30C40B8B002D3D6D /* Exceptions for "wby" folder in "wby" target */,
 				FB1000042F60000100A1B2C3 /* Exceptions for "wby" folder in "wbyMac" target */,
+				F9A100012F70000100A1B2C3 /* Exceptions for "wby" folder in "wbyWidgetExtension" target */,
 			);
 			path = wby;
 			sourceTree = "<group>";
@@ -42,6 +128,15 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		F9205EDC30C40B4A002D3D6D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F9205EE430C40B4A002D3D6D /* SwiftUI.framework in Frameworks */,
+				F9205EE230C40B4A002D3D6D /* WidgetKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		F92339722F41BF440025D4E9 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -59,11 +154,23 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		F9205EE030C40B4A002D3D6D /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				F9205EE130C40B4A002D3D6D /* WidgetKit.framework */,
+				F9205EE330C40B4A002D3D6D /* SwiftUI.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		F923396C2F41BF440025D4E9 = {
 			isa = PBXGroup;
 			children = (
+				F920608A30C40B8A002D3D6D /* wbyWidgetExtension.entitlements */,
 				F92339772F41BF440025D4E9 /* wby */,
 				FB1000032F60000100A1B2C3 /* wbyMac */,
+				F9205EE530C40B4A002D3D6D /* wbyWidget */,
+				F9205EE030C40B4A002D3D6D /* Frameworks */,
 				F92339762F41BF440025D4E9 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -73,6 +180,7 @@
 			children = (
 				F92339752F41BF440025D4E9 /* wby.app */,
 				FB1000022F60000100A1B2C3 /* wby.app */,
+				F9205EDF30C40B4A002D3D6D /* wbyWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -80,6 +188,29 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		F9205EDE30C40B4A002D3D6D /* wbyWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F9205EF330C40B4B002D3D6D /* Build configuration list for PBXNativeTarget "wbyWidgetExtension" */;
+			buildPhases = (
+				F9205EDB30C40B4A002D3D6D /* Sources */,
+				F9205EDC30C40B4A002D3D6D /* Frameworks */,
+				F9205EDD30C40B4A002D3D6D /* Resources */,
+				F9A100022F70000100A1B2C3 /* Inject Keys.plist */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				F9205EE530C40B4A002D3D6D /* wbyWidget */,
+			);
+			name = wbyWidgetExtension;
+			packageProductDependencies = (
+			);
+			productName = wbyWidgetExtension;
+			productReference = F9205EDF30C40B4A002D3D6D /* wbyWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		F92339742F41BF440025D4E9 /* wby */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = F92339802F41BF440025D4E9 /* Build configuration list for PBXNativeTarget "wby" */;
@@ -88,10 +219,12 @@
 				F92339722F41BF440025D4E9 /* Frameworks */,
 				F92339732F41BF440025D4E9 /* Resources */,
 				FA1000012F5000010025D4E9 /* Inject Keys.plist */,
+				F9205EF630C40B4B002D3D6D /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				F9205EF030C40B4B002D3D6D /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				F92339772F41BF440025D4E9 /* wby */,
@@ -134,9 +267,12 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2620;
+				LastSwiftUpdateCheck = 2720;
 				LastUpgradeCheck = 2620;
 				TargetAttributes = {
+					F9205EDE30C40B4A002D3D6D = {
+						CreatedOnToolsVersion = 27.2;
+					};
 					F92339742F41BF440025D4E9 = {
 						CreatedOnToolsVersion = 26.2;
 					};
@@ -161,11 +297,19 @@
 			targets = (
 				F92339742F41BF440025D4E9 /* wby */,
 				FB1000012F60000100A1B2C3 /* wbyMac */,
+				F9205EDE30C40B4A002D3D6D /* wbyWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		F9205EDD30C40B4A002D3D6D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		F92339732F41BF440025D4E9 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -183,6 +327,26 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		F9A100022F70000100A1B2C3 /* Inject Keys.plist */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/config/Keys.$(CONFIGURATION).plist",
+			);
+			name = "Inject Keys.plist";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Keys.plist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -euo pipefail\n\nSRC=\"$SRCROOT/config/Keys.$CONFIGURATION.plist\"\nDST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Keys.plist\"\n\nif [ ! -f \"$SRC\" ]; then\n  echo \"error: Missing keys file: $SRC\"\n  echo \"error: Create it from config/Keys.$CONFIGURATION.example.plist\"\n  exit 1\nfi\n\ncp \"$SRC\" \"$DST\"\n";
+		};
 		FA1000012F5000010025D4E9 /* Inject Keys.plist */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -226,6 +390,13 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		F9205EDB30C40B4A002D3D6D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		F92339712F41BF440025D4E9 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -242,7 +413,85 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		F9205EF030C40B4B002D3D6D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F9205EDE30C40B4A002D3D6D /* wbyWidgetExtension */;
+			targetProxy = F9205EEF30C40B4B002D3D6D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		F9205EF430C40B4B002D3D6D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = wbyWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 5H3X3X2DUL;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = wbyWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = wby;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = fi.yusif.wby.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F9205EF530C40B4B002D3D6D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = wbyWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 5H3X3X2DUL;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = wbyWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = wby;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = fi.yusif.wby.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		F923397E2F41BF440025D4E9 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -369,11 +618,13 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = wby;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = wby/wby.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 5H3X3X2DUL;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = wby/Info.plist;
 				INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsArbitraryLoads = YES;
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Used to fetch weather for your current location.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -388,6 +639,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = fi.yusif.wby;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -403,11 +655,13 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = wby;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = wby/wby.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 5H3X3X2DUL;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = wby/Info.plist;
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Used to fetch weather for your current location.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -421,6 +675,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = fi.yusif.wby;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -513,6 +768,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		F9205EF330C40B4B002D3D6D /* Build configuration list for PBXNativeTarget "wbyWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F9205EF430C40B4B002D3D6D /* Debug */,
+				F9205EF530C40B4B002D3D6D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		F92339702F41BF440025D4E9 /* Build configuration list for PBXProject "wby" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
