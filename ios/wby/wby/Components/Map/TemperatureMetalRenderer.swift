@@ -64,6 +64,8 @@ enum GridField {
     case temperatureStepped
     case precipitation
     case precipitationStepped
+    case aurora
+    case auroraStepped
 }
 
 final class TemperatureMetalRenderer {
@@ -73,6 +75,8 @@ final class TemperatureMetalRenderer {
     private let gridPipeline: MTLRenderPipelineState
     private let gridPrecipPipeline: MTLRenderPipelineState
     private let gridPrecipSteppedPipeline: MTLRenderPipelineState
+    private let gridAuroraPipeline: MTLRenderPipelineState
+    private let gridAuroraSteppedPipeline: MTLRenderPipelineState
     private let samplesBuffer: MTLBuffer
     private var uniforms: ShaderUniforms
     private var sampleCount: Int = 0
@@ -96,7 +100,9 @@ final class TemperatureMetalRenderer {
               let fragmentFn = library.makeFunction(name: "temperature_fragment"),
               let gridFragmentFn = library.makeFunction(name: "temperature_grid_fragment"),
               let gridPrecipFragmentFn = library.makeFunction(name: "precipitation_grid_fragment"),
-              let gridPrecipSteppedFragmentFn = library.makeFunction(name: "precipitation_stepped_grid_fragment")
+              let gridPrecipSteppedFragmentFn = library.makeFunction(name: "precipitation_stepped_grid_fragment"),
+              let gridAuroraFragmentFn = library.makeFunction(name: "aurora_grid_fragment"),
+              let gridAuroraSteppedFragmentFn = library.makeFunction(name: "aurora_stepped_grid_fragment")
         else { return nil }
 
         func makePipeline(fragment: MTLFunction) -> MTLRenderPipelineState? {
@@ -118,6 +124,8 @@ final class TemperatureMetalRenderer {
               let gridPipeline = makePipeline(fragment: gridFragmentFn),
               let gridPrecipPipeline = makePipeline(fragment: gridPrecipFragmentFn),
               let gridPrecipSteppedPipeline = makePipeline(fragment: gridPrecipSteppedFragmentFn),
+              let gridAuroraPipeline = makePipeline(fragment: gridAuroraFragmentFn),
+              let gridAuroraSteppedPipeline = makePipeline(fragment: gridAuroraSteppedFragmentFn),
               let samplesBuffer = device.makeBuffer(
                   length: MemoryLayout<ShaderSample>.stride * maxSampleCount,
                   options: .storageModeShared
@@ -130,6 +138,8 @@ final class TemperatureMetalRenderer {
         self.gridPipeline = gridPipeline
         self.gridPrecipPipeline = gridPrecipPipeline
         self.gridPrecipSteppedPipeline = gridPrecipSteppedPipeline
+        self.gridAuroraPipeline = gridAuroraPipeline
+        self.gridAuroraSteppedPipeline = gridAuroraSteppedPipeline
         self.samplesBuffer = samplesBuffer
         self.uniforms = ShaderUniforms(
             topMercY: Float(MercatorBounds.finland.topMercY),
@@ -275,6 +285,8 @@ final class TemperatureMetalRenderer {
             case .temperature, .temperatureStepped: gridState = gridPipeline
             case .precipitation: gridState = gridPrecipPipeline
             case .precipitationStepped: gridState = gridPrecipSteppedPipeline
+            case .aurora: gridState = gridAuroraPipeline
+            case .auroraStepped: gridState = gridAuroraSteppedPipeline
             }
             encoder.setRenderPipelineState(gridState)
             encoder.setFragmentBytes(&uniformsCopy, length: MemoryLayout<ShaderUniforms>.stride, index: 0)

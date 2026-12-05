@@ -11,8 +11,14 @@ struct TimeScrubberView: View {
     var body: some View {
         VStack(spacing: 6) {
             HStack(spacing: 12) {
-                playPauseButton
-                slider
+                if viewModel.selectedLayer.hasTimeline {
+                    playPauseButton
+                    slider
+                } else {
+                    Text("NOAA aurora nowcast")
+                        .font(.caption.bold())
+                    Spacer(minLength: 0)
+                }
                 timeLabel
                     .frame(width: 78, alignment: .trailing)
             }

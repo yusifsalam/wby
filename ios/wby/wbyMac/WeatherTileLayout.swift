@@ -13,6 +13,7 @@ nonisolated enum WeatherTile: Hashable {
     case visibility
     case humidity
     case moon
+    case aurora
     case normals
 }
 
@@ -84,6 +85,7 @@ nonisolated struct WeatherTileLayout: Layout {
         [.precipitationMap],
         [.visibility, .humidity],
         [.moon],
+        [.aurora],
         [.normals],
     ]
 
@@ -138,6 +140,7 @@ nonisolated struct WeatherTileLayout: Layout {
         result.frames[.hourly] = CGRect(x: left + m.x(2), y: y, width: m.width(4), height: m.leadRow)
         y += m.leadRow + m.spacing
 
+        let rows = tiles[.aurora] == nil ? 3 : 4
         let pairs: [(WeatherTile, WeatherTile)] = [
             (.sunrise, .uvIndex), (.feelsLike, .precipitation), (.visibility, .humidity),
         ]
@@ -146,12 +149,16 @@ nonisolated struct WeatherTileLayout: Layout {
             result.frames[pair.0] = CGRect(x: left, y: rowY, width: m.unit, height: m.row)
             result.frames[pair.1] = CGRect(x: left + m.x(1), y: rowY, width: m.unit, height: m.row)
         }
-        result.frames[.daily] = CGRect(x: left + m.x(2), y: y, width: m.width(2), height: m.height(3))
+        result.frames[.daily] = CGRect(x: left + m.x(2), y: y, width: m.width(2), height: m.height(rows))
         result.frames[.precipitationMap] = CGRect(x: left + m.x(4), y: y, width: m.width(2), height: m.height(2))
-        result.frames[.moon] = CGRect(
-            x: left + m.x(4), y: y + m.height(2) + m.spacing, width: m.width(2), height: m.row
-        )
-        y += m.height(3) + m.spacing
+        let below = y + m.height(2) + m.spacing
+        if rows == 4 {
+            result.frames[.moon] = CGRect(x: left, y: y + m.height(3) + m.spacing, width: m.width(2), height: m.row)
+            result.frames[.aurora] = CGRect(x: left + m.x(4), y: below, width: m.width(2), height: m.height(2))
+        } else {
+            result.frames[.moon] = CGRect(x: left + m.x(4), y: below, width: m.width(2), height: m.row)
+        }
+        y += m.height(rows) + m.spacing
 
         placeFooter(in: &result, at: y, left: left, span: 3, metrics: m, tiles: tiles)
         return result
@@ -175,11 +182,18 @@ nonisolated struct WeatherTileLayout: Layout {
         result.frames[.precipitation] = CGRect(x: left + m.x(3), y: third, width: m.unit, height: m.row)
         y += m.height(3) + m.spacing
 
+        let rows = tiles[.aurora] == nil ? 2 : 3
         result.frames[.precipitationMap] = CGRect(x: left, y: y, width: m.width(2), height: m.height(2))
         result.frames[.visibility] = CGRect(x: left + m.x(2), y: y, width: m.unit, height: m.row)
         result.frames[.humidity] = CGRect(x: left + m.x(3), y: y, width: m.unit, height: m.row)
-        result.frames[.moon] = CGRect(x: left + m.x(2), y: y + m.row + m.spacing, width: m.width(2), height: m.row)
-        y += m.height(2) + m.spacing
+        let belowPair = y + m.row + m.spacing
+        if rows == 3 {
+            result.frames[.moon] = CGRect(x: left, y: y + m.height(2) + m.spacing, width: m.width(2), height: m.row)
+            result.frames[.aurora] = CGRect(x: left + m.x(2), y: belowPair, width: m.width(2), height: m.height(2))
+        } else {
+            result.frames[.moon] = CGRect(x: left + m.x(2), y: belowPair, width: m.width(2), height: m.row)
+        }
+        y += m.height(rows) + m.spacing
 
         placeFooter(in: &result, at: y, left: left, span: 2, metrics: m, tiles: tiles)
         return result

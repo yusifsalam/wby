@@ -86,6 +86,7 @@
 			membershipExceptions = (
 				Background/WeatherScene.swift,
 				Models/APIDay.swift,
+				Models/Aurora.swift,
 				Models/ClimateNormalsData.swift,
 				Models/DailyClimateNormalsData.swift,
 				Models/FavoriteLocation.swift,

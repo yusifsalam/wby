@@ -66,12 +66,13 @@ struct OverlaySeed {
     let bbox: MapBBox
 }
 
-/// One precipitation timeline frame as a ready-to-apply overlay image,
-/// rendered client-side from a radar, nowcast, or GRIB grid.
+/// One precipitation or aurora timeline frame as a ready-to-apply overlay
+/// image, rendered client-side from a radar, nowcast, GRIB or OVATION grid.
 private struct PrecipFrame {
     let image: CGImage
     let dataTime: Date?
     let bbox: MapBBox
+    var clipsToFinland = false
 }
 
 @MainActor
@@ -235,7 +236,7 @@ final class WeatherMapViewModel {
         switch selectedLayer {
         case .temperature:
             scheduleSamplesRefresh()
-        case .precipitation, .precipitation24h:
+        case .precipitation, .precipitation24h, .aurora:
             break
         }
     }
@@ -352,7 +353,7 @@ final class WeatherMapViewModel {
                     await fetchSamples(for: bucket)
                 }
             }
-        case .precipitation, .precipitation24h:
+        case .precipitation, .precipitation24h, .aurora:
             precipPrefetchTask?.cancel()
             precipImagesByHour = precipImagesByHour.filter { validBuckets.contains($0.key) }
             precipPrefetchTask = Task { [weak self] in
@@ -380,7 +381,7 @@ final class WeatherMapViewModel {
                 guard let self else { return }
                 await fetchSamples(for: snapped)
             }
-        case .precipitation, .precipitation24h:
+        case .precipitation, .precipitation24h, .aurora:
             invalidatePrecipFramesIfRampChanged()
             if let cached = precipImagesByHour[snapped] {
                 applyPrecipFrame(cached)
@@ -423,10 +424,14 @@ final class WeatherMapViewModel {
         precipImagesByHour.removeAll()
     }
 
-    // The grid field for the active precipitation ramp, selecting the Metal
-    // fragment (smooth gradient vs stepped radar classes).
+    // The grid field for the active layer and ramp, selecting the Metal
+    // fragment (smooth gradient vs stepped classes).
     private var precipGridField: GridField {
-        MapRampStyle.load() == .stepped ? .precipitationStepped : .precipitation
+        let stepped = MapRampStyle.load() == .stepped
+        if selectedLayer == .aurora {
+            return stepped ? .auroraStepped : .aurora
+        }
+        return stepped ? .precipitationStepped : .precipitation
     }
 
     private func fetchPrecipFrame(for hour: Date) async {
@@ -440,15 +445,17 @@ final class WeatherMapViewModel {
             switch selectedLayer {
             case .precipitation24h:
                 frame = try await loadPrecipForecastFrame(time: target)
+            case .aurora:
+                frame = try await loadAuroraFrame()
             default:
                 frame = try await loadNearTermPrecipFrame(time: target)
             }
             guard !Task.isCancelled, let frame else { return }
             precipImagesByHour[hour] = frame
             let snappedSelected = snapToStep(selectedTime)
-            if snappedSelected == hour, selectedLayer.usesPrecipitationFrames {
+            if snappedSelected == hour, selectedLayer.usesGridFrames {
                 applyPrecipFrame(frame)
-            } else if selectedLayer.usesPrecipitationFrames,
+            } else if selectedLayer.usesGridFrames,
                       let mapView,
                       mapView.overlays.compactMap({ $0 as? TemperatureImageOverlay }).isEmpty {
                 // No exact frame for the selected step yet (e.g. it 502'd).
@@ -505,8 +512,15 @@ final class WeatherMapViewModel {
             ))
     }
 
-    // Renders a precipitation grid response through the Metal texture path with
-    // the active ramp.
+    // OVATION aurora nowcast: one frame, clipped to Finland like temperature.
+    private func loadAuroraFrame() async throws -> PrecipFrame? {
+        guard var frame = renderPrecipGridFrame(try await weatherService.fetchAuroraMap()) else { return nil }
+        frame.clipsToFinland = true
+        return frame
+    }
+
+    // Renders a precipitation or aurora grid response through the Metal
+    // texture path with the active ramp.
     private func renderPrecipGridFrame(_ response: PrecipitationForecastResponse) -> PrecipFrame? {
         guard let renderer = metalRenderer,
               let grid = response.grid,
@@ -521,10 +535,10 @@ final class WeatherMapViewModel {
     }
 
     private func applyPrecipFrame(_ frame: PrecipFrame) {
-        guard selectedLayer.usesPrecipitationFrames else { return }
+        guard selectedLayer.usesGridFrames else { return }
         guard let mapView else { return }
         meta = OverlayMeta(dataTime: frame.dataTime, minTemp: nil, maxTemp: nil)
-        applyOverlay(image: frame.image, bbox: frame.bbox, on: mapView)
+        applyOverlay(image: frame.image, bbox: frame.bbox, clipsToFinland: frame.clipsToFinland, on: mapView)
     }
 
     private func applyMetalFrame(from response: TemperatureSamplesResponse) {
@@ -541,7 +555,7 @@ final class WeatherMapViewModel {
     }
 
     private func startPlayback() {
-        guard !isPlaying else { return }
+        guard !isPlaying, selectedLayer.hasTimeline else { return }
         isPlaying = true
         prefetchTimeline()
         playbackTask?.cancel()
@@ -614,7 +628,7 @@ final class WeatherMapViewModel {
         switch selectedLayer {
         case .temperature:
             scheduleSamplesRefresh()
-        case .precipitation, .precipitation24h:
+        case .precipitation, .precipitation24h, .aurora:
             // Drive the same prefetch that scrubbing uses, ordered closest-to-now,
             // so the visible frame loads first and the rest of the timeline streams in.
             let now = snapToStep(Date())
@@ -643,7 +657,7 @@ final class WeatherMapViewModel {
                     applyOverlay(image: seed.image, bbox: seed.bbox, clipsToFinland: true, on: mapView)
                 }
             }
-        case .precipitation, .precipitation24h:
+        case .precipitation, .precipitation24h, .aurora:
             let hour = snapToStep(selectedTime)
             if let cached = precipImagesByHour[hour] {
                 applyPrecipFrame(cached)

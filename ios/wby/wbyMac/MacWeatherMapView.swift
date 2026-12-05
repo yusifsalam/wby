@@ -82,11 +82,15 @@ struct MacWeatherMapView: View {
 
     @ViewBuilder
     private var legend: some View {
-        if viewModel.selectedLayer == .temperature {
+        switch viewModel.selectedLayer {
+        case .temperature:
             TemperatureLegendView()
                 .glassEffectID("legend", in: glassNamespace)
-        } else {
+        case .precipitation, .precipitation24h:
             PrecipitationLegendView(ramp: mapRamp)
+                .glassEffectID("legend", in: glassNamespace)
+        case .aurora:
+            AuroraLegendView(ramp: mapRamp)
                 .glassEffectID("legend", in: glassNamespace)
         }
     }

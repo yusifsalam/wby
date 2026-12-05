@@ -303,3 +303,66 @@ fragment float4 precipitation_stepped_grid_fragment(
     float alpha = uniforms.baseAlpha * clamp(weight, 0.0, 1.0) * kPrecipClassAlphaFrac;
     return float4(kPrecipClassColors[cls] * alpha, alpha);
 }
+
+// Aurora: OVATION probability (%) already faded by darkness on the server.
+// The stops sit at the card's activity levels (low 5, medium 30, high 60,
+// very high 80) and run green, yellow, red like the aurora itself.
+constant float3 kAuroraStops[4] = {
+    float3( 46.0, 204.0, 113.0) / 255.0,
+    float3(120.0, 255.0,  90.0) / 255.0,
+    float3(250.0, 230.0,  70.0) / 255.0,
+    float3(255.0,  70.0, 110.0) / 255.0
+};
+
+constant float kAuroraLevels[4] = { 5.0, 30.0, 60.0, 80.0 };
+constant float kAuroraMinAlphaFrac = 0.3;
+
+static float3 auroraRampColor(float pct) {
+    if (pct <= kAuroraLevels[0]) { return kAuroraStops[0]; }
+    for (int i = 0; i < 3; ++i) {
+        if (pct <= kAuroraLevels[i + 1]) {
+            float t = (pct - kAuroraLevels[i]) / (kAuroraLevels[i + 1] - kAuroraLevels[i]);
+            return mix(kAuroraStops[i], kAuroraStops[i + 1], t);
+        }
+    }
+    return kAuroraStops[3];
+}
+
+fragment float4 aurora_grid_fragment(
+    VertexOut in [[stage_in]],
+    constant Uniforms& uniforms [[buffer(0)]],
+    texture2d<float> field      [[texture(0)]]
+) {
+    float2 vw = sampleField(in.uv, uniforms, field);
+    float weight = vw.y;
+    float pct = vw.x;
+    if (weight <= 0.0 || pct < kAuroraLevels[0]) {
+        return float4(0.0);
+    }
+    float intensity = clamp((pct - kAuroraLevels[0]) / (kAuroraLevels[1] - kAuroraLevels[0]), 0.0, 1.0);
+    float frac = kAuroraMinAlphaFrac + (1.0 - kAuroraMinAlphaFrac) * intensity;
+    float alpha = uniforms.baseAlpha * clamp(weight, 0.0, 1.0) * frac;
+    return float4(auroraRampColor(pct) * alpha, alpha);
+}
+
+fragment float4 aurora_stepped_grid_fragment(
+    VertexOut in [[stage_in]],
+    constant Uniforms& uniforms [[buffer(0)]],
+    texture2d<float> field      [[texture(0)]]
+) {
+    float2 vw = sampleField(in.uv, uniforms, field);
+    float weight = vw.y;
+    float pct = vw.x;
+    if (weight <= 0.0 || pct < kAuroraLevels[0]) {
+        return float4(0.0);
+    }
+    int level = 3;
+    for (int i = 1; i < 4; ++i) {
+        if (pct < kAuroraLevels[i]) {
+            level = i - 1;
+            break;
+        }
+    }
+    float alpha = uniforms.baseAlpha * clamp(weight, 0.0, 1.0) * kPrecipClassAlphaFrac;
+    return float4(kAuroraStops[level] * alpha, alpha);
+}

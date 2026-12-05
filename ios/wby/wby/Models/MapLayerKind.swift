@@ -4,6 +4,7 @@ enum MapLayerKind: String, CaseIterable {
     case temperature
     case precipitation
     case precipitation24h = "precipitation12h"
+    case aurora
 
     static let storageKey = "weatherMap.layerKind"
 
@@ -12,6 +13,7 @@ enum MapLayerKind: String, CaseIterable {
         case .temperature: return "Temperature"
         case .precipitation: return "Precipitation 1h"
         case .precipitation24h: return "Precipitation 24h"
+        case .aurora: return "Aurora"
         }
     }
 
@@ -20,13 +22,19 @@ enum MapLayerKind: String, CaseIterable {
         case .temperature: return "thermometer.medium"
         case .precipitation: return "cloud.heavyrain.fill"
         case .precipitation24h: return "cloud.sun.rain.fill"
+        case .aurora: return "sparkles"
         }
     }
 
-    /// Whether the layer renders precipitation frames keyed by time, as opposed
-    /// to the temperature sample/overlay paths.
-    var usesPrecipitationFrames: Bool {
-        self == .precipitation || self == .precipitation24h
+    /// Whether the layer renders grid frames keyed by time, as opposed to the
+    /// temperature sample/overlay paths.
+    var usesGridFrames: Bool {
+        self != .temperature
+    }
+
+    /// Whether the layer has more than one frame to scrub through.
+    var hasTimeline: Bool {
+        scrubberPastSteps + scrubberFutureSteps > 0
     }
 
     /// How many timeline steps before "now" the scrubber covers.
@@ -35,6 +43,7 @@ enum MapLayerKind: String, CaseIterable {
         case .temperature: return 6
         case .precipitation: return 12
         case .precipitation24h: return 0
+        case .aurora: return 0
         }
     }
 
@@ -44,6 +53,7 @@ enum MapLayerKind: String, CaseIterable {
         case .temperature: return 48
         case .precipitation: return 12
         case .precipitation24h: return 24
+        case .aurora: return 0
         }
     }
 
@@ -53,6 +63,7 @@ enum MapLayerKind: String, CaseIterable {
         case .temperature: return 3600
         case .precipitation: return 300
         case .precipitation24h: return 3600
+        case .aurora: return 300
         }
     }
 

@@ -18,6 +18,7 @@ struct WeatherPageView: View {
     @State private var displayedKey: WeatherStore.Key?
     @State private var climateNormals: ClimateNormalsResponse?
     @State private var dailyClimateNormals: DailyClimateNormalsResponse?
+    @State private var aurora: AuroraResponse?
     @State private var isLoading = false
     @State private var loadedKey: LoadKey?
     @State private var inFlightKey: LoadKey?
@@ -167,6 +168,7 @@ struct WeatherPageView: View {
                         visibilityCard(weather).weatherTile(.visibility)
                         humidityCard(weather).weatherTile(.humidity)
                         moonPhaseCard(weather, coordinate: coordinate).weatherTile(.moon)
+                        auroraCard(weather).weatherTile(.aurora)
                         normalsCard(weather).weatherTile(.normals)
                     }
                     #else
@@ -355,6 +357,7 @@ struct WeatherPageView: View {
             humidityCard(weather)
         }
         moonPhaseCard(weather, coordinate: coordinate)
+        auroraCard(weather)
         normalsCard(weather)
     }
 
@@ -464,6 +467,13 @@ struct WeatherPageView: View {
             referenceDate: weather.current.observedAt,
             timeZone: weather.resolvedTimeZone
         )
+    }
+
+    @ViewBuilder
+    private func auroraCard(_ weather: WeatherResponse) -> some View {
+        if let aurora, aurora.hasDarkness {
+            AuroraCard(aurora: aurora, timeZone: weather.resolvedTimeZone)
+        }
     }
 
     @ViewBuilder
@@ -702,6 +712,7 @@ struct WeatherPageView: View {
             loadedKey = nil
             dailyClimateNormals = nil
             climateNormals = nil
+            aurora = nil
             errorMessage = message ?? "No weather data for this location."
             return
         } catch {
@@ -712,6 +723,7 @@ struct WeatherPageView: View {
             return
         }
         await loadNormals(coord: coord, key: key)
+        await loadAurora(coord: coord, key: key)
         if inFlightKey == key, !Task.isCancelled {
             loadedKey = key
         }
@@ -737,6 +749,17 @@ struct WeatherPageView: View {
         } catch WeatherError.httpStatus(404, _) {
             guard inFlightKey == key else { return }
             climateNormals = nil
+        } catch {}
+    }
+
+    private func loadAurora(coord: CLLocationCoordinate2D, key: LoadKey) async {
+        do {
+            let response = try await weatherStore.service.fetchAurora(lat: coord.latitude, lon: coord.longitude)
+            guard inFlightKey == key else { return }
+            aurora = response
+        } catch WeatherError.httpStatus(404, _) {
+            guard inFlightKey == key else { return }
+            aurora = nil
         } catch {}
     }
 

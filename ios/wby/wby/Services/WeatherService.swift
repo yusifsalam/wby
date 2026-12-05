@@ -155,6 +155,23 @@ actor WeatherService {
         )
     }
 
+    func fetchAurora(lat: Double, lon: Double) async throws -> AuroraResponse {
+        try await fetchJSON(
+            path: "v1/aurora",
+            queryItems: [
+                URLQueryItem(name: "lat", value: Self.coordinateString(lat)),
+                URLQueryItem(name: "lon", value: Self.coordinateString(lon)),
+            ],
+            dateDecodingStrategy: .iso8601
+        )
+    }
+
+    /// NOAA's OVATION nowcast over Finland, percent, faded where the sky is
+    /// not dark; `dataTime` is the time it is valid for.
+    func fetchAuroraMap() async throws -> PrecipitationForecastResponse {
+        try await fetchJSON(path: "v1/map/aurora", queryItems: [], dateDecodingStrategy: .iso8601)
+    }
+
     // MARK: - Climate Normals
 
     func fetchClimateNormals(lat: Double, lon: Double) async throws -> ClimateNormalsResponse {
