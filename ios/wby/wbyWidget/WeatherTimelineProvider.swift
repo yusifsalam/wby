@@ -11,13 +11,20 @@ struct WeatherTimelineProvider: AppIntentTimelineProvider {
 
     func snapshot(for configuration: SelectLocationIntent, in context: Context) async -> WeatherEntry {
         if context.isPreview { return .sample }
-        return await loadEntry(for: configuration)
+        return await loadEntry(for: configuration, in: context)
     }
 
     func timeline(for configuration: SelectLocationIntent, in context: Context) async -> Timeline<WeatherEntry> {
-        let entry = await loadEntry(for: configuration)
+        let entry = await loadEntry(for: configuration, in: context)
         guard let weather = entry.weather else {
             return Timeline(entries: [entry], policy: .after(entry.date.addingTimeInterval(Self.retryInterval)))
+        }
+        if let nowcast = entry.nowcast {
+            let isWet = RainEntry(weatherEntry: entry, nowcast: nowcast).isWetWithinHour
+            return Timeline(
+                entries: [entry] + NowcastTimeline.laterDates(after: entry.date, origin: nowcast.origin).map(entry.at),
+                policy: .after(NowcastTimeline.refreshDate(after: entry.date, isWet: isWet))
+            )
         }
         let hourStarts = weather.hourlyForecast.map(\.time).filter { $0 > entry.date }.prefix(Self.hourlyEntryCount)
         return Timeline(
@@ -26,7 +33,11 @@ struct WeatherTimelineProvider: AppIntentTimelineProvider {
         )
     }
 
-    private func loadEntry(for configuration: SelectLocationIntent) async -> WeatherEntry {
-        await WeatherEntryLoader.load(configuration.location ?? .currentLocation)
+    private func loadEntry(for configuration: SelectLocationIntent, in context: Context) async -> WeatherEntry {
+        var entry = await WeatherEntryLoader.load(configuration.location ?? .currentLocation)
+        if context.family == .systemExtraLarge {
+            entry.nowcast = await WeatherEntryLoader.nowcast(for: entry)
+        }
+        return entry
     }
 }

@@ -70,6 +70,11 @@ final class AppModel {
         return favoritesStore.favorites.first.map(WeatherLocation.favorite)
     }
 
+    func open(_ url: URL) {
+        guard let pageID = WeatherPageID(url: url) else { return }
+        selection = pages.contains { $0.id == pageID } ? pageID : .gps
+    }
+
     func selectAdjacent(_ delta: Int, wraps: Bool = true) {
         let ids = pages.map(\.id)
         guard let current = selection.flatMap(ids.firstIndex(of:)) else {

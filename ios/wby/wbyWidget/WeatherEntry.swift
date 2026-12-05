@@ -54,6 +54,7 @@ struct WeatherEntry: TimelineEntry {
     let weather: WeatherResponse?
     var isSavedCopy = false
     var problem: WidgetProblem?
+    var nowcast: PrecipitationNowcast?
 
     var isCurrentLocation: Bool { locationID == WeatherPageLink.currentLocationID }
     var url: URL { WeatherPageLink.url(locationID: locationID) }
@@ -95,7 +96,8 @@ struct WeatherEntry: TimelineEntry {
             place: place,
             weather: weather,
             isSavedCopy: isSavedCopy,
-            problem: problem
+            problem: problem,
+            nowcast: nowcast
         )
     }
 
@@ -191,11 +193,17 @@ extension WeatherEntry {
             dailyForecast: daily,
             timezone: "Europe/Helsinki"
         )
+        let origin = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 300).rounded(.down) * 300)
+        let rates: [Double] = [0, 0, 0, 0.2, 0.6, 1.4, 2.8, 4.1, 3.2, 1.8, 0.9, 0.4, 0.1, 0]
+        let steps = rates.enumerated().map { index, rate in
+            PrecipitationNowcast.Step(time: origin.addingTimeInterval(Double(index) * 300), rate: rate)
+        }
         return WeatherEntry(
             date: now,
             locationID: WeatherPageLink.currentLocationID,
             place: WidgetPlace(name: "Helsinki", latitude: 60.1699, longitude: 24.9384),
-            weather: weather
+            weather: weather,
+            nowcast: PrecipitationNowcast(origin: origin, coverage: true, steps: steps)
         )
     }()
 }

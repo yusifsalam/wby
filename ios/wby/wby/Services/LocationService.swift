@@ -1,8 +1,6 @@
 @preconcurrency import CoreLocation
 import MapKit
-#if os(iOS)
 import WidgetKit
-#endif
 
 @MainActor
 @Observable
@@ -123,7 +121,6 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     }
 
     private func shareLocation(_ coordinate: CLLocationCoordinate2D, placeName: String?) {
-        #if os(iOS)
         let changed = SharedLocationCache.save(
             latitude: coordinate.latitude,
             longitude: coordinate.longitude,
@@ -132,7 +129,6 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         if changed {
             WidgetCenter.shared.reloadAllTimelines()
         }
-        #endif
     }
 
     private static func validAltitude(from location: CLLocation) -> Double? {

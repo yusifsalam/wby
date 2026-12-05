@@ -31,16 +31,5 @@ struct RainEntry: TimelineEntry {
 }
 
 extension RainEntry {
-    static let sample: RainEntry = {
-        let now = Date()
-        let origin = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 300).rounded(.down) * 300)
-        let rates: [Double] = [0, 0, 0, 0.2, 0.6, 1.4, 2.8, 4.1, 3.2, 1.8, 0.9, 0.4, 0.1, 0]
-        let steps = rates.enumerated().map { index, rate in
-            PrecipitationNowcast.Step(time: origin.addingTimeInterval(Double(index) * 300), rate: rate)
-        }
-        return RainEntry(
-            weatherEntry: .sample,
-            nowcast: PrecipitationNowcast(origin: origin, coverage: true, steps: steps)
-        )
-    }()
+    static let sample = RainEntry(weatherEntry: .sample, nowcast: WeatherEntry.sample.nowcast)
 }

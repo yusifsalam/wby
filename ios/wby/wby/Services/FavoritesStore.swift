@@ -1,8 +1,6 @@
 import Foundation
 import SwiftUI
-#if os(iOS)
 import WidgetKit
-#endif
 
 @Observable
 final class FavoritesStore {
@@ -54,11 +52,9 @@ final class FavoritesStore {
     }
 
     private nonisolated static var storeURL: URL {
-        #if os(iOS)
         if let container = AppGroup.containerURL {
             return container.appendingPathComponent("favorites.json")
         }
-        #endif
         return documentsURL
     }
 
@@ -79,9 +75,7 @@ final class FavoritesStore {
         guard persistenceEnabled else { return }
         guard let data = try? JSONEncoder().encode(favorites) else { return }
         try? data.write(to: storeURL, options: .atomic)
-        #if os(iOS)
         WidgetCenter.shared.reloadAllTimelines()
-        #endif
     }
 
     private func load() {

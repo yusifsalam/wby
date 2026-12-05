@@ -1,3 +1,4 @@
+#if os(iOS)
 import SwiftUI
 import WidgetKit
 
@@ -44,3 +45,4 @@ struct AccessoryCircularWeatherView: View {
 } timeline: {
     WeatherEntry.sample
 }
+#endif

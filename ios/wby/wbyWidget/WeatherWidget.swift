@@ -12,13 +12,19 @@ struct WeatherWidget: Widget {
         }
         .configurationDisplayName("Weather")
         .description("Current conditions and the forecast for your location or a saved place.")
-        .supportedFamilies([
-            .systemSmall,
-            .systemMedium,
-            .systemLarge,
-            .accessoryCircular,
-            .accessoryRectangular,
-            .accessoryInline,
-        ])
+        .supportedFamilies(Self.families)
     }
+
+    #if os(iOS)
+    private static let families: [WidgetFamily] = [
+        .systemSmall,
+        .systemMedium,
+        .systemLarge,
+        .accessoryCircular,
+        .accessoryRectangular,
+        .accessoryInline,
+    ]
+    #else
+    private static let families: [WidgetFamily] = [.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge]
+    #endif
 }

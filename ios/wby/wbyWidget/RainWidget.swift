@@ -12,6 +12,12 @@ struct RainWidget: Widget {
         }
         .configurationDisplayName("Next-Hour Precipitation")
         .description("When rain or snow starts or stops in the next hour, from radar.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies(Self.families)
     }
+
+    #if os(iOS)
+    private static let families: [WidgetFamily] = [.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline]
+    #else
+    private static let families: [WidgetFamily] = [.systemSmall, .systemMedium]
+    #endif
 }

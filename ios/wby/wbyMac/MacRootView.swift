@@ -33,6 +33,7 @@ struct MacRootView: View {
             }
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { windowFrame = $0 }
+        .onOpenURL { model.open($0) }
         .sheet(isPresented: Bindable(model.pager).showingMap) {
             MacWeatherMapSheet(
                 model: model,

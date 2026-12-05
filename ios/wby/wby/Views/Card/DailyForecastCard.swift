@@ -8,7 +8,7 @@ struct DailyForecastCard: View {
     var rowPadding: CGFloat = 8
     private let minimumBarFraction = 0.03
 
-    #if os(macOS)
+    #if os(macOS) && !WIDGET_EXTENSION
     private let textFont = Font.title3.weight(.medium)
     private let symbolFont = Font.title2
     private let dayWidth: CGFloat = 80
@@ -34,7 +34,7 @@ struct DailyForecastCard: View {
                 Image(systemName: symbolName)
                     .font(symbolFont)
                     .symbolRenderingMode(.multicolor)
-                #if os(macOS)
+                #if os(macOS) && !WIDGET_EXTENSION
                 if let rainChance {
                     Text(DayDetail.formatPercent(rainChance))
                         .font(.caption.weight(.semibold))

@@ -10,10 +10,18 @@
 		F9205EE230C40B4A002D3D6D /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F9205EE130C40B4A002D3D6D /* WidgetKit.framework */; };
 		F9205EE430C40B4A002D3D6D /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F9205EE330C40B4A002D3D6D /* SwiftUI.framework */; };
 		F9205EF130C40B4B002D3D6D /* wbyWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F9205EDF30C40B4A002D3D6D /* wbyWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		FC1000032F80000100A1B2C3 /* wbyWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F9205EDF30C40B4A002D3D6D /* wbyWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
 		F9205EEF30C40B4B002D3D6D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F923396D2F41BF440025D4E9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F9205EDE30C40B4A002D3D6D;
+			remoteInfo = wbyWidgetExtension;
+		};
+		FC1000042F80000100A1B2C3 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = F923396D2F41BF440025D4E9 /* Project object */;
 			proxyType = 1;
@@ -34,6 +42,17 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FC1000052F80000100A1B2C3 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				FC1000032F80000100A1B2C3 /* wbyWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -43,6 +62,8 @@
 		F920608A30C40B8A002D3D6D /* wbyWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = wbyWidgetExtension.entitlements; sourceTree = "<group>"; };
 		F92339752F41BF440025D4E9 /* wby.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = wby.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FB1000022F60000100A1B2C3 /* wby.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = wby.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FC1000012F80000100A1B2C3 /* wbyMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = wbyMac.entitlements; sourceTree = "<group>"; };
+		FC1000022F80000100A1B2C3 /* wbyMac-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "wbyMac-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -168,6 +189,8 @@
 			isa = PBXGroup;
 			children = (
 				F920608A30C40B8A002D3D6D /* wbyWidgetExtension.entitlements */,
+				FC1000012F80000100A1B2C3 /* wbyMac.entitlements */,
+				FC1000022F80000100A1B2C3 /* wbyMac-Info.plist */,
 				F92339772F41BF440025D4E9 /* wby */,
 				FB1000032F60000100A1B2C3 /* wbyMac */,
 				F9205EE530C40B4A002D3D6D /* wbyWidget */,
@@ -245,10 +268,12 @@
 				FB1000062F60000100A1B2C3 /* Frameworks */,
 				FB1000072F60000100A1B2C3 /* Resources */,
 				FB1000082F60000100A1B2C3 /* Inject Keys.plist */,
+				FC1000052F80000100A1B2C3 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				FC1000062F80000100A1B2C3 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				F92339772F41BF440025D4E9 /* wby */,
@@ -420,6 +445,11 @@
 			target = F9205EDE30C40B4A002D3D6D /* wbyWidgetExtension */;
 			targetProxy = F9205EEF30C40B4B002D3D6D /* PBXContainerItemProxy */;
 		};
+		FC1000062F80000100A1B2C3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F9205EDE30C40B4A002D3D6D /* wbyWidgetExtension */;
+			targetProxy = FC1000042F80000100A1B2C3 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -432,6 +462,10 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 5H3X3X2DUL;
+				"ENABLE_APP_SANDBOX[sdk=macosx*]" = YES;
+				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
+				"ENABLE_OUTGOING_NETWORK_CONNECTIONS[sdk=macosx*]" = YES;
+				"ENABLE_RESOURCE_ACCESS_LOCATION[sdk=macosx*]" = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = wbyWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = wby;
@@ -440,15 +474,19 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
+					"@executable_path/../../../../Frameworks",
 				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = fi.yusif.wby.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
-				SDKROOT = iphoneos;
+				SDKROOT = auto;
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "WIDGET_EXTENSION $(inherited)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -467,6 +505,10 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 5H3X3X2DUL;
+				"ENABLE_APP_SANDBOX[sdk=macosx*]" = YES;
+				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
+				"ENABLE_OUTGOING_NETWORK_CONNECTIONS[sdk=macosx*]" = YES;
+				"ENABLE_RESOURCE_ACCESS_LOCATION[sdk=macosx*]" = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = wbyWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = wby;
@@ -475,15 +517,19 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
+					"@executable_path/../../../../Frameworks",
 				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = fi.yusif.wby.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
-				SDKROOT = iphoneos;
+				SDKROOT = auto;
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "WIDGET_EXTENSION $(inherited)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -692,6 +738,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = wby;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = wbyMac.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
@@ -702,6 +749,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_RESOURCE_ACCESS_LOCATION = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "wbyMac-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = wby;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.weather";
 				INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsArbitraryLoads = YES;
@@ -715,7 +763,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = fi.yusif.wby;
 				PRODUCT_NAME = wby;
-				REGISTER_APP_GROUPS = NO;
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = macosx;
@@ -732,6 +780,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = wby;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = wbyMac.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
@@ -742,6 +791,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_RESOURCE_ACCESS_LOCATION = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "wbyMac-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = wby;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.weather";
 				INFOPLIST_KEY_NSLocationUsageDescription = "Used to fetch weather for your current location.";
@@ -754,7 +804,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = fi.yusif.wby;
 				PRODUCT_NAME = wby;
-				REGISTER_APP_GROUPS = NO;
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = macosx;

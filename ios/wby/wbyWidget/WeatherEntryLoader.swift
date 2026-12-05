@@ -30,6 +30,11 @@ enum WeatherEntryLoader {
         }
     }
 
+    static func nowcast(for entry: WeatherEntry) async -> PrecipitationNowcast? {
+        guard let place = entry.place else { return nil }
+        return try? await WeatherService().fetchPrecipitationNowcast(lat: place.latitude, lon: place.longitude)
+    }
+
     private static func resolvePlace(_ location: WidgetLocationEntity) async -> Result<WidgetPlace, WidgetProblem> {
         guard location.isCurrentLocation else {
             guard let favorite = FavoritesStore.savedFavorites().first(where: { $0.id.uuidString == location.id }) else {
