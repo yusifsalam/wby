@@ -2,7 +2,6 @@ import WidgetKit
 
 struct WeatherTimelineProvider: AppIntentTimelineProvider {
     private static let refreshInterval: TimeInterval = 30 * 60
-    private static let retryInterval: TimeInterval = 15 * 60
     private static let hourlyEntryCount = 6
 
     func placeholder(in context: Context) -> WeatherEntry {
@@ -17,12 +16,13 @@ struct WeatherTimelineProvider: AppIntentTimelineProvider {
     func timeline(for configuration: SelectLocationIntent, in context: Context) async -> Timeline<WeatherEntry> {
         let entry = await loadEntry(for: configuration, in: context)
         guard let weather = entry.weather else {
-            return Timeline(entries: [entry], policy: .after(entry.date.addingTimeInterval(Self.retryInterval)))
+            let retry = (entry.problem ?? .weatherUnavailable).retryInterval
+            return Timeline(entries: [entry], policy: .after(entry.date.addingTimeInterval(retry)))
         }
         if let nowcast = entry.nowcast {
             let isWet = RainEntry(weatherEntry: entry, nowcast: nowcast).isWetWithinHour
             return Timeline(
-                entries: [entry] + NowcastTimeline.laterDates(after: entry.date, origin: nowcast.origin).map(entry.at),
+                entries: [entry] + NowcastTimeline.laterDates(after: entry.date, nowcast: nowcast).map(entry.at),
                 policy: .after(NowcastTimeline.refreshDate(after: entry.date, isWet: isWet))
             )
         }

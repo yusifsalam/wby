@@ -8,8 +8,6 @@ final class WidgetLocationFetcher: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var continuation: CheckedContinuation<CLLocation?, Never>?
 
-    var isAuthorized: Bool { manager.isAuthorizedForWidgetUpdates }
-
     func currentLocation(timeout: Duration = .seconds(5)) async -> CLLocation? {
         guard manager.isAuthorizedForWidgetUpdates else { return nil }
         if let recent = manager.location, -recent.timestamp.timeIntervalSinceNow < Self.recentFixAge {

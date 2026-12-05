@@ -11,4 +11,11 @@ nonisolated struct PrecipitationNowcast: Codable, Sendable {
     let origin: Date
     let coverage: Bool
     let steps: [Step]
+
+    var end: Date? { steps.map(\.time).max() }
+
+    func isExpired(at date: Date) -> Bool {
+        guard let end else { return true }
+        return date >= end
+    }
 }

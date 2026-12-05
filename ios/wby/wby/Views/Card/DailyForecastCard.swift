@@ -5,6 +5,7 @@ struct DailyForecastCard: View {
     let overallLow: Double
     let overallHigh: Double
     let timeZone: TimeZone
+    var today = Date()
     var rowPadding: CGFloat = 8
     private let minimumBarFraction = 0.03
 
@@ -63,7 +64,7 @@ struct DailyForecastCard: View {
         guard let date = forecast.displayDate(timeZone: timeZone) else { return forecast.date }
         var calendar = Calendar.current
         calendar.timeZone = timeZone
-        if calendar.isDateInToday(date) { return "Today" }
+        if calendar.isDate(date, inSameDayAs: today) { return "Today" }
         let formatter = Self.weekdayFormatter
         formatter.timeZone = timeZone
         return formatter.string(from: date)

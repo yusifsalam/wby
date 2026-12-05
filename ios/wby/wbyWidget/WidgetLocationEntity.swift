@@ -19,6 +19,10 @@ nonisolated struct WidgetLocationEntity: AppEntity {
 
     var isCurrentLocation: Bool { id == WeatherPageLink.currentLocationID }
 
+    static func removed(id: String) -> WidgetLocationEntity {
+        WidgetLocationEntity(id: id, name: "Removed Location")
+    }
+
     init(id: String, name: String) {
         self.id = id
         self.name = name
@@ -32,7 +36,7 @@ nonisolated struct WidgetLocationEntity: AppEntity {
 nonisolated struct WidgetLocationQuery: EntityQuery {
     func entities(for identifiers: [String]) async throws -> [WidgetLocationEntity] {
         let all = Self.allEntities()
-        return identifiers.compactMap { id in all.first { $0.id == id } }
+        return identifiers.map { id in all.first { $0.id == id } ?? .removed(id: id) }
     }
 
     func suggestedEntities() async throws -> [WidgetLocationEntity] {

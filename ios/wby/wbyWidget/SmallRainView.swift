@@ -6,11 +6,21 @@ struct SmallRainView: View {
     let summary: NowcastSummary
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            content(showsSymbol: true)
+            content(showsSymbol: false)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func content(showsSymbol: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             WidgetLocationLabel(entry: entry.weatherEntry)
-            Image(systemName: summary.symbolName)
-                .symbolRenderingMode(.multicolor)
-                .font(.title3)
+            if showsSymbol {
+                Image(systemName: summary.symbolName)
+                    .symbolRenderingMode(.multicolor)
+                    .font(.title3)
+            }
             Text(summary.title)
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(3)
@@ -19,7 +29,7 @@ struct SmallRainView: View {
             NowcastChart(rates: summary.rates)
                 .frame(height: 26)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

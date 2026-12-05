@@ -23,6 +23,7 @@ struct WidgetHeaderView: View {
                 }
                 if let highLow = entry.highLowText {
                     Text(highLow)
+                        .accessibilityLabel(entry.highLowSpokenText ?? highLow)
                 }
             }
             .font(.caption.weight(.semibold))

@@ -34,6 +34,7 @@ struct AccessoryRectangularWeatherView: View {
                 if let highLow = entry.highLowText {
                     Text(highLow)
                         .font(.subheadline)
+                        .accessibilityLabel(entry.highLowSpokenText ?? highLow)
                 }
             }
         }

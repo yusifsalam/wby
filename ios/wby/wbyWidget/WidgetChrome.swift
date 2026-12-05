@@ -6,6 +6,7 @@ struct WidgetChrome: ViewModifier {
     let url: URL
 
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.showsWidgetContainerBackground) private var showsBackground
     @Environment(\.colorScheme) private var systemColorScheme
 
     func body(content: Content) -> some View {
@@ -18,7 +19,7 @@ struct WidgetChrome: ViewModifier {
     }
 
     private var colorScheme: ColorScheme {
-        guard renderingMode == .fullColor else { return systemColorScheme }
+        guard renderingMode == .fullColor, showsBackground else { return systemColorScheme }
         return scene == .snow ? .light : .dark
     }
 }

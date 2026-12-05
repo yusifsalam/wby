@@ -33,6 +33,7 @@ struct ExtraLargeWeatherView: View {
                         overallLow: overallLow,
                         overallHigh: overallHigh,
                         timeZone: entry.timeZone,
+                        today: entry.date,
                         rowPadding: 4
                     )
                 }

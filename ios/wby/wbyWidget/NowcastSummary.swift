@@ -59,6 +59,8 @@ struct NowcastSummary {
         }
 
         let future = steps.filter { $0.time > date && $0.time <= date.addingTimeInterval(3600) }
+        let horizon = (steps.last?.time).map { $0.timeIntervalSince(date) } ?? 0
+        let horizonMinutes = max(5, Int((horizon / 60 / 5).rounded(.down)) * 5)
         let noun = kind.noun
         let lower = noun.lowercased()
 
@@ -71,7 +73,9 @@ struct NowcastSummary {
             } else {
                 let peak = ([currentRate] + future.compactMap(\.rate)).max() ?? currentRate
                 let intensity = Self.intensity(peak)
-                title = "\(intensity) \(lower) for the next hour"
+                title = horizon >= Self.fullHorizon
+                    ? "\(intensity) \(lower) for the next hour"
+                    : "\(intensity) \(lower) for the next \(horizonMinutes) min"
                 short = "\(intensity) \(lower)"
             }
         } else if let start = future.first(where: { ($0.rate ?? 0) >= Self.wetThreshold }) {
@@ -81,14 +85,12 @@ struct NowcastSummary {
             short = "\(noun) in \(minutes) min"
         } else {
             symbolName = "umbrella"
-            let horizon = (steps.last?.time).map { $0.timeIntervalSince(date) } ?? 0
             if horizon >= Self.fullHorizon {
                 title = "No \(lower) in the next hour"
                 short = "No \(lower) next hour"
             } else {
-                let minutes = max(5, Int((horizon / 60 / 5).rounded(.down)) * 5)
-                title = "No \(lower) for \(minutes) min"
-                short = "No \(lower) for \(minutes) min"
+                title = "No \(lower) for \(horizonMinutes) min"
+                short = "No \(lower) for \(horizonMinutes) min"
             }
         }
     }

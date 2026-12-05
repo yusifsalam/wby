@@ -26,12 +26,17 @@ nonisolated struct SharedLocation: Codable, Equatable {
     func isNear(_ other: CLLocation) -> Bool {
         location.distance(from: other) <= SharedLocationCache.sameAreaMeters
     }
+
+    func isRecent(at date: Date = Date()) -> Bool {
+        date.timeIntervalSince(updatedAt) < SharedLocationCache.maxAge
+    }
 }
 
 /// The app's last GPS fix and place name, shared with the widget through the
 /// App Group so a widget without a fresh fix can still show the right place.
 nonisolated enum SharedLocationCache {
     static let sameAreaMeters: CLLocationDistance = 2_000
+    static let maxAge: TimeInterval = 24 * 60 * 60
     private static let key = "lastGPSLocation"
 
     static func load() -> SharedLocation? {

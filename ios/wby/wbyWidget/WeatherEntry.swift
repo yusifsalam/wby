@@ -35,6 +35,13 @@ enum WidgetProblem: Error {
         }
     }
 
+    var retryInterval: TimeInterval {
+        switch self {
+        case .locationRemoved: 60 * 60
+        case .locationUnavailable, .weatherUnavailable, .radarUnavailable: 15 * 60
+        }
+    }
+
     var symbolName: String {
         switch self {
         case .locationUnavailable: "location.slash"
@@ -125,6 +132,11 @@ struct WeatherEntry: TimelineEntry {
     var highLowText: String? {
         guard let high = today?.high, let low = today?.low else { return nil }
         return "H:\(high.displayText())°  L:\(low.displayText())°"
+    }
+
+    var highLowSpokenText: String? {
+        guard let high = today?.high, let low = today?.low else { return nil }
+        return "High \(high.displayText())°, low \(low.displayText())°"
     }
 
     func symbolName(for hour: HourlyForecast) -> String {

@@ -12,8 +12,12 @@ enum WeatherEntryLoader {
         }
         do {
             let load = try await WeatherService().loadWeather(lat: place.latitude, lon: place.longitude, reload: false)
+            let now = Date()
+            if load.isSavedCopy, !load.weather.hourlyForecast.contains(where: { $0.time > now }) {
+                throw WidgetProblem.weatherUnavailable
+            }
             return WeatherEntry(
-                date: Date(),
+                date: now,
                 locationID: location.id,
                 place: place,
                 weather: load.weather,
@@ -44,7 +48,8 @@ enum WeatherEntryLoader {
         }
         let cached = SharedLocationCache.load()
         let fetcher = WidgetLocationFetcher()
-        guard let fix = await fetcher.currentLocation() ?? cached?.location else {
+        let lastAppFix = cached.flatMap { $0.isRecent() ? $0.location : nil }
+        guard let fix = await fetcher.currentLocation() ?? lastAppFix else {
             return .failure(.locationUnavailable)
         }
         var name = cached.flatMap { $0.isNear(fix) ? $0.placeName : nil }

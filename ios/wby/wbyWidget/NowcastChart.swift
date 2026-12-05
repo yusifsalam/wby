@@ -47,6 +47,19 @@ struct NowcastChart: View {
                 .foregroundStyle(.secondary)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Precipitation over the next hour")
+        .accessibilityValue(spokenValue)
+    }
+
+    private var spokenValue: String {
+        let parts = Self.labels.compactMap { slot, label -> String? in
+            guard rates.indices.contains(slot), let rate = rates[slot] else { return nil }
+            let time = slot == 0 ? "now" : "in \(label) minutes"
+            return "\(time) \(rate.displayText(decimals: 1))"
+        }
+        guard !parts.isEmpty else { return "No data" }
+        return parts.joined(separator: ", ") + " millimeters per hour"
     }
 
     private func labelX(slot: Int, slotWidth: CGFloat, width: CGFloat) -> CGFloat {
