@@ -169,6 +169,10 @@ func (s weatherServiceStub) GetPrecipitationNowcastGrid(ctx context.Context, req
 	panic("not used in this test")
 }
 
+func (s weatherServiceStub) GetPrecipitationNowcastPoint(ctx context.Context, lat, lon float64) (*weather.PrecipitationNowcastPoint, error) {
+	panic("not used in this test")
+}
+
 func (s weatherServiceStub) GetClimateNormals(ctx context.Context, lat, lon float64, currentTemp *float64) (*weather.Station, float64, []weather.ClimateNormal, weather.InterpolatedNormal, error) {
 	panic("not used in this test")
 }

@@ -255,7 +255,7 @@ func (s *Service) WarmNowcastGrids(ctx context.Context) {
 	base := start.UTC().Truncate(radarFrameStep)
 	frames := int(RadarNowcastSpan / radarFrameStep)
 	warmed := 0
-	for i := 1; i <= frames+1; i++ {
+	for i := 0; i <= frames+1; i++ {
 		if ctx.Err() != nil {
 			return
 		}
