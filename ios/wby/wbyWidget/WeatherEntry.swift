@@ -15,12 +15,14 @@ enum WidgetProblem: Error {
     case locationUnavailable
     case locationRemoved
     case weatherUnavailable
+    case radarUnavailable
 
     var message: String {
         switch self {
         case .locationUnavailable: "Open wby to share your location"
         case .locationRemoved: "Location removed. Edit the widget to pick another."
         case .weatherUnavailable: "Weather unavailable"
+        case .radarUnavailable: "Radar data unavailable"
         }
     }
 
@@ -29,6 +31,7 @@ enum WidgetProblem: Error {
         case .locationUnavailable: "Location needed"
         case .locationRemoved: "Location removed"
         case .weatherUnavailable: "No weather data"
+        case .radarUnavailable: "No radar data"
         }
     }
 
@@ -37,6 +40,7 @@ enum WidgetProblem: Error {
         case .locationUnavailable: "location.slash"
         case .locationRemoved: "mappin.slash"
         case .weatherUnavailable: "icloud.slash"
+        case .radarUnavailable: "antenna.radiowaves.left.and.right.slash"
         }
     }
 }

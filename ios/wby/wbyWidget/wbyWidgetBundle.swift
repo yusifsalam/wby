@@ -5,5 +5,6 @@ import WidgetKit
 struct wbyWidgetBundle: WidgetBundle {
     var body: some Widget {
         WeatherWidget()
+        RainWidget()
     }
 }

@@ -144,6 +144,17 @@ actor WeatherService {
         )
     }
 
+    func fetchPrecipitationNowcast(lat: Double, lon: Double) async throws -> PrecipitationNowcast {
+        try await fetchJSON(
+            path: "v1/precipitation/nowcast",
+            queryItems: [
+                URLQueryItem(name: "lat", value: Self.coordinateString(lat)),
+                URLQueryItem(name: "lon", value: Self.coordinateString(lon)),
+            ],
+            dateDecodingStrategy: .iso8601
+        )
+    }
+
     // MARK: - Climate Normals
 
     func fetchClimateNormals(lat: Double, lon: Double) async throws -> ClimateNormalsResponse {

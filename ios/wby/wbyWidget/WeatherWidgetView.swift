@@ -5,16 +5,10 @@ struct WeatherWidgetView: View {
     let entry: WeatherEntry
 
     @Environment(\.widgetFamily) private var family
-    @Environment(\.widgetRenderingMode) private var renderingMode
-    @Environment(\.colorScheme) private var systemColorScheme
 
     var body: some View {
         content
-            .environment(\.colorScheme, colorScheme)
-            .containerBackground(for: .widget) {
-                LinearGradient(colors: entry.scene.gradientColors, startPoint: .top, endPoint: .bottom)
-            }
-            .widgetURL(entry.url)
+            .widgetChrome(scene: entry.scene, url: entry.url)
     }
 
     @ViewBuilder
@@ -37,10 +31,5 @@ struct WeatherWidgetView: View {
                 }
             }
         }
-    }
-
-    private var colorScheme: ColorScheme {
-        guard renderingMode == .fullColor else { return systemColorScheme }
-        return entry.scene == .snow ? .light : .dark
     }
 }

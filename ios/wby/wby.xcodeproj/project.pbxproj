@@ -72,6 +72,7 @@
 				Models/MapOverlay.swift,
 				"Models/MKMapItem+Display.swift",
 				Models/NumberText.swift,
+				Models/PrecipitationNowcast.swift,
 				Models/SmartSymbol.swift,
 				Models/Sun.swift,
 				Models/TemperatureColor.swift,

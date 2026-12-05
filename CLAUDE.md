@@ -108,7 +108,7 @@ the override, so `.dev.yml` is self-contained.
 - `WeatherMapViewModel` drives the UIKit `MKMapView` bridge for the map; overlays are rendered through `TemperatureMetalRenderer`
 - `APIDay`: parses and formats the API's `yyyy-MM-dd` days in the place time zone, independent of device calendar and locale
 - `SmartSymbol`: maps FMI SmartSymbol codes (1-77, 100+ for night) to SF Symbols
-- Widgets (`wbyWidget/`, target `wbyWidgetExtension`, iOS only): small/medium/large home-screen and circular/rectangular/inline lock screen widgets, one widget kind with an App Intent location picker (current location or a favorite). The extension compiles a hand-picked list of `wby/` files (the "Exceptions for wby folder in wbyWidgetExtension" set in the pbxproj) and has its own Inject Keys.plist phase. App and widget share the App Group `group.fi.yusif.wby`: `favorites.json` lives in its container on iOS (moved from Documents on first launch), and `SharedLocationCache` holds the last GPS fix + place name. Widget taps open `wby://location/<gps|uuid>`, handled by `ContentView.onOpenURL`
+- Widgets (`wbyWidget/`, target `wbyWidgetExtension`, iOS only): a Weather widget (small/medium/large home screen, circular/rectangular/inline lock screen) and a Next-Hour Precipitation widget (small/medium, rectangular/inline; summary + 60-min radar nowcast chart, one timeline entry per 5 min), both with the same App Intent location picker (current location or a favorite). The extension compiles a hand-picked list of `wby/` files (the "Exceptions for wby folder in wbyWidgetExtension" set in the pbxproj) and has its own Inject Keys.plist phase. App and widget share the App Group `group.fi.yusif.wby`: `favorites.json` lives in its container on iOS (moved from Documents on first launch), and `SharedLocationCache` holds the last GPS fix + place name. Widget taps open `wby://location/<gps|uuid>`, handled by `ContentView.onOpenURL`
 - No third-party dependencies
 
 ### macOS Architecture
@@ -201,7 +201,9 @@ report.html` compares the pairs. After new frames land the server POSTs gribsvc
 `nowcast_rr_*` frames out to +75min in the same encoding.
 `/v1/map/precipitation/observed` serves past scrubber frames and
 `/v1/map/precipitation/nowcast` future ones; clients render both client-side
-like the 12h forecast.
+like the 12h forecast. `/v1/precipitation/nowcast?lat&lon` samples the same
+cached frames at one place (3×3-cell mean, mm/h): the newest observed frame,
+then 5-min nowcast steps out to +60 min, for the next-hour precipitation widget.
 
 ### Timeseries (data.fmi.fi)
 
