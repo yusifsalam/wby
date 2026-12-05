@@ -25,6 +25,8 @@ type WeatherService interface {
 	GetClimateNormals(ctx context.Context, lat, lon float64, currentTemp *float64) (*weather.Station, float64, []weather.ClimateNormal, weather.InterpolatedNormal, error)
 	GetDailyClimateNormals(ctx context.Context, lat, lon float64, currentTemp *float64, now time.Time) (*weather.DailyNormalsResult, error)
 	GetLeaderboard(ctx context.Context, lat, lon float64, timeframe string) ([]weather.LeaderboardEntry, error)
+	GetAurora(ctx context.Context, lat, lon float64) (*weather.AuroraResponse, error)
+	GetAuroraMap(ctx context.Context) (*weather.AuroraMap, error)
 }
 
 type Handler struct {
@@ -48,6 +50,8 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/climate-normals", h.getClimateNormals)
 	mux.HandleFunc("GET /v1/climate-normals/daily", h.getDailyClimateNormals)
 	mux.HandleFunc("GET /v1/leaderboard", h.getLeaderboard)
+	mux.HandleFunc("GET /v1/aurora", h.getAurora)
+	mux.HandleFunc("GET /v1/map/aurora", h.getAuroraMap)
 	mux.HandleFunc("GET /health", h.health)
 	mux.HandleFunc("GET /health/ready", h.ready)
 }

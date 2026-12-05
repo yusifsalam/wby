@@ -295,6 +295,9 @@ func TestParseHourlyForecast(t *testing.T) {
 	if result[0].CloudCover == nil {
 		t.Error("expected hourly cloud_cover to be set")
 	}
+	if result[0].LowCloud == nil || *result[0].LowCloud > *result[0].CloudCover {
+		t.Errorf("expected hourly middle-and-low cloud at most the total, got %v / %v", result[0].LowCloud, result[0].CloudCover)
+	}
 	if result[0].PoP == nil {
 		t.Error("expected hourly pop to be set")
 	}

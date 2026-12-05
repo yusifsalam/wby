@@ -89,3 +89,11 @@ func (f fakeWeatherService) GetDailyClimateNormals(ctx context.Context, lat, lon
 func (f fakeWeatherService) GetLeaderboard(ctx context.Context, lat, lon float64, timeframe string) ([]weather.LeaderboardEntry, error) {
 	panic("not used in this test")
 }
+
+func (f fakeWeatherService) GetAurora(ctx context.Context, lat, lon float64) (*weather.AuroraResponse, error) {
+	panic("not used in this test")
+}
+
+func (f fakeWeatherService) GetAuroraMap(ctx context.Context) (*weather.AuroraMap, error) {
+	panic("not used in this test")
+}

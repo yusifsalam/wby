@@ -399,6 +399,7 @@ func ParseHourlyForecast(data []byte, limit int) ([]weather.HourlyForecast, erro
 		gust    *float64
 		press   *float64
 		cloud   *float64
+		lowCld  *float64
 		pop     *float64
 	}
 	byTime := make(map[time.Time]*hourlyPoint)
@@ -443,6 +444,8 @@ func ParseHourlyForecast(data []byte, limit int) ([]weather.HourlyForecast, erro
 				p.press = val
 			case "totalcloudcover":
 				p.cloud = val
+			case "middleandlowcloudcover":
+				p.lowCld = val
 			case "pop":
 				p.pop = val
 			}
@@ -479,6 +482,7 @@ func ParseHourlyForecast(data []byte, limit int) ([]weather.HourlyForecast, erro
 			WindGust:    p.gust,
 			Pressure:    p.press,
 			CloudCover:  p.cloud,
+			LowCloud:    p.lowCld,
 			PoP:         p.pop,
 		})
 	}

@@ -107,6 +107,7 @@ the override, so `.dev.yml` is self-contained.
 - `ContentView`: horizontal pager of `WeatherPageView`s (GPS page + favorites); each page loads its own weather; individual cards in `Views/Card/`
 - `WeatherMapViewModel` drives the UIKit `MKMapView` bridge for the map; overlays are rendered through `TemperatureMetalRenderer`
 - `APIDay`: parses and formats the API's `yyyy-MM-dd` days in the place time zone, independent of device calendar and locale
+- `AuroraCard`: `/v1/aurora` chance now and per night, hidden when no darkness is coming (midnight sun); its detail charts the station's R-index
 - `SmartSymbol`: maps FMI SmartSymbol codes (1-77, 100+ for night) to SF Symbols
 - Widgets (`wbyWidget/`, target `wbyWidgetExtension`, multiplatform: embedded in both `wby` and `wbyMac`): a Weather widget (small/medium/large home screen, circular/rectangular/inline lock screen; on macOS small/medium/large/extra large, where extra large adds the next-hour radar nowcast and refreshes on the precipitation widget's 5-min schedule) and a Next-Hour Precipitation widget (small/medium, rectangular/inline; summary + 60-min radar nowcast chart, one timeline entry per 5 min), both with the same App Intent location picker (current location or a favorite). The extension compiles a hand-picked list of `wby/` files (the "Exceptions for wby folder in wbyWidgetExtension" set in the pbxproj) and has its own Inject Keys.plist phase; it defines `WIDGET_EXTENSION`, so shared views with Mac-app-only styling use `#if os(macOS) && !WIDGET_EXTENSION`. Accessory views are `#if os(iOS)`. App and widget share the App Group `group.fi.yusif.wby` on both platforms: `favorites.json` lives in its container (moved from Documents on first launch), and `SharedLocationCache` holds the last GPS fix + place name. Widget taps open `wby://location/<gps|uuid>`, handled by `ContentView.onOpenURL` on iOS and `AppModel.open(_:)` on macOS
 - No third-party dependencies
@@ -141,6 +142,7 @@ Migrations in `server/migrations/` (numbered SQL files, applied sequentially by 
 - `observations` — foreign key to stations, timestamped weather parameters + `extra` JSONB
 - `forecasts` — keyed by grid lat/lon + date, 20+ forecast parameter columns
 - `hourly_forecasts` — keyed by grid lat/lon + forecast time
+- `aurora_rindex` — FMI R-index per magnetometer station and 5-min mark, kept a week
 - `climate_normals` — FMI's published monthly 1991–2020 normals (`cmd/import-normals`), served by `/v1/climate-normals`
 - `daily_climate_normals` — per calendar day (month+day, incl. 29 Feb): temperature avg/high/low, feels-like avg/high/low (wind chill from hourly temp+wind), wind avg, daily max gust, humidity, precipitation mm, wet-day share (≥0.1 mm), snow depth, plus 24-hour UTC curves for temp/feels-like/wind/humidity. Computed from station history by `cmd/import-daily-normals` (`-from-climate-normals` covers every station with official monthly normals, ~102 of 106; stations with hourly params get the curves, from ~2000 at best, hourly precip only from 2012 so precip stays daily). Hourly-derived normals need ≥10 years of record; daily fields need half the period. Where FMI's hourly product covers a station only briefly (e.g. Pirkkala from 2019) the importer falls back to the raw 10-minute query at a one-hour step (temperature, humidity, wind; no gusts), after a one-week probe for wind. Raw FMI observations are cached as one CSV per calendar year under `data/fmi-observations/<fmisid>/{daily,hourly,hourly-instant}/<year>.csv` (gitignored; a year file is written after every fetch, empty when FMI returned nothing or the wind probe failed, so its presence alone means "fetched"), so reruns and overlapping periods fetch only the years missing on disk. Older per-period files (`daily-1991-2020.csv` etc.) are split into year files the first time a station is imported. Each row also carries the station's record length in year-equivalents (`daily_years`, `hourly_years`); `/v1/climate-normals/daily` picks the station within 50 km by distance plus 3 km per missing year of daily record, and when that station has no hourly curves for the day borrows them from the best hourly-covered station, rebased to the primary's daily mean (`hourly_station` in the response). Rows imported before migration 011 rank as zero coverage, i.e. by distance only, until re-imported. The endpoint also returns a `precipitation` block: observed mm so far today and month-to-date (hourly `PRA_PT1H_ACC` from FMI since the 1st, cached per station-hour) against the daily normals summed over the same days. The app prefers the daily card and falls back to the monthly one only where no daily normals exist.
 
@@ -205,6 +207,30 @@ report.html` compares the pairs. After new frames land the server POSTs gribsvc
 like the 12h forecast. `/v1/precipitation/nowcast?lat&lon` samples the same
 cached frames at one place (3×3-cell mean, mm/h): the newest observed frame,
 then 5-min nowcast steps out to +60 min, for the next-hour precipitation widget.
+
+### Aurora (`AURORA_FETCH_ENABLE=1`)
+
+`/v1/aurora?lat&lon` combines three keyless sources, each rated on Yr's scale
+(none/low/medium/high/very_high) as `activity`, and as `chance` after the sky:
+the sun 6° below the horizon at least (one step off above −12°), middle-and-low
+cloud under 60% (one step off up to 90%, none beyond).
+
+- **Now**: FMI's R-index, computed by the server (`internal/aurora/rindex.go`)
+  from the open WFS `fmi::observations::magnetometer::simple` 10-s data, every
+  5 min, into `aurora_rindex` (6 h catch-up after a gap). Formula, thresholds and
+  per-station quiet constants match FMI's R-index service
+  (`space.fmi.fi/image/realtime/SSA/r-index/`) to about ±1 at 10 stations
+  (Sodankylä, Muonio and Nurmijärvi are not in open data); FMI despikes some
+  bursts the open data keeps. A place interpolates the stations just south and
+  north of it in dipole geomagnetic latitude.
+- **Next hour**: NOAA SWPC OVATION (`/json/ovation_aurora_latest.json`, every
+  10 min, held in memory), under 5% counts as none. `/v1/map/aurora` serves it
+  over Finland as a 0.1° grid in the precipitation-grid shape, each cell faded
+  by darkness (none above −6° sun, all from −12°); clients render it as the
+  single-frame `aurora` map layer.
+- **Nights**: NOAA's 3-day Kp forecast (hourly, in memory) against Yr's Kp
+  threshold for the place's geomagnetic latitude; each night runs noon to noon
+  local and is rated by its best dark hour.
 
 ### Timeseries (data.fmi.fi)
 

@@ -53,6 +53,9 @@ type Config struct {
 	RadarGridStep      int
 	RadarFrameSpan     time.Duration
 	RadarFetchEnable   bool
+
+	NOAASWPCURL       string
+	AuroraFetchEnable bool
 }
 
 // Load reads the configuration from the environment. It returns every
@@ -109,6 +112,9 @@ func Load() (Config, error) {
 		RadarGridStep:      l.positiveInt("RADAR_GRID_STEP", 1),
 		RadarFrameSpan:     time.Duration(l.positiveInt("RADAR_FRAME_SPAN_MINUTES", 70)) * time.Minute,
 		RadarFetchEnable:   l.boolean("RADAR_FETCH_ENABLE"),
+
+		NOAASWPCURL:       l.url("NOAA_SWPC_URL", "https://services.swpc.noaa.gov"),
+		AuroraFetchEnable: l.boolean("AURORA_FETCH_ENABLE"),
 	}
 	if cfg.RadarCompareSource != "" && cfg.RadarCompareSource == cfg.RadarSource {
 		l.fail("RADAR_COMPARE_SOURCE", "%q is already RADAR_SOURCE", cfg.RadarCompareSource)
@@ -143,6 +149,7 @@ func (c Config) LogValue() slog.Value {
 		slog.Bool("radar_fetch", c.RadarFetchEnable),
 		slog.String("radar_source", c.RadarSource),
 		slog.String("radar_compare_source", c.RadarCompareSource),
+		slog.Bool("aurora_fetch", c.AuroraFetchEnable),
 	)
 }
 

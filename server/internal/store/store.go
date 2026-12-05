@@ -548,17 +548,17 @@ func (s *Store) UpsertHourlyForecasts(ctx context.Context, gridLat, gridLon floa
 			`INSERT INTO hourly_forecasts (
 				grid_lat, grid_lon, forecast_time, fetched_at,
 				temperature, wind_speed, wind_direction, humidity, precipitation_1h, symbol, uv_cumulated,
-				wind_gust, pressure, cloud_cover, pop, feels_like, visibility
+				wind_gust, pressure, cloud_cover, pop, feels_like, visibility, middle_and_low_cloud_cover
 			)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
 			 ON CONFLICT (grid_lat, grid_lon, forecast_time) DO UPDATE SET
 			   fetched_at = $4, temperature = $5, wind_speed = $6, wind_direction = $7,
 			   humidity = $8, precipitation_1h = $9, symbol = $10, uv_cumulated = $11,
 			   wind_gust = $12, pressure = $13, cloud_cover = $14, pop = $15, feels_like = $16,
-			   visibility = COALESCE($17, hourly_forecasts.visibility)`,
+			   visibility = COALESCE($17, hourly_forecasts.visibility), middle_and_low_cloud_cover = $18`,
 			gridLat, gridLon, h.Time, fetchedAt,
 			h.Temperature, h.WindSpeed, h.WindDir, h.Humidity, h.Precip1h, h.Symbol, h.UVCumulated,
-			h.WindGust, h.Pressure, h.CloudCover, h.PoP, h.FeelsLike, h.Visibility,
+			h.WindGust, h.Pressure, h.CloudCover, h.PoP, h.FeelsLike, h.Visibility, h.LowCloud,
 		)
 	}
 	br := s.pool.SendBatch(ctx, batch)
@@ -593,7 +593,7 @@ func (s *Store) GetHourlyForecasts(ctx context.Context, gridLat, gridLon float64
 	}
 	rows, err := s.pool.Query(ctx,
 		`SELECT forecast_time, fetched_at, temperature, wind_speed, wind_direction, humidity, precipitation_1h, symbol, uv_cumulated,
-		        wind_gust, pressure, cloud_cover, pop, feels_like, visibility
+		        wind_gust, pressure, cloud_cover, pop, feels_like, visibility, middle_and_low_cloud_cover
 		 FROM hourly_forecasts
 		 WHERE grid_lat = $1 AND grid_lon = $2 AND forecast_time >= $3
 		 ORDER BY forecast_time
@@ -610,7 +610,7 @@ func (s *Store) GetHourlyForecasts(ctx context.Context, gridLat, gridLon float64
 		var h weather.HourlyForecast
 		if err := rows.Scan(
 			&h.Time, &h.FetchedAt, &h.Temperature, &h.WindSpeed, &h.WindDir, &h.Humidity, &h.Precip1h, &h.Symbol, &h.UVCumulated,
-			&h.WindGust, &h.Pressure, &h.CloudCover, &h.PoP, &h.FeelsLike, &h.Visibility,
+			&h.WindGust, &h.Pressure, &h.CloudCover, &h.PoP, &h.FeelsLike, &h.Visibility, &h.LowCloud,
 		); err != nil {
 			return nil, err
 		}

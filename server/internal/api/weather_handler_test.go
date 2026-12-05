@@ -185,6 +185,14 @@ func (s weatherServiceStub) GetLeaderboard(ctx context.Context, lat, lon float64
 	panic("not used in this test")
 }
 
+func (s weatherServiceStub) GetAurora(ctx context.Context, lat, lon float64) (*weather.AuroraResponse, error) {
+	panic("not used in this test")
+}
+
+func (s weatherServiceStub) GetAuroraMap(ctx context.Context) (*weather.AuroraMap, error) {
+	panic("not used in this test")
+}
+
 func TestGetWeather_NamesBorrowedValuesAndFeelsLike(t *testing.T) {
 	feels := -5.0
 	current := weather.CurrentWeather{

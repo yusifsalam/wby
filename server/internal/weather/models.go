@@ -127,6 +127,7 @@ type HourlyForecast struct {
 	WindGust    *float64 // HourlyMaximumGust, m/s
 	Pressure    *float64 // hPa
 	CloudCover  *float64 // TotalCloudCover, %
+	LowCloud    *float64 // MiddleAndLowCloudCover, %
 	PoP         *float64 // probability of precipitation, %
 	Visibility  *float64 // Harmonie visibility, m
 }

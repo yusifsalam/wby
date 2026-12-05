@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+
+	"wby/internal/aurora"
 )
 
 // Finland coverage bbox — must match the WFS observation query bounds in
@@ -113,6 +115,9 @@ type Service struct {
 
 	visibilityForecast      VisibilityForecastFetcher
 	observedVisibilityCache *Cache[*ObservedVisibility]
+
+	auroraStore AuroraStore
+	auroraFeed  *aurora.Feed
 
 	gribFile            string
 	nowcastFailingSince atomic.Int64
@@ -308,17 +313,9 @@ func (s *Service) GetHourlyForecast(ctx context.Context, lat, lon float64) (*Hou
 	}
 
 	gridLat, gridLon := snapToGrid(lat, lon)
-	_, timezone, err := s.getForecast(ctx, gridLat, gridLon)
+	hourly, timezone, err := s.placeHourly(ctx, gridLat, gridLon)
 	if err != nil {
-		if ctx.Err() != nil {
-			return nil, fmt.Errorf("forecast: %w", err)
-		}
-		slog.Warn("daily forecast unavailable, using the known place timezone", "err", err, "lat", gridLat, "lon", gridLon)
-		timezone = s.cachedTimezoneForKey(fmt.Sprintf("%.2f,%.2f", gridLat, gridLon))
-	}
-	hourly, err := s.getHourlyForecast(ctx, gridLat, gridLon, timezone)
-	if err != nil {
-		return nil, fmt.Errorf("hourly forecast: %w", err)
+		return nil, err
 	}
 	fetchedAt := oldestFetchedAt(nil, hourly)
 	if uvPoints, _ := s.getUVData(ctx, gridLat, gridLon, timezone); len(uvPoints) > 0 {

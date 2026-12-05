@@ -15,10 +15,12 @@ import (
 	_ "time/tzdata"
 
 	"wby/internal/api"
+	"wby/internal/aurora"
 	"wby/internal/config"
 	"wby/internal/fetcher"
 	"wby/internal/fmi"
 	"wby/internal/grib"
+	"wby/internal/noaa"
 	"wby/internal/store"
 	"wby/internal/weather"
 )
@@ -29,6 +31,7 @@ const (
 	// service reports itself not ready.
 	maxObservationAge = 30 * time.Minute
 	maxRadarFrameAge  = 20 * time.Minute
+	maxRIndexAge      = 20 * time.Minute
 
 	forecastPruneInterval = time.Hour
 )
@@ -122,9 +125,19 @@ func run(logger *slog.Logger) error {
 		})
 	}
 
+	var auroraFetcher *fetcher.AuroraFetcher
+	if cfg.AuroraFetchEnable {
+		feed := &aurora.Feed{}
+		svc.SetAurora(db, feed)
+		auroraFetcher = fetcher.NewAuroraFetcher(fmiClient, db, noaa.NewClient(cfg.NOAASWPCURL), feed)
+		start("aurora-rindex", auroraFetcher.RunRIndexLoop)
+		start("aurora-ovation", auroraFetcher.RunOvationLoop)
+		start("aurora-kp", auroraFetcher.RunKpLoop)
+	}
+
 	mux := http.NewServeMux()
 	handler := api.NewHandler(svc)
-	handler.SetHealthChecks(healthChecks(cfg, db, f, svc)...)
+	handler.SetHealthChecks(healthChecks(cfg, db, f, svc, auroraFetcher)...)
 	handler.RegisterRoutes(mux)
 
 	srv := &http.Server{
@@ -187,7 +200,7 @@ func run(logger *slog.Logger) error {
 	return runErr
 }
 
-func healthChecks(cfg config.Config, db *store.Store, f *fetcher.Fetcher, svc *weather.Service) []api.HealthCheck {
+func healthChecks(cfg config.Config, db *store.Store, f *fetcher.Fetcher, svc *weather.Service, a *fetcher.AuroraFetcher) []api.HealthCheck {
 	checks := []api.HealthCheck{
 		{
 			Name:     "database",
@@ -221,6 +234,14 @@ func healthChecks(cfg config.Config, db *store.Store, f *fetcher.Fetcher, svc *w
 			Name: "radar",
 			Probe: func(context.Context) api.HealthResult {
 				return api.FreshnessResult(svc.NewestRadarGridAt(), maxRadarFrameAge, time.Now())
+			},
+		})
+	}
+	if a != nil {
+		checks = append(checks, api.HealthCheck{
+			Name: "aurora",
+			Probe: func(context.Context) api.HealthResult {
+				return api.FreshnessResult(a.NewestRIndexAt(), maxRIndexAge, time.Now())
 			},
 		})
 	}
