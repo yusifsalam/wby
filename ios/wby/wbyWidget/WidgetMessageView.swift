@@ -9,7 +9,7 @@ struct WidgetMessageView: View {
         VStack(alignment: .leading, spacing: 6) {
             WidgetLocationLabel(entry: entry)
             Spacer(minLength: 0)
-            Image(systemName: symbolName)
+            Image(systemName: problem.symbolName)
                 .font(.title2)
                 .foregroundStyle(.secondary)
             Text(problem.message)
@@ -18,14 +18,6 @@ struct WidgetMessageView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    private var symbolName: String {
-        switch problem {
-        case .locationUnavailable: "location.slash"
-        case .locationRemoved: "mappin.slash"
-        case .weatherUnavailable: "icloud.slash"
-        }
     }
 }
 

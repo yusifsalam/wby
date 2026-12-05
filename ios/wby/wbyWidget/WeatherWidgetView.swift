@@ -19,13 +19,22 @@ struct WeatherWidgetView: View {
 
     @ViewBuilder
     private var content: some View {
-        if let problem = entry.problem {
-            WidgetMessageView(entry: entry, problem: problem)
-        } else {
-            switch family {
-            case .systemMedium: MediumWeatherView(entry: entry)
-            case .systemLarge: LargeWeatherView(entry: entry)
-            default: SmallWeatherView(entry: entry)
+        switch family {
+        case .accessoryCircular:
+            AccessoryCircularWeatherView(entry: entry)
+        case .accessoryRectangular:
+            AccessoryRectangularWeatherView(entry: entry)
+        case .accessoryInline:
+            AccessoryInlineWeatherView(entry: entry)
+        default:
+            if let problem = entry.problem {
+                WidgetMessageView(entry: entry, problem: problem)
+            } else {
+                switch family {
+                case .systemMedium: MediumWeatherView(entry: entry)
+                case .systemLarge: LargeWeatherView(entry: entry)
+                default: SmallWeatherView(entry: entry)
+                }
             }
         }
     }

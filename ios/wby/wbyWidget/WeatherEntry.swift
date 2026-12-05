@@ -23,6 +23,22 @@ enum WidgetProblem: Error {
         case .weatherUnavailable: "Weather unavailable"
         }
     }
+
+    var shortMessage: String {
+        switch self {
+        case .locationUnavailable: "Location needed"
+        case .locationRemoved: "Location removed"
+        case .weatherUnavailable: "No weather data"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .locationUnavailable: "location.slash"
+        case .locationRemoved: "mappin.slash"
+        case .weatherUnavailable: "icloud.slash"
+        }
+    }
 }
 
 struct WeatherEntry: TimelineEntry {
