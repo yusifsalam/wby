@@ -12,9 +12,9 @@ import (
 
 var ErrWarningsDisabled = errors.New("warnings not available")
 
-// marineWarningRadius is how far from a sea area a place still gets that
+// MarineWarningRadius is how far from a sea area a place still gets that
 // area's marine warnings, in meters.
-const marineWarningRadius = 10_000
+const MarineWarningRadius = 10_000
 
 type WarningsStore interface {
 	WarningsAt(ctx context.Context, lat, lon, marineRadius float64) ([]warnings.PlaceWarning, error)
@@ -50,7 +50,7 @@ func (s *Service) GetWarnings(ctx context.Context, lat, lon float64) (*WarningsR
 	if s.warningsStore == nil {
 		return nil, ErrWarningsDisabled
 	}
-	list, err := s.warningsStore.WarningsAt(ctx, lat, lon, marineWarningRadius)
+	list, err := s.warningsStore.WarningsAt(ctx, lat, lon, MarineWarningRadius)
 	if err != nil {
 		return nil, fmt.Errorf("warnings: %w", err)
 	}

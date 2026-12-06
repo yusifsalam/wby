@@ -2,6 +2,12 @@ package config
 
 import (
 	"bytes"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/pem"
 	"log/slog"
 	"strings"
 	"testing"
@@ -16,6 +22,7 @@ func setValidEnv(t *testing.T) {
 		"FORECAST_CACHE_TTL_MINUTES", "GRIB_INTERVAL_MINUTES", "GRIBSVC_URL",
 		"RADAR_SOURCE", "RADAR_COMPARE_SOURCE", "RADAR_S3_URL", "RADAR_ZR_A", "RADAR_ZR_B",
 		"AURORA_FETCH_ENABLE", "NOAA_SWPC_URL", "WARNINGS_FETCH_ENABLE", "FMI_ALERTS_URL", "AIR_QUALITY_FETCH_ENABLE",
+		"PUSH_ENABLE", "APNS_KEY", "APNS_KEY_ID", "APNS_TEAM_ID", "APNS_TOPIC",
 	} {
 		t.Setenv(key, "")
 	}
@@ -131,5 +138,74 @@ func TestLogValueLeavesOutCredentials(t *testing.T) {
 		if !strings.Contains(logged, want) {
 			t.Errorf("startup log lacks %s: %s", want, logged)
 		}
+	}
+}
+
+func testAPNSKey(t *testing.T) string {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	der, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return base64.StdEncoding.EncodeToString(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))
+}
+
+func TestLoadPush(t *testing.T) {
+	setValidEnv(t)
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.PushEnable || cfg.APNSKey != nil || cfg.APNSTopic != "fi.yusif.wby" {
+		t.Errorf("push defaults: enable %v, key %v, topic %q", cfg.PushEnable, cfg.APNSKey != nil, cfg.APNSTopic)
+	}
+
+	key := testAPNSKey(t)
+	t.Setenv("PUSH_ENABLE", "1")
+	t.Setenv("APNS_KEY", key)
+	t.Setenv("APNS_KEY_ID", " ABC123DEFG ")
+	t.Setenv("APNS_TEAM_ID", "TEAM123456")
+	t.Setenv("APNS_TOPIC", "fi.example.app")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.PushEnable || cfg.APNSKey == nil || cfg.APNSKeyID != "ABC123DEFG" || cfg.APNSTeamID != "TEAM123456" || cfg.APNSTopic != "fi.example.app" {
+		t.Errorf("push settings: %v %v %q %q %q", cfg.PushEnable, cfg.APNSKey != nil, cfg.APNSKeyID, cfg.APNSTeamID, cfg.APNSTopic)
+	}
+
+	var out bytes.Buffer
+	slog.New(slog.NewJSONHandler(&out, nil)).Info("configuration loaded", "config", cfg)
+	if strings.Contains(out.String(), key[:24]) || !strings.Contains(out.String(), `"push":true`) {
+		t.Errorf("startup log: %s", out.String())
+	}
+}
+
+func TestLoadPushNeedsItsKey(t *testing.T) {
+	setValidEnv(t)
+	t.Setenv("PUSH_ENABLE", "1")
+	_, err := Load()
+	for _, key := range []string{"APNS_KEY:", "APNS_KEY_ID", "APNS_TEAM_ID"} {
+		if err == nil || !strings.Contains(err.Error(), key) {
+			t.Errorf("err = %v, want %s named", err, key)
+		}
+	}
+
+	t.Setenv("APNS_KEY", "bm90IGEga2V5")
+	t.Setenv("APNS_KEY_ID", "ABC123DEFG")
+	t.Setenv("APNS_TEAM_ID", "TEAM123456")
+	_, err = Load()
+	if err == nil || !strings.Contains(err.Error(), "APNS_KEY") || strings.Contains(err.Error(), "bm90IGEga2V5") {
+		t.Errorf("err = %v, want an APNS_KEY error that does not repeat the value", err)
+	}
+
+	setValidEnv(t)
+	t.Setenv("APNS_KEY", "bm90IGEga2V5")
+	if _, err := Load(); err != nil {
+		t.Errorf("an unused APNS_KEY stopped the load: %v", err)
 	}
 }

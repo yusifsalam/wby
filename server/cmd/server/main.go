@@ -15,12 +15,14 @@ import (
 	_ "time/tzdata"
 
 	"wby/internal/api"
+	"wby/internal/apns"
 	"wby/internal/aurora"
 	"wby/internal/config"
 	"wby/internal/fetcher"
 	"wby/internal/fmi"
 	"wby/internal/grib"
 	"wby/internal/noaa"
+	"wby/internal/push"
 	"wby/internal/store"
 	"wby/internal/warnings"
 	"wby/internal/weather"
@@ -83,6 +85,11 @@ func run(logger *slog.Logger) error {
 		svc.SetRadarPrecipitationSource(radarGrib)
 	}
 
+	var notifier *push.Notifier
+	if cfg.PushEnable {
+		notifier = push.NewNotifier(db, apns.New(cfg.APNSKey, cfg.APNSKeyID, cfg.APNSTeamID, cfg.APNSTopic), svc)
+	}
+
 	f := fetcher.New(fmiClient, db)
 	var loops sync.WaitGroup
 	start := func(name string, loop func(context.Context)) {
@@ -124,6 +131,9 @@ func run(logger *slog.Logger) error {
 			}, func(ctx context.Context) {
 				svc.WarmRadarGrids(ctx)
 				svc.WarmNowcastGrids(ctx)
+				if notifier != nil {
+					notifier.Rain(ctx)
+				}
 			})
 		})
 	}
@@ -133,6 +143,9 @@ func run(logger *slog.Logger) error {
 		feed := &aurora.Feed{}
 		svc.SetAurora(db, feed)
 		auroraFetcher = fetcher.NewAuroraFetcher(fmiClient, db, noaa.NewClient(cfg.NOAASWPCURL), feed)
+		if notifier != nil {
+			auroraFetcher.OnRIndex(notifier.Aurora)
+		}
 		start("aurora-rindex", auroraFetcher.RunRIndexLoop)
 		start("aurora-ovation", auroraFetcher.RunOvationLoop)
 		start("aurora-kp", auroraFetcher.RunKpLoop)
@@ -142,7 +155,11 @@ func run(logger *slog.Logger) error {
 	if cfg.WarningsFetchEnable {
 		warningsFeed = &warnings.Feed{}
 		svc.SetWarnings(db, warningsFeed)
-		start("warnings", fetcher.NewWarningsFetcher(fmi.NewCAPClient(cfg.FMIAlertsURL), db, warningsFeed).RunLoop)
+		warningsFetcher := fetcher.NewWarningsFetcher(fmi.NewCAPClient(cfg.FMIAlertsURL), db, warningsFeed)
+		if notifier != nil {
+			warningsFetcher.OnChecked(notifier.Warnings)
+		}
+		start("warnings", warningsFetcher.RunLoop)
 	}
 
 	var airQualityFetcher *fetcher.AirQualityFetcher
@@ -152,8 +169,15 @@ func run(logger *slog.Logger) error {
 		start("air-quality", airQualityFetcher.RunLoop)
 	}
 
+	if notifier != nil {
+		start("push", notifier.Run)
+	}
+
 	mux := http.NewServeMux()
 	handler := api.NewHandler(svc)
+	if notifier != nil {
+		handler.SetPush(db)
+	}
 	handler.SetHealthChecks(healthChecks(cfg, db, f, svc, auroraFetcher, warningsFeed, airQualityFetcher)...)
 	handler.RegisterRoutes(mux)
 

@@ -147,6 +147,66 @@ func (s *Service) GetAurora(ctx context.Context, lat, lon float64) (*AuroraRespo
 	return resp, nil
 }
 
+// RecentRIndex returns the R-index values fresh enough to rate the aurora
+// now.
+func (s *Service) RecentRIndex(ctx context.Context) ([]aurora.RValue, error) {
+	if s.auroraStore == nil {
+		return nil, ErrAuroraDisabled
+	}
+	values, err := s.auroraStore.RIndexSince(ctx, time.Now().Add(-maxRIndexAge))
+	if err != nil {
+		return nil, fmt.Errorf("r-index: %w", err)
+	}
+	return values, nil
+}
+
+// AuroraChanceNow rates the aurora chance at a place from values, the recent
+// R-index of every station. The sky is looked up only where the chance under
+// a clear sky reaches atLeast, since cloud can only lower it.
+func (s *Service) AuroraChanceNow(ctx context.Context, lat, lon float64, values []aurora.RValue, atLeast aurora.Level) (aurora.Level, error) {
+	if !inCoverage(lat, lon) {
+		return aurora.None, ErrOutOfCoverage
+	}
+	now := time.Now()
+	n := auroraNow(values, aurora.GeomagneticLatitude(lat, lon), now)
+	if n == nil {
+		return aurora.None, nil
+	}
+	sky := aurora.Sky{SunElevation: aurora.SolarElevation(now, lat, lon)}
+	if clear := sky.Chance(n.Activity); clear == aurora.None || clear < atLeast {
+		return clear, nil
+	}
+	cloud, err := s.cloudCoverNow(ctx, lat, lon, now)
+	if err != nil {
+		return aurora.None, err
+	}
+	sky.CloudCover = cloud
+	return sky.Chance(n.Activity), nil
+}
+
+// cloudCoverNow is the observed cloud cover at a place, percent, or the
+// forecast for the hour where no station nearby reports it; nil when neither
+// is known.
+func (s *Service) cloudCoverNow(ctx context.Context, lat, lon float64, now time.Time) (*float64, error) {
+	if current, err := s.currentConditions(ctx, lat, lon); err == nil {
+		if cloud := oktasPercent(current.Observation.TotalCloudCover); cloud != nil {
+			return cloud, nil
+		}
+	} else if ctx.Err() != nil {
+		return nil, err
+	}
+	gridLat, gridLon := snapToGrid(lat, lon)
+	hourly, _, err := s.placeHourly(ctx, gridLat, gridLon)
+	if err != nil {
+		if ctx.Err() != nil {
+			return nil, err
+		}
+		slog.Warn("aurora chance without cloud forecast", "err", err, "lat", gridLat, "lon", gridLon)
+		return nil, nil
+	}
+	return hourlyClouds(hourly).at(now), nil
+}
+
 // placeHourly is the place's hourly forecast with its timezone.
 func (s *Service) placeHourly(ctx context.Context, gridLat, gridLon float64) ([]HourlyForecast, string, error) {
 	_, timezone, err := s.getForecast(ctx, gridLat, gridLon)

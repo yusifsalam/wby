@@ -1,6 +1,7 @@
 package config
 
 import (
+	"crypto/ecdsa"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -11,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"wby/internal/apns"
 )
 
 type Config struct {
@@ -61,6 +64,12 @@ type Config struct {
 	WarningsFetchEnable bool
 
 	AirQualityFetchEnable bool
+
+	PushEnable bool
+	APNSKey    *ecdsa.PrivateKey
+	APNSKeyID  string
+	APNSTeamID string
+	APNSTopic  string
 }
 
 // Load reads the configuration from the environment. It returns every
@@ -125,6 +134,20 @@ func Load() (Config, error) {
 		WarningsFetchEnable: l.boolean("WARNINGS_FETCH_ENABLE"),
 
 		AirQualityFetchEnable: l.boolean("AIR_QUALITY_FETCH_ENABLE"),
+
+		PushEnable: l.boolean("PUSH_ENABLE"),
+		APNSKeyID:  strings.TrimSpace(os.Getenv("APNS_KEY_ID")),
+		APNSTeamID: strings.TrimSpace(os.Getenv("APNS_TEAM_ID")),
+		APNSTopic:  getEnv("APNS_TOPIC", "fi.yusif.wby"),
+	}
+	if cfg.PushEnable {
+		cfg.APNSKey = l.apnsKey("APNS_KEY")
+		if cfg.APNSKeyID == "" {
+			l.fail("APNS_KEY_ID", "is required with PUSH_ENABLE")
+		}
+		if cfg.APNSTeamID == "" {
+			l.fail("APNS_TEAM_ID", "is required with PUSH_ENABLE")
+		}
 	}
 	if cfg.RadarCompareSource != "" && cfg.RadarCompareSource == cfg.RadarSource {
 		l.fail("RADAR_COMPARE_SOURCE", "%q is already RADAR_SOURCE", cfg.RadarCompareSource)
@@ -162,6 +185,8 @@ func (c Config) LogValue() slog.Value {
 		slog.Bool("aurora_fetch", c.AuroraFetchEnable),
 		slog.Bool("warnings_fetch", c.WarningsFetchEnable),
 		slog.Bool("air_quality_fetch", c.AirQualityFetchEnable),
+		slog.Bool("push", c.PushEnable),
+		slog.String("apns_topic", c.APNSTopic),
 	)
 }
 
@@ -244,6 +269,20 @@ func (l *loader) boolean(key string) bool {
 		l.fail(key, "%q is not a boolean (use 1 or 0)", raw)
 	}
 	return v
+}
+
+func (l *loader) apnsKey(key string) *ecdsa.PrivateKey {
+	raw := os.Getenv(key)
+	if strings.TrimSpace(raw) == "" {
+		l.fail(key, "is required with PUSH_ENABLE")
+		return nil
+	}
+	parsed, err := apns.ParseKey(raw)
+	if err != nil {
+		l.fail(key, "is not an APNs auth key: %v", err)
+		return nil
+	}
+	return parsed
 }
 
 func (l *loader) url(key, fallback string) string {

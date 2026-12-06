@@ -208,3 +208,45 @@ func TestGetAurora(t *testing.T) {
 		t.Errorf("outside Finland: err = %v", err)
 	}
 }
+
+func TestAuroraChanceNow(t *testing.T) {
+	ctx := context.Background()
+	svc := NewService(&fakeStore{station: testStation}, &fakeFMI{}, time.Minute)
+	if _, err := svc.RecentRIndex(ctx); !errors.Is(err, ErrAuroraDisabled) {
+		t.Fatalf("err = %v, want ErrAuroraDisabled", err)
+	}
+
+	now := time.Now()
+	quiet := []aurora.RValue{
+		{Station: "HAN", Time: now.Add(-4 * time.Minute), R: 1},
+		{Station: "TAR", Time: now.Add(-4 * time.Minute), R: 1},
+		{Station: "KEV", Time: now.Add(-time.Hour), R: 900},
+	}
+	svc.SetAurora(fakeAuroraStore{values: quiet}, &aurora.Feed{})
+	values, err := svc.RecentRIndex(ctx)
+	if err != nil || len(values) != len(quiet) {
+		t.Fatalf("recent r-index = %v, %v", values, err)
+	}
+	if chance, err := svc.AuroraChanceNow(ctx, testLat, testLon, values, aurora.Low); err != nil || chance != aurora.None {
+		t.Errorf("quiet stations: chance %v, err %v", chance, err)
+	}
+	if chance, err := svc.AuroraChanceNow(ctx, testLat, testLon, nil, aurora.Low); err != nil || chance != aurora.None {
+		t.Errorf("no values: chance %v, err %v", chance, err)
+	}
+	if _, err := svc.AuroraChanceNow(ctx, 50, 10, values, aurora.Low); !errors.Is(err, ErrOutOfCoverage) {
+		t.Errorf("outside Finland: err = %v", err)
+	}
+
+	storm := []aurora.RValue{
+		{Station: "HAN", Time: now.Add(-4 * time.Minute), R: 5000},
+		{Station: "TAR", Time: now.Add(-4 * time.Minute), R: 5000},
+	}
+	chance, err := svc.AuroraChanceNow(ctx, testLat, testLon, storm, aurora.Low)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sky := aurora.Sky{SunElevation: aurora.SolarElevation(now, testLat, testLon)}
+	if clear := sky.Chance(aurora.VeryHigh); chance > clear {
+		t.Errorf("storm: chance %v under a sky that allows at most %v", chance, clear)
+	}
+}

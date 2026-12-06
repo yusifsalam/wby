@@ -31,6 +31,11 @@ func inCoverage(lat, lon float64) bool {
 	return lon >= finlandMinLon && lon <= finlandMaxLon && lat >= finlandMinLat && lat <= finlandMaxLat
 }
 
+// InCoverage reports whether the service has weather for a place.
+func InCoverage(lat, lon float64) bool {
+	return inCoverage(lat, lon)
+}
+
 // ErrNoStation is returned by store lookups that found no matching station.
 var ErrNoStation = errors.New("no station found")
 

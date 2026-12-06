@@ -21,14 +21,21 @@ type WarningStore interface {
 }
 
 type WarningsFetcher struct {
-	source WarningSource
-	store  WarningStore
-	feed   *warnings.Feed
-	etag   string
+	source    WarningSource
+	store     WarningStore
+	feed      *warnings.Feed
+	etag      string
+	onChecked func(context.Context)
 }
 
 func NewWarningsFetcher(source WarningSource, store WarningStore, feed *warnings.Feed) *WarningsFetcher {
 	return &WarningsFetcher{source: source, store: store, feed: feed}
+}
+
+// OnChecked sets a function to run after every check that leaves the stored
+// warnings current, whether or not the feed had changed.
+func (w *WarningsFetcher) OnChecked(fn func(context.Context)) {
+	w.onChecked = fn
 }
 
 // RunLoop keeps the stored warnings in step with FMI's feed.
@@ -56,6 +63,7 @@ func (w *WarningsFetcher) update(ctx context.Context) {
 	now := time.Now()
 	if feed == nil {
 		w.feed.SetChecked(now)
+		w.checked(ctx)
 		return
 	}
 	if err := w.store.ReplaceWarnings(ctx, feed.Alerts); err != nil {
@@ -68,4 +76,11 @@ func (w *WarningsFetcher) update(ctx context.Context) {
 		slog.Warn("warnings feed had unreadable entries", "skipped", feed.Skipped)
 	}
 	slog.Info("warnings updated", "warnings", len(feed.Alerts), "published", feed.Updated)
+	w.checked(ctx)
+}
+
+func (w *WarningsFetcher) checked(ctx context.Context) {
+	if w.onChecked != nil {
+		w.onChecked(ctx)
+	}
 }

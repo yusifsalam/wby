@@ -34,6 +34,7 @@ type WeatherService interface {
 
 type Handler struct {
 	service      WeatherService
+	push         PushRegistry
 	healthChecks []HealthCheck
 }
 
@@ -58,6 +59,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/warnings", h.getWarnings)
 	mux.HandleFunc("GET /v1/map/warnings", h.getWarningsMap)
 	mux.HandleFunc("GET /v1/air-quality", h.getAirQuality)
+	mux.HandleFunc("PUT /v1/push/device", h.putPushDevice)
 	mux.HandleFunc("GET /health", h.health)
 	mux.HandleFunc("GET /health/ready", h.ready)
 }

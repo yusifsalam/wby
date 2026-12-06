@@ -72,6 +72,37 @@ Runtime behavior (`cmd/server/main.go`):
 - **Background loops** run under `fetcher.Supervise` (restart after a panic, each cycle bounded by its interval) and are drained on SIGTERM. The observation fetch and GRIB download retry inside a cycle (2 s, 8 s, 30 s). An hourly loop deletes `hourly_forecasts` rows more than three days in the past.
 - **FMI calls** go through `internal/fmi/http.go`, which strips the API key from errors, caps response sizes, and returns a typed `*fmi.StatusError` for non-200 answers.
 
+### Push notifications (`PUSH_ENABLE=1`)
+
+The iOS app registers its APNs device token with `PUT /v1/push/device`
+(`internal/api/push.go`): the token, `sandbox` or `production`, and the places
+it follows, each with what it wants (`warning_severity`, `warning_marine`,
+`rain_start`, `rain_stop`, `aurora_level`, `summary_minute`). A registration
+replaces the device's earlier one; places outside coverage or with nothing on
+are dropped, and a device left with none is deleted. The body is not part of
+the request signature.
+
+`internal/push` decides what is due and `internal/apns` sends it (token auth:
+`APNS_KEY` is the .p8 key in base64, with `APNS_KEY_ID`, `APNS_TEAM_ID`,
+`APNS_TOPIC`). Each pass reads its targets from Postgres and records what it
+sent in `push_sent`, so passes can repeat. Text is English. A token Apple
+rejects (410, `BadDeviceToken`) deletes the device.
+
+- **Warnings**: after every check of the CAP feed. One notification per device
+  and warning (`root_id`), again only when the severity rises; marine warnings
+  only for places that ask. Registering records the warnings then in force as
+  sent.
+- **Rain**: after every radar refresh, from the point nowcast: rain starting
+  within 30 min at a dry place (two wet steps in a row), or stopping within
+  30 min and staying dry through the rest of the nowcast. Two hours at least
+  between notifications of a kind for a place.
+- **Aurora**: after every R-index cycle, when the chance now reaches the
+  place's level; once per place per night (noon to noon), one notification per
+  device naming its places.
+- **Daily summary**: checked every minute against `summary_minute` (minutes
+  after midnight, Europe/Helsinki), up to 30 min late; today's daily forecast
+  in a sentence or two.
+
 ### Shared infrastructure (`infra/`)
 
 Host-wide Caddy ingress + observability live in the top-level `infra/` stack
@@ -110,6 +141,7 @@ the override, so `.dev.yml` is self-contained.
 - `AuroraCard`: `/v1/aurora` chance now and per night, hidden when no darkness is coming (midnight sun); its detail charts the station's R-index
 - `WarningsCard`: `/v1/warnings` for the place, first on the page and hidden when there are none; its detail lists every warning in full. The map's `warnings` layer draws `/v1/map/warnings` as `MKMultiPolygon`s, one per severity (`WarningsMapOverlay`), filtered by the scrubber's hour over five days; its legend opens the list of warnings in force at that time
 - `AirQualityCard`: `/v1/air-quality` index now with a five-step meter, after the visibility/humidity pair, hidden when the endpoint has nothing; its detail lists the pollutants and charts the hourly forecast index. On macOS it is a 2×2 tile with the next 48 hours charted
+- Notifications (iOS only): `PushNotifications` (shared instance, started by the `AppDelegate` in `wbyApp.swift`) asks for permission the first time something is switched on, keeps the APNs token, and re-sends the registration whenever the per-place settings (`NotificationSettingsStore`, in `UserDefaults`), the favorites or the last GPS fix change. Settings → Notifications lists My Location and the favorites; each opens `PlaceNotificationSettingsView`, one section view per kind. The sync and the tap routing hang off `ContentView` as the `PushSync` modifier. Coordinates are sent rounded to 0.01°. A tapped notification carries `place` (`gps` or a favorite's UUID) and opens that page
 - `SmartSymbol`: maps FMI SmartSymbol codes (1-77, 100+ for night) to SF Symbols
 - Widgets (`wbyWidget/`, target `wbyWidgetExtension`, multiplatform: embedded in both `wby` and `wbyMac`): a Weather widget (small/medium/large home screen, circular/rectangular/inline lock screen; on macOS small/medium/large/extra large, where extra large adds the next-hour radar nowcast and refreshes on the precipitation widget's 5-min schedule) and a Next-Hour Precipitation widget (small/medium, rectangular/inline; summary + 60-min radar nowcast chart, one timeline entry per 5 min), both with the same App Intent location picker (current location or a favorite). The Weather widget's home-screen and Mac sizes flag the place's first warning (a triangle by the name; medium and larger add a line), and an entry's relevance rises while a warning is in effect. The extension compiles a hand-picked list of `wby/` files (the "Exceptions for wby folder in wbyWidgetExtension" set in the pbxproj) and has its own Inject Keys.plist phase; it defines `WIDGET_EXTENSION`, so shared views with Mac-app-only styling use `#if os(macOS) && !WIDGET_EXTENSION`. Accessory views are `#if !os(macOS)`, shared with the watch complications (see watchOS Architecture). App and widget share the App Group `group.fi.yusif.wby` on both platforms: `favorites.json` lives in its container (moved from Documents on first launch), and `SharedLocationCache` holds the last GPS fix + place name. Widget taps open `wby://location/<gps|uuid>`, handled by `ContentView.onOpenURL` on iOS and `AppModel.open(_:)` on macOS
 - No third-party dependencies
@@ -117,9 +149,10 @@ the override, so `.dev.yml` is self-contained.
 ### macOS Architecture
 
 `wbyMac` (macOS 26+, `ios/wby/wbyMac/`) is a second target in the same project.
-It compiles all of `wby/` except five iOS-only files (`wbyApp`, `ContentView`,
-`LocationsListView`, `WeatherMapView`, `WeatherMapUIKitBridge`; see the
-exception set in the pbxproj); platform differences in shared files go through
+It compiles all of `wby/` except eight iOS-only files (`wbyApp`, `ContentView`,
+`LocationsListView`, `WeatherMapView`, `WeatherMapUIKitBridge`,
+`PushNotifications`, `NotificationSettingsView`,
+`PlaceNotificationSettingsView`; see the exception set in the pbxproj); platform differences in shared files go through
 `Components/Platform.swift` or `#if os(...)`.
 
 - `AppModel` owns the shared services and the sidebar selection
@@ -164,6 +197,7 @@ Migrations in `server/migrations/` (numbered SQL files, applied sequentially by 
 - `aurora_rindex` — FMI R-index per magnetometer station and 5-min mark, kept a week
 - `warnings`, `warning_areas` — FMI's warnings in force or coming and their areas (PostGIS multipolygons); replaced as a whole on every feed change
 - `air_quality_stations`, `air_quality_observations` — FMI's and the municipalities' air quality stations and their hourly index and concentrations, kept two days
+- `push_devices`, `push_places`, `push_sent` — APNs device tokens, the places each follows with its notification settings, and what was sent to it (see Push notifications)
 - `climate_normals` — FMI's published monthly 1991–2020 normals (`cmd/import-normals`), served by `/v1/climate-normals`
 - `daily_climate_normals` — per calendar day (month+day, incl. 29 Feb): temperature avg/high/low, feels-like avg/high/low (wind chill from hourly temp+wind), wind avg, daily max gust, humidity, precipitation mm, wet-day share (≥0.1 mm), snow depth, plus 24-hour UTC curves for temp/feels-like/wind/humidity. Computed from station history by `cmd/import-daily-normals` (`-from-climate-normals` covers every station with official monthly normals, ~102 of 106; stations with hourly params get the curves, from ~2000 at best, hourly precip only from 2012 so precip stays daily). Hourly-derived normals need ≥10 years of record; daily fields need half the period. Where FMI's hourly product covers a station only briefly (e.g. Pirkkala from 2019) the importer falls back to the raw 10-minute query at a one-hour step (temperature, humidity, wind; no gusts), after a one-week probe for wind. Raw FMI observations are cached as one CSV per calendar year under `data/fmi-observations/<fmisid>/{daily,hourly,hourly-instant}/<year>.csv` (gitignored; a year file is written after every fetch, empty when FMI returned nothing or the wind probe failed, so its presence alone means "fetched"), so reruns and overlapping periods fetch only the years missing on disk. Older per-period files (`daily-1991-2020.csv` etc.) are split into year files the first time a station is imported. Each row also carries the station's record length in year-equivalents (`daily_years`, `hourly_years`); `/v1/climate-normals/daily` picks the station within 50 km by distance plus 3 km per missing year of daily record, and when that station has no hourly curves for the day borrows them from the best hourly-covered station, rebased to the primary's daily mean (`hourly_station` in the response). Rows imported before migration 011 rank as zero coverage, i.e. by distance only, until re-imported. The endpoint also returns a `precipitation` block: observed mm so far today and month-to-date (hourly `PRA_PT1H_ACC` from FMI since the 1st, cached per station-hour) against the daily normals summed over the same days. The app prefers the daily card and falls back to the monthly one only where no daily normals exist.
 

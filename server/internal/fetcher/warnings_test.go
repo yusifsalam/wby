@@ -50,11 +50,13 @@ func TestWarningsFetcherUpdate(t *testing.T) {
 	store := &warningStoreStub{err: errors.New("database down")}
 	feed := &warnings.Feed{}
 	w := NewWarningsFetcher(source, store, feed)
+	checks := 0
+	w.OnChecked(func(context.Context) { checks++ })
 	ctx := context.Background()
 
 	w.update(ctx)
-	if !feed.CheckedAt().IsZero() || w.etag != "" {
-		t.Fatalf("a failed store counted as an update: checked %v, etag %q", feed.CheckedAt(), w.etag)
+	if !feed.CheckedAt().IsZero() || w.etag != "" || checks != 0 {
+		t.Fatalf("a failed store counted as an update: checked %v, etag %q, hook runs %d", feed.CheckedAt(), w.etag, checks)
 	}
 
 	store.err = nil
@@ -75,12 +77,15 @@ func TestWarningsFetcherUpdate(t *testing.T) {
 	if got := source.etags; len(got) != 3 || got[0] != "" || got[1] != "" || got[2] != `"v1"` {
 		t.Errorf("etags sent = %q", got)
 	}
+	if checks != 2 {
+		t.Errorf("hook ran %d times after a changed and an unchanged feed, want 2", checks)
+	}
 
 	source.err = &fmi.StatusError{Service: "FMI warnings", Code: 404}
 	checked = feed.CheckedAt()
 	w.update(ctx)
-	if len(store.sets) != 1 || !feed.CheckedAt().Equal(checked) {
-		t.Errorf("a failed fetch changed the stored warnings or their check time")
+	if len(store.sets) != 1 || !feed.CheckedAt().Equal(checked) || checks != 2 {
+		t.Errorf("a failed fetch changed the stored warnings or their check time, or ran the hook (%d runs)", checks)
 	}
 
 	source.err = nil

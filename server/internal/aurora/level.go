@@ -31,6 +31,16 @@ func (l Level) MarshalText() ([]byte, error) {
 	return []byte(l.String()), nil
 }
 
+// ParseLevel reads a level as String writes it.
+func ParseLevel(s string) (Level, bool) {
+	for l := None; l <= VeryHigh; l++ {
+		if l.String() == s {
+			return l, true
+		}
+	}
+	return None, false
+}
+
 func clampLevel(l Level) Level {
 	return min(max(l, None), VeryHigh)
 }

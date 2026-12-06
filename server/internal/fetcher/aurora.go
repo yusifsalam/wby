@@ -47,12 +47,20 @@ type AuroraFetcher struct {
 	swpc  SpaceWeatherSource
 	feed  *aurora.Feed
 
+	onRIndex func(context.Context)
+
 	mu           sync.Mutex
 	newestRIndex time.Time
 }
 
 func NewAuroraFetcher(mag MagnetometerSource, store RIndexStore, swpc SpaceWeatherSource, feed *aurora.Feed) *AuroraFetcher {
 	return &AuroraFetcher{mag: mag, store: store, swpc: swpc, feed: feed}
+}
+
+// OnRIndex sets a function to run after every cycle that stored new R-index
+// values.
+func (a *AuroraFetcher) OnRIndex(fn func(context.Context)) {
+	a.onRIndex = fn
 }
 
 // NewestRIndexAt is the newest R-index time stored since the process started.
@@ -121,6 +129,9 @@ func (a *AuroraFetcher) updateRIndex(ctx context.Context) {
 		slog.Warn("failed to prune r-index", "err", err)
 	}
 	slog.Info("r-index updated", "values", len(values), "from", first, "newest", newest, "duration", time.Since(start))
+	if a.onRIndex != nil {
+		a.onRIndex(ctx)
+	}
 }
 
 // rIndexFirstMark is the first five-minute mark the next cycle computes.
