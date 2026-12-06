@@ -10,6 +10,7 @@ struct WatchWeatherPage: View {
     @State private var nowcast: PrecipitationNowcast?
     @State private var aurora: AuroraResponse?
     @State private var warnings: WarningsResponse?
+    @State private var airQuality: AirQualityResponse?
     @State private var errorMessage: String?
     @State private var attempt = 0
 
@@ -85,6 +86,9 @@ struct WatchWeatherPage: View {
                     }
                     WatchHourlySection(entry: entry)
                     WatchDailySection(entry: entry)
+                    if let airQuality {
+                        WatchAirQualitySection(airQuality: airQuality)
+                    }
                     if let aurora, aurora.hasDarkness {
                         WatchAuroraSection(aurora: aurora, timeZone: weather.resolvedTimeZone)
                     }
@@ -136,6 +140,7 @@ struct WatchWeatherPage: View {
         async let rain = try? service.fetchPrecipitationNowcast(lat: coordinate.latitude, lon: coordinate.longitude)
         async let lights = try? service.fetchAurora(lat: coordinate.latitude, lon: coordinate.longitude)
         async let alerts = try? service.fetchWarnings(lat: coordinate.latitude, lon: coordinate.longitude)
+        async let air = try? service.fetchAirQuality(lat: coordinate.latitude, lon: coordinate.longitude)
         do {
             try await weatherStore.load(coordinate)
             errorMessage = nil
@@ -144,11 +149,12 @@ struct WatchWeatherPage: View {
                 errorMessage = error.localizedDescription
             }
         }
-        let (newNowcast, newAurora, newWarnings) = await (rain, lights, alerts)
+        let (newNowcast, newAurora, newWarnings, newAirQuality) = await (rain, lights, alerts, air)
         guard !Task.isCancelled else { return }
         nowcast = newNowcast
         aurora = newAurora
         warnings = newWarnings
+        airQuality = newAirQuality
     }
 }
 

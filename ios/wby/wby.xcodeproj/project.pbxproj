@@ -129,6 +129,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Background/WeatherScene.swift,
+				Models/AirQuality.swift,
 				Models/APIDay.swift,
 				Models/Aurora.swift,
 				Models/ClimateNormalsData.swift,
@@ -171,6 +172,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Background/WeatherScene.swift,
+				Models/AirQuality.swift,
 				Models/APIDay.swift,
 				Models/Aurora.swift,
 				Models/ClimateNormalsData.swift,
@@ -198,6 +200,7 @@
 				Services/WeatherService.swift,
 				Services/WeatherStore.swift,
 				Services/WidgetRefresh.swift,
+				Views/Card/AirQualityMeter.swift,
 				Views/Card/DailyForecastCard.swift,
 				wby.icon,
 			);
@@ -217,6 +220,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Background/WeatherScene.swift,
+				Models/AirQuality.swift,
 				Models/APIDay.swift,
 				Models/Aurora.swift,
 				Models/ClimateNormalsData.swift,

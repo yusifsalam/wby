@@ -13,6 +13,7 @@ nonisolated enum WeatherTile: Hashable {
     case precipitationMap
     case visibility
     case humidity
+    case airQuality
     case moon
     case aurora
     case normals
@@ -86,6 +87,7 @@ nonisolated struct WeatherTileLayout: Layout {
         [.sunrise, .precipitation],
         [.precipitationMap],
         [.visibility, .humidity],
+        [.airQuality],
         [.moon],
         [.aurora],
         [.normals],
@@ -143,7 +145,8 @@ nonisolated struct WeatherTileLayout: Layout {
         result.frames[.hourly] = CGRect(x: left + m.x(2), y: y, width: m.width(4), height: m.leadRow)
         y += m.leadRow + m.spacing
 
-        let rows = tiles[.aurora] == nil ? 3 : 4
+        let extras = Extras(tiles)
+        let rows = 3 + extras.underFirstRows
         let pairs: [(WeatherTile, WeatherTile)] = [
             (.sunrise, .uvIndex), (.feelsLike, .precipitation), (.visibility, .humidity),
         ]
@@ -154,13 +157,8 @@ nonisolated struct WeatherTileLayout: Layout {
         }
         result.frames[.daily] = CGRect(x: left + m.x(2), y: y, width: m.width(2), height: m.height(rows))
         result.frames[.precipitationMap] = CGRect(x: left + m.x(4), y: y, width: m.width(2), height: m.height(2))
-        let below = y + m.height(2) + m.spacing
-        if rows == 4 {
-            result.frames[.moon] = CGRect(x: left, y: y + m.height(3) + m.spacing, width: m.width(2), height: m.row)
-            result.frames[.aurora] = CGRect(x: left + m.x(4), y: below, width: m.width(2), height: m.height(2))
-        } else {
-            result.frames[.moon] = CGRect(x: left + m.x(4), y: below, width: m.width(2), height: m.row)
-        }
+        place(extras.first, in: &result, x: left, y: y, fromRow: 3, metrics: m)
+        place(extras.second, in: &result, x: left + m.x(4), y: y, fromRow: 2, metrics: m)
         y += m.height(rows) + m.spacing
 
         placeFooter(in: &result, at: y, left: left, span: 3, metrics: m, tiles: tiles)
@@ -186,21 +184,63 @@ nonisolated struct WeatherTileLayout: Layout {
         result.frames[.precipitation] = CGRect(x: left + m.x(3), y: third, width: m.unit, height: m.row)
         y += m.height(3) + m.spacing
 
-        let rows = tiles[.aurora] == nil ? 2 : 3
+        let extras = Extras(tiles)
+        let rows = 2 + extras.underFirstRows
         result.frames[.precipitationMap] = CGRect(x: left, y: y, width: m.width(2), height: m.height(2))
         result.frames[.visibility] = CGRect(x: left + m.x(2), y: y, width: m.unit, height: m.row)
         result.frames[.humidity] = CGRect(x: left + m.x(3), y: y, width: m.unit, height: m.row)
-        let belowPair = y + m.row + m.spacing
-        if rows == 3 {
-            result.frames[.moon] = CGRect(x: left, y: y + m.height(2) + m.spacing, width: m.width(2), height: m.row)
-            result.frames[.aurora] = CGRect(x: left + m.x(2), y: belowPair, width: m.width(2), height: m.height(2))
-        } else {
-            result.frames[.moon] = CGRect(x: left + m.x(2), y: belowPair, width: m.width(2), height: m.row)
-        }
+        place(extras.first, in: &result, x: left, y: y, fromRow: 2, metrics: m)
+        place(extras.second, in: &result, x: left + m.x(2), y: y, fromRow: 1, metrics: m)
         y += m.height(rows) + m.spacing
 
         placeFooter(in: &result, at: y, left: left, span: 2, metrics: m, tiles: tiles)
         return result
+    }
+
+    /// The two-column tiles that fill the space under a block's two
+    /// columns: the moon and, when they have data, aurora and air quality.
+    /// The second column starts one row higher than the first.
+    private nonisolated struct Extras {
+        var first: [(tile: WeatherTile, rows: Int)] = []
+        var second: [(tile: WeatherTile, rows: Int)] = []
+
+        var underFirstRows: Int { first.reduce(0) { $0 + $1.rows } }
+
+        init(_ tiles: [WeatherTile: LayoutSubview]) {
+            switch (tiles[.aurora] != nil, tiles[.airQuality] != nil) {
+            case (false, false):
+                second = [(.moon, 1)]
+            case (true, false):
+                first = [(.moon, 1)]
+                second = [(.aurora, 2)]
+            case (false, true):
+                first = [(.moon, 1)]
+                second = [(.airQuality, 2)]
+            case (true, true):
+                first = [(.airQuality, 2)]
+                second = [(.aurora, 2), (.moon, 1)]
+            }
+        }
+    }
+
+    private func place(
+        _ column: [(tile: WeatherTile, rows: Int)],
+        in result: inout Arrangement,
+        x: CGFloat,
+        y: CGFloat,
+        fromRow: Int,
+        metrics m: TileMetrics
+    ) {
+        var row = fromRow
+        for item in column {
+            result.frames[item.tile] = CGRect(
+                x: x,
+                y: y + (m.row + m.spacing) * CGFloat(row),
+                width: m.width(2),
+                height: m.height(item.rows)
+            )
+            row += item.rows
+        }
     }
 
     private func placeWarnings(

@@ -172,6 +172,20 @@ actor WeatherService {
         try await fetchJSON(path: "v1/map/aurora", queryItems: [], dateDecodingStrategy: .iso8601)
     }
 
+    // MARK: - Air Quality
+
+    /// FMI's air quality index for a place, with the SILAM forecast.
+    func fetchAirQuality(lat: Double, lon: Double) async throws -> AirQualityResponse {
+        try await fetchJSON(
+            path: "v1/air-quality",
+            queryItems: [
+                URLQueryItem(name: "lat", value: Self.coordinateString(lat)),
+                URLQueryItem(name: "lon", value: Self.coordinateString(lon)),
+            ],
+            dateDecodingStrategy: .iso8601
+        )
+    }
+
     // MARK: - Warnings
 
     /// FMI's warnings in force or coming for a place.
