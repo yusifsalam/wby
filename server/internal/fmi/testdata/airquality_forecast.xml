@@ -1,0 +1,500 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wfs:FeatureCollection
+    timeStamp="2026-12-06T14:16:26Z"
+    numberMatched="5"
+    numberReturned="5"
+    xmlns:wfs="http://www.opengis.net/wfs/2.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:xlink="http://www.w3.org/1999/xlink"
+    xmlns:om="http://www.opengis.net/om/2.0"
+    xmlns:omso="http://inspire.ec.europa.eu/schemas/omso/3.0"
+    xmlns:ompr="http://inspire.ec.europa.eu/schemas/ompr/3.0"
+    xmlns:gml="http://www.opengis.net/gml/3.2"
+    xmlns:gmd="http://www.isotc211.org/2005/gmd"
+    xmlns:gco="http://www.isotc211.org/2005/gco"
+    xmlns:swe="http://www.opengis.net/swe/2.0"
+    xmlns:gmlcov="http://www.opengis.net/gmlcov/1.0"
+    xmlns:sam="http://www.opengis.net/sampling/2.0"
+    xmlns:sams="http://www.opengis.net/samplingSpatial/2.0"
+    xmlns:wml2="http://www.opengis.net/waterml/2.0"
+    xmlns:target="http://xml.fmi.fi/namespace/om/atmosphericfeatures/1.1"
+    xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd
+    http://www.opengis.net/gmlcov/1.0 http://schemas.opengis.net/gmlcov/1.0/gmlcovAll.xsd
+    http://www.opengis.net/sampling/2.0 http://schemas.opengis.net/sampling/2.0/samplingFeature.xsd
+    http://www.opengis.net/samplingSpatial/2.0 http://schemas.opengis.net/samplingSpatial/2.0/spatialSamplingFeature.xsd
+    http://www.opengis.net/swe/2.0 http://schemas.opengis.net/sweCommon/2.0/swe.xsd
+    http://inspire.ec.europa.eu/schemas/omso/3.0 https://inspire.ec.europa.eu/schemas/omso/3.0/SpecialisedObservations.xsd
+    http://inspire.ec.europa.eu/schemas/ompr/3.0 https://inspire.ec.europa.eu/schemas/ompr/3.0/Processes.xsd
+    http://www.opengis.net/waterml/2.0 http://schemas.opengis.net/waterml/2.0/waterml2.xsd
+    http://xml.fmi.fi/namespace/om/atmosphericfeatures/1.1 https://xml.fmi.fi/schema/om/atmosphericfeatures/1.1/atmosphericfeatures.xsd">
+
+    
+    <wfs:member>
+        <omso:PointTimeSeriesObservation gml:id="WFS-DFeWjxEw6AXab9IjxAu1O5lhzOeJTowv4WbbpdOs2_llx4efR0656dmHa6dYdPLj1w7NPTy6dc.vLNhx5XTrhv07ujp1007cvbDs65eGHTyhaWLLn07qmnbltVfwrFTh1TEY2PlzrUi0Kcd06aM2TZnZd2Spp25bVX8KxWwQznBm07sk7Lh5ZefSth2ackhmZ8u_Tk51mNmbRozYujXl899_LJf39svLvy09MOLZliZWzL2y7JDS2Ze2XZU88MtTM2b8eHZlrUzab8aSu69MzhrbcPiJp59MO7HlpWroQGtt08.endnqZfHSsadhnMrbvyZdldnPTsw7cPG_l68t_DLf59eWbDjysrhh5YdtcVCayaw9.7Hl3dOWHpp37m5z6b.WXJx65eXm_pyV_hZtul06zb.WXHh59HTrnp2Ydrp1h08uPXDs09PLp1z68s2HHldOuG_Tu6OnXTTty9sOzrl4YdPJodNO3LT6ZeE_ITQ6aduW1v3ZaxqtSGA--PM25Concentration">
+	                     <om:phenomenonTime>
+                <gml:TimePeriod gml:id="time-interval-1-1">
+                    <gml:beginPosition>2026-12-10T21:00:00Z</gml:beginPosition>
+                    <gml:endPosition>2026-12-11T02:00:00Z</gml:endPosition>
+                </gml:TimePeriod>
+            </om:phenomenonTime>
+            <om:resultTime>
+                <gml:TimeInstant gml:id="time-1-1">
+                    <gml:timePosition>2026-12-06T05:22:29Z</gml:timePosition>
+                </gml:TimeInstant>
+            </om:resultTime> 
+
+	    <om:procedure xlink:href="http://xml.fmi.fi/inspire/process/silamaq_europe_surface"/>
+	                <om:parameter>
+                <om:NamedValue>
+                    <om:name xlink:href="https://inspire.ec.europa.eu/codeList/ProcessParameterValue/value/numericalModel/analysisTime"/>
+                    <om:value>
+                        <gml:TimeInstant gml:id="analysis-time-1-1-PM25Concentration--"> 
+                            <gml:timePosition>2026-12-06T00:00:00Z</gml:timePosition>
+                           
+                        </gml:TimeInstant>
+                    </om:value>
+                </om:NamedValue>
+            </om:parameter>
+
+            <om:observedProperty  xlink:href="https://opendata.fmi.fi/meta?observableProperty=forecast&amp;param=PM25Concentration&amp;language=eng"/>
+	                <om:featureOfInterest>
+                <sams:SF_SpatialSamplingFeature gml:id="enn-s-1-1-PM25Concentration">
+          <sam:sampledFeature>
+		<target:LocationCollection gml:id="sampled-target-1-1-PM25Concentration">
+		    <target:member>
+		    <target:Location gml:id="forloc-geoid-634431-pos-PM25Concentration">
+		        <gml:identifier codeSpace="http://xml.fmi.fi/namespace/stationcode/geoid">634431</gml:identifier>
+			<gml:name codeSpace="http://xml.fmi.fi/namespace/locationcode/name">Tilkka</gml:name>
+			<gml:name codeSpace="http://xml.fmi.fi/namespace/locationcode/geoid">634431</gml:name>
+			<target:representativePoint xlink:href="#point-634431-PM25Concentration"/>
+			<target:country codeSpace="http://xml.fmi.fi/namespace/location/country">Finland</target:country>
+			<target:timezone>Europe/Helsinki</target:timezone>
+			<target:region codeSpace="http://xml.fmi.fi/namespace/location/region">Helsinki</target:region>	   			
+		    </target:Location></target:member>
+		</target:LocationCollection>
+ 	   </sam:sampledFeature>
+                <sams:shape>
+                    <gml:MultiPoint gml:id="foi-multipoint-1-1-PM25Concentration">
+                        <gml:pointMembers> 
+                           <gml:Point gml:id="point-634431-PM25Concentration" srsName="http://www.opengis.net/def/crs/EPSG/0/4326" srsDimension="2">
+                               <gml:name>Tilkka</gml:name>
+                               <gml:pos>60.20000 24.90000 </gml:pos>
+                           </gml:Point>
+                        </gml:pointMembers>
+                    </gml:MultiPoint>
+                </sams:shape>
+            </sams:SF_SpatialSamplingFeature>
+        </om:featureOfInterest>
+                        <om:result>
+                    <wml2:MeasurementTimeseries gml:id="mts-1-1-PM25Concentration">  
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-10T21:00:00Z</wml2:time>
+				      <wml2:value>0.7</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-10T22:00:00Z</wml2:time>
+				      <wml2:value>0.6</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-10T23:00:00Z</wml2:time>
+				      <wml2:value>0.6</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-11T00:00:00Z</wml2:time>
+				      <wml2:value>NaN</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-11T01:00:00Z</wml2:time>
+				      <wml2:value>NaN</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-11T02:00:00Z</wml2:time>
+				      <wml2:value>NaN</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                         
+                    </wml2:MeasurementTimeseries>
+                </om:result>
+
+        </omso:PointTimeSeriesObservation>
+    </wfs:member>
+
+    <wfs:member>
+        <omso:PointTimeSeriesObservation gml:id="WFS-rvlnTzwENSap.xgecFFdAbXnZB6JTowv4WbbpdOs2_llx4efR0656dmHa6dYdPLj1w7NPTy6dc.vLNhx5XTrhv07ujp1007cvbDs65eGHTyhaWLLn07qmnbltVfwrFTh1TEY2PlzrUi0Kcd06aM2TZnZd2Spp25bVX8KxWwQznBm07sk7Lh5ZefSth2ackhmZ8u_Tk51mNmbRozYujXl899_LJf39svLvy09MOLZliZWzL2y7JDS2Ze2XZU88MtTM2b8eHZlrUzab8aSu69MzhrbcPiJp59MO7HlpWroQGtt08.endnqZfHSsadhnMrbvyZdldnPTsw7cPG_l68t_DLf59eWbDjysrhh5YdtcVCaxYQ9.7Hl3dOWHpp37m5z6b.WXJx65eXm_pyV_hZtul06zb.WXHh59HTrnp2Ydrp1h08uPXDs09PLp1z68s2HHldOuG_Tu6OnXTTty9sOzrl4YdPJodNO3LT6ZeE_ITQ6aduW1v3ZaxqtSGA--PM10Concentration">
+	        
+	    <om:phenomenonTime xlink:href="#time-interval-1-1"/>
+	    <om:resultTime xlink:href="#time-1-1"/>
+
+	    <om:procedure xlink:href="http://xml.fmi.fi/inspire/process/silamaq_europe_surface"/>
+	                <om:parameter>
+                <om:NamedValue>
+                    <om:name xlink:href="https://inspire.ec.europa.eu/codeList/ProcessParameterValue/value/numericalModel/analysisTime"/>
+                    <om:value>
+                        <gml:TimeInstant gml:id="analysis-time-1-1-PM10Concentration--"> 
+                            <gml:timePosition>2026-12-06T00:00:00Z</gml:timePosition>
+                           
+                        </gml:TimeInstant>
+                    </om:value>
+                </om:NamedValue>
+            </om:parameter>
+
+            <om:observedProperty  xlink:href="https://opendata.fmi.fi/meta?observableProperty=forecast&amp;param=PM10Concentration&amp;language=eng"/>
+	                <om:featureOfInterest>
+                <sams:SF_SpatialSamplingFeature gml:id="enn-s-1-1-PM10Concentration">
+          <sam:sampledFeature>
+		<target:LocationCollection gml:id="sampled-target-1-1-PM10Concentration">
+		    <target:member>
+		    <target:Location gml:id="forloc-geoid-634431-pos-PM10Concentration">
+		        <gml:identifier codeSpace="http://xml.fmi.fi/namespace/stationcode/geoid">634431</gml:identifier>
+			<gml:name codeSpace="http://xml.fmi.fi/namespace/locationcode/name">Tilkka</gml:name>
+			<gml:name codeSpace="http://xml.fmi.fi/namespace/locationcode/geoid">634431</gml:name>
+			<target:representativePoint xlink:href="#point-634431-PM10Concentration"/>
+			<target:country codeSpace="http://xml.fmi.fi/namespace/location/country">Finland</target:country>
+			<target:timezone>Europe/Helsinki</target:timezone>
+			<target:region codeSpace="http://xml.fmi.fi/namespace/location/region">Helsinki</target:region>	   			
+		    </target:Location></target:member>
+		</target:LocationCollection>
+ 	   </sam:sampledFeature>
+                <sams:shape>
+                    <gml:MultiPoint gml:id="foi-multipoint-1-1-PM10Concentration">
+                        <gml:pointMembers> 
+                           <gml:Point gml:id="point-634431-PM10Concentration" srsName="http://www.opengis.net/def/crs/EPSG/0/4326" srsDimension="2">
+                               <gml:name>Tilkka</gml:name>
+                               <gml:pos>60.20000 24.90000 </gml:pos>
+                           </gml:Point>
+                        </gml:pointMembers>
+                    </gml:MultiPoint>
+                </sams:shape>
+            </sams:SF_SpatialSamplingFeature>
+        </om:featureOfInterest>
+                        <om:result>
+                    <wml2:MeasurementTimeseries gml:id="mts-1-1-PM10Concentration">  
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-10T21:00:00Z</wml2:time>
+				      <wml2:value>3.1</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-10T22:00:00Z</wml2:time>
+				      <wml2:value>2.8</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-10T23:00:00Z</wml2:time>
+				      <wml2:value>2.4</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-11T00:00:00Z</wml2:time>
+				      <wml2:value>NaN</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-11T01:00:00Z</wml2:time>
+				      <wml2:value>NaN</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-11T02:00:00Z</wml2:time>
+				      <wml2:value>NaN</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                         
+                    </wml2:MeasurementTimeseries>
+                </om:result>
+
+        </omso:PointTimeSeriesObservation>
+    </wfs:member>
+
+    <wfs:member>
+        <omso:PointTimeSeriesObservation gml:id="WFS-FlpyFF9BRa7l.Ol5fgxd66jEHjGJTowv4WbbpdOs2_llx4efR0656dmHa6dYdPLj1w7NPTy6dc.vLNhx5XTrhv07ujp1007cvbDs65eGHTyhaWLLn07qmnbltVfwrFTh1TEY2PlzrUi0Kcd06aM2TZnZd2Spp25bVX8KxWwQznBm07sk7Lh5ZefSth2ackhmZ8u_Tk51mNmbRozYujXl899_LJf39svLvy09MOLZliZWzL2y7JDS2Ze2XZU88MtTM2b8eHZlrUzab8aSu69MzhrbcPiJp59MO7HlpWroQGtt08.endnqZfHSsadhnMrbvyZdldnPTsw7cPG_l68t_DLf59eWbDjysrhh5YdtcE6eyh792PLu6csPTTv3Nzn038suTj1y8vN_Tkr_CzbdLp1m38suPDz6OnXPTsw7XTrDp5ceuHZp6eXTrn15ZsOPK6dcN.nd0dOumnbl7YdnXLww6eTQ6aduWn0y8J.Qmh007ctrfuy1jVakMA---NO2Concentration">
+	        
+	    <om:phenomenonTime xlink:href="#time-interval-1-1"/>
+	    <om:resultTime xlink:href="#time-1-1"/>
+
+	    <om:procedure xlink:href="http://xml.fmi.fi/inspire/process/silamaq_europe_surface"/>
+	                <om:parameter>
+                <om:NamedValue>
+                    <om:name xlink:href="https://inspire.ec.europa.eu/codeList/ProcessParameterValue/value/numericalModel/analysisTime"/>
+                    <om:value>
+                        <gml:TimeInstant gml:id="analysis-time-1-1-NO2Concentration--"> 
+                            <gml:timePosition>2026-12-06T00:00:00Z</gml:timePosition>
+                           
+                        </gml:TimeInstant>
+                    </om:value>
+                </om:NamedValue>
+            </om:parameter>
+
+            <om:observedProperty  xlink:href="https://opendata.fmi.fi/meta?observableProperty=forecast&amp;param=NO2Concentration&amp;language=eng"/>
+	                <om:featureOfInterest>
+                <sams:SF_SpatialSamplingFeature gml:id="enn-s-1-1-NO2Concentration">
+          <sam:sampledFeature>
+		<target:LocationCollection gml:id="sampled-target-1-1-NO2Concentration">
+		    <target:member>
+		    <target:Location gml:id="forloc-geoid-634431-pos-NO2Concentration">
+		        <gml:identifier codeSpace="http://xml.fmi.fi/namespace/stationcode/geoid">634431</gml:identifier>
+			<gml:name codeSpace="http://xml.fmi.fi/namespace/locationcode/name">Tilkka</gml:name>
+			<gml:name codeSpace="http://xml.fmi.fi/namespace/locationcode/geoid">634431</gml:name>
+			<target:representativePoint xlink:href="#point-634431-NO2Concentration"/>
+			<target:country codeSpace="http://xml.fmi.fi/namespace/location/country">Finland</target:country>
+			<target:timezone>Europe/Helsinki</target:timezone>
+			<target:region codeSpace="http://xml.fmi.fi/namespace/location/region">Helsinki</target:region>	   			
+		    </target:Location></target:member>
+		</target:LocationCollection>
+ 	   </sam:sampledFeature>
+                <sams:shape>
+                    <gml:MultiPoint gml:id="foi-multipoint-1-1-NO2Concentration">
+                        <gml:pointMembers> 
+                           <gml:Point gml:id="point-634431-NO2Concentration" srsName="http://www.opengis.net/def/crs/EPSG/0/4326" srsDimension="2">
+                               <gml:name>Tilkka</gml:name>
+                               <gml:pos>60.20000 24.90000 </gml:pos>
+                           </gml:Point>
+                        </gml:pointMembers>
+                    </gml:MultiPoint>
+                </sams:shape>
+            </sams:SF_SpatialSamplingFeature>
+        </om:featureOfInterest>
+                        <om:result>
+                    <wml2:MeasurementTimeseries gml:id="mts-1-1-NO2Concentration">  
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-10T21:00:00Z</wml2:time>
+				      <wml2:value>4.2</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-10T22:00:00Z</wml2:time>
+				      <wml2:value>3.3</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-10T23:00:00Z</wml2:time>
+				      <wml2:value>3.0</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-11T00:00:00Z</wml2:time>
+				      <wml2:value>NaN</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-11T01:00:00Z</wml2:time>
+				      <wml2:value>NaN</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-11T02:00:00Z</wml2:time>
+				      <wml2:value>NaN</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                         
+                    </wml2:MeasurementTimeseries>
+                </om:result>
+
+        </omso:PointTimeSeriesObservation>
+    </wfs:member>
+
+    <wfs:member>
+        <omso:PointTimeSeriesObservation gml:id="WFS-fhf_u1kqcEEB12G.53SHa84IETqJTowv4WbbpdOs2_llx4efR0656dmHa6dYdPLj1w7NPTy6dc.vLNhx5XTrhv07ujp1007cvbDs65eGHTyhaWLLn07qmnbltVfwrFTh1TEY2PlzrUi0Kcd06aM2TZnZd2Spp25bVX8KxWwQznBm07sk7Lh5ZefSth2ackhmZ8u_Tk51mNmbRozYujXl899_LJf39svLvy09MOLZliZWzL2y7JDS2Ze2XZU88MtTM2b8eHZlrUzab8aSu69MzhrbcPiJp59MO7HlpWroQGtt08.endnqZfHSsadhnMrbvyZdldnPTsw7cPG_l68t_DLf59eWbDjysrhh5Ydtb09nD37seXd05YemnfubnPpv5ZcnHrl5eb.nJX.Fm26XTrNv5ZceHn0dOuenZh2unWHTy49cOzT08unXPryzYceV064b9O7o6ddNO3L2w7OuXhh08mh007ctPpl4T8hNDpp25bW_dlrGq1IY-O3Concentration">
+	        
+	    <om:phenomenonTime xlink:href="#time-interval-1-1"/>
+	    <om:resultTime xlink:href="#time-1-1"/>
+
+	    <om:procedure xlink:href="http://xml.fmi.fi/inspire/process/silamaq_europe_surface"/>
+	                <om:parameter>
+                <om:NamedValue>
+                    <om:name xlink:href="https://inspire.ec.europa.eu/codeList/ProcessParameterValue/value/numericalModel/analysisTime"/>
+                    <om:value>
+                        <gml:TimeInstant gml:id="analysis-time-1-1-O3Concentration--"> 
+                            <gml:timePosition>2026-12-06T00:00:00Z</gml:timePosition>
+                           
+                        </gml:TimeInstant>
+                    </om:value>
+                </om:NamedValue>
+            </om:parameter>
+
+            <om:observedProperty  xlink:href="https://opendata.fmi.fi/meta?observableProperty=forecast&amp;param=O3Concentration&amp;language=eng"/>
+	                <om:featureOfInterest>
+                <sams:SF_SpatialSamplingFeature gml:id="enn-s-1-1-O3Concentration">
+          <sam:sampledFeature>
+		<target:LocationCollection gml:id="sampled-target-1-1-O3Concentration">
+		    <target:member>
+		    <target:Location gml:id="forloc-geoid-634431-pos-O3Concentration">
+		        <gml:identifier codeSpace="http://xml.fmi.fi/namespace/stationcode/geoid">634431</gml:identifier>
+			<gml:name codeSpace="http://xml.fmi.fi/namespace/locationcode/name">Tilkka</gml:name>
+			<gml:name codeSpace="http://xml.fmi.fi/namespace/locationcode/geoid">634431</gml:name>
+			<target:representativePoint xlink:href="#point-634431-O3Concentration"/>
+			<target:country codeSpace="http://xml.fmi.fi/namespace/location/country">Finland</target:country>
+			<target:timezone>Europe/Helsinki</target:timezone>
+			<target:region codeSpace="http://xml.fmi.fi/namespace/location/region">Helsinki</target:region>	   			
+		    </target:Location></target:member>
+		</target:LocationCollection>
+ 	   </sam:sampledFeature>
+                <sams:shape>
+                    <gml:MultiPoint gml:id="foi-multipoint-1-1-O3Concentration">
+                        <gml:pointMembers> 
+                           <gml:Point gml:id="point-634431-O3Concentration" srsName="http://www.opengis.net/def/crs/EPSG/0/4326" srsDimension="2">
+                               <gml:name>Tilkka</gml:name>
+                               <gml:pos>60.20000 24.90000 </gml:pos>
+                           </gml:Point>
+                        </gml:pointMembers>
+                    </gml:MultiPoint>
+                </sams:shape>
+            </sams:SF_SpatialSamplingFeature>
+        </om:featureOfInterest>
+                        <om:result>
+                    <wml2:MeasurementTimeseries gml:id="mts-1-1-O3Concentration">  
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-10T21:00:00Z</wml2:time>
+				      <wml2:value>69.8</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-10T22:00:00Z</wml2:time>
+				      <wml2:value>69.9</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-10T23:00:00Z</wml2:time>
+				      <wml2:value>69.4</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-11T00:00:00Z</wml2:time>
+				      <wml2:value>NaN</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-11T01:00:00Z</wml2:time>
+				      <wml2:value>NaN</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-11T02:00:00Z</wml2:time>
+				      <wml2:value>NaN</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                         
+                    </wml2:MeasurementTimeseries>
+                </om:result>
+
+        </omso:PointTimeSeriesObservation>
+    </wfs:member>
+
+    <wfs:member>
+        <omso:PointTimeSeriesObservation gml:id="WFS-UrheOKNy4Q0MoDGYCGaAJL.3FCiJTowv4WbbpdOs2_llx4efR0656dmHa6dYdPLj1w7NPTy6dc.vLNhx5XTrhv07ujp1007cvbDs65eGHTyhaWLLn07qmnbltVfwrFTh1TEY2PlzrUi0Kcd06aM2TZnZd2Spp25bVX8KxWwQznBm07sk7Lh5ZefSth2ackhmZ8u_Tk51mNmbRozYujXl899_LJf39svLvy09MOLZliZWzL2y7JDS2Ze2XZU88MtTM2b8eHZlrUzab8aSu69MzhrbcPiJp59MO7HlpWroQGtt08.endnqZfHSsadhnMrbvyZdldnPTsw7cPG_l68t_DLf59eWbDjysrhh5YdtcFOeyh792PLu6csPTTv3Nzn038suTj1y8vN_Tkr_CzbdLp1m38suPDz6OnXPTsw7XTrDp5ceuHZp6eXTrn15ZsOPK6dcN.nd0dOumnbl7YdnXLww6eTQ6aduWn0y8J.Qmh007ctrfuy1jVakMA---SO2Concentration">
+	        
+	    <om:phenomenonTime xlink:href="#time-interval-1-1"/>
+	    <om:resultTime xlink:href="#time-1-1"/>
+
+	    <om:procedure xlink:href="http://xml.fmi.fi/inspire/process/silamaq_europe_surface"/>
+	                <om:parameter>
+                <om:NamedValue>
+                    <om:name xlink:href="https://inspire.ec.europa.eu/codeList/ProcessParameterValue/value/numericalModel/analysisTime"/>
+                    <om:value>
+                        <gml:TimeInstant gml:id="analysis-time-1-1-SO2Concentration--"> 
+                            <gml:timePosition>2026-12-06T00:00:00Z</gml:timePosition>
+                           
+                        </gml:TimeInstant>
+                    </om:value>
+                </om:NamedValue>
+            </om:parameter>
+
+            <om:observedProperty  xlink:href="https://opendata.fmi.fi/meta?observableProperty=forecast&amp;param=SO2Concentration&amp;language=eng"/>
+	                <om:featureOfInterest>
+                <sams:SF_SpatialSamplingFeature gml:id="enn-s-1-1-SO2Concentration">
+          <sam:sampledFeature>
+		<target:LocationCollection gml:id="sampled-target-1-1-SO2Concentration">
+		    <target:member>
+		    <target:Location gml:id="forloc-geoid-634431-pos-SO2Concentration">
+		        <gml:identifier codeSpace="http://xml.fmi.fi/namespace/stationcode/geoid">634431</gml:identifier>
+			<gml:name codeSpace="http://xml.fmi.fi/namespace/locationcode/name">Tilkka</gml:name>
+			<gml:name codeSpace="http://xml.fmi.fi/namespace/locationcode/geoid">634431</gml:name>
+			<target:representativePoint xlink:href="#point-634431-SO2Concentration"/>
+			<target:country codeSpace="http://xml.fmi.fi/namespace/location/country">Finland</target:country>
+			<target:timezone>Europe/Helsinki</target:timezone>
+			<target:region codeSpace="http://xml.fmi.fi/namespace/location/region">Helsinki</target:region>	   			
+		    </target:Location></target:member>
+		</target:LocationCollection>
+ 	   </sam:sampledFeature>
+                <sams:shape>
+                    <gml:MultiPoint gml:id="foi-multipoint-1-1-SO2Concentration">
+                        <gml:pointMembers> 
+                           <gml:Point gml:id="point-634431-SO2Concentration" srsName="http://www.opengis.net/def/crs/EPSG/0/4326" srsDimension="2">
+                               <gml:name>Tilkka</gml:name>
+                               <gml:pos>60.20000 24.90000 </gml:pos>
+                           </gml:Point>
+                        </gml:pointMembers>
+                    </gml:MultiPoint>
+                </sams:shape>
+            </sams:SF_SpatialSamplingFeature>
+        </om:featureOfInterest>
+                        <om:result>
+                    <wml2:MeasurementTimeseries gml:id="mts-1-1-SO2Concentration">  
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-10T21:00:00Z</wml2:time>
+				      <wml2:value>0.9</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-10T22:00:00Z</wml2:time>
+				      <wml2:value>0.7</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-10T23:00:00Z</wml2:time>
+				      <wml2:value>0.6</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-11T00:00:00Z</wml2:time>
+				      <wml2:value>NaN</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-11T01:00:00Z</wml2:time>
+				      <wml2:value>NaN</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                          
+                        <wml2:point>
+                            <wml2:MeasurementTVP> 
+                                      <wml2:time>2026-12-11T02:00:00Z</wml2:time>
+				      <wml2:value>NaN</wml2:value> 
+                            </wml2:MeasurementTVP>
+                        </wml2:point>                         
+                    </wml2:MeasurementTimeseries>
+                </om:result>
+
+        </omso:PointTimeSeriesObservation>
+    </wfs:member>
+
+</wfs:FeatureCollection>

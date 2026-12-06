@@ -123,6 +123,11 @@ type Service struct {
 	warningsStore WarningsStore
 	warningsFeed  *warnings.Feed
 
+	airQualityStore    AirQualityStore
+	airQualityForecast AirQualityForecastFetcher
+	airQualityCache    *Cache[airQualityForecast]
+	airQualityFlight   flightGroup[airQualityForecast]
+
 	gribFile            string
 	nowcastFailingSince atomic.Int64
 	gribWarmedAt        atomic.Int64

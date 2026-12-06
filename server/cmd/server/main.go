@@ -34,6 +34,7 @@ const (
 	maxRadarFrameAge  = 20 * time.Minute
 	maxRIndexAge      = 20 * time.Minute
 	maxWarningsAge    = 20 * time.Minute
+	maxAirQualityAge  = 45 * time.Minute
 
 	forecastPruneInterval = time.Hour
 )
@@ -144,9 +145,16 @@ func run(logger *slog.Logger) error {
 		start("warnings", fetcher.NewWarningsFetcher(fmi.NewCAPClient(cfg.FMIAlertsURL), db, warningsFeed).RunLoop)
 	}
 
+	var airQualityFetcher *fetcher.AirQualityFetcher
+	if cfg.AirQualityFetchEnable {
+		svc.SetAirQuality(db, fmiClient)
+		airQualityFetcher = fetcher.NewAirQualityFetcher(fmiClient, db)
+		start("air-quality", airQualityFetcher.RunLoop)
+	}
+
 	mux := http.NewServeMux()
 	handler := api.NewHandler(svc)
-	handler.SetHealthChecks(healthChecks(cfg, db, f, svc, auroraFetcher, warningsFeed)...)
+	handler.SetHealthChecks(healthChecks(cfg, db, f, svc, auroraFetcher, warningsFeed, airQualityFetcher)...)
 	handler.RegisterRoutes(mux)
 
 	srv := &http.Server{
@@ -209,7 +217,7 @@ func run(logger *slog.Logger) error {
 	return runErr
 }
 
-func healthChecks(cfg config.Config, db *store.Store, f *fetcher.Fetcher, svc *weather.Service, a *fetcher.AuroraFetcher, w *warnings.Feed) []api.HealthCheck {
+func healthChecks(cfg config.Config, db *store.Store, f *fetcher.Fetcher, svc *weather.Service, a *fetcher.AuroraFetcher, w *warnings.Feed, aq *fetcher.AirQualityFetcher) []api.HealthCheck {
 	checks := []api.HealthCheck{
 		{
 			Name:     "database",
@@ -259,6 +267,14 @@ func healthChecks(cfg config.Config, db *store.Store, f *fetcher.Fetcher, svc *w
 			Name: "warnings",
 			Probe: func(context.Context) api.HealthResult {
 				return api.FreshnessResult(w.CheckedAt(), maxWarningsAge, time.Now())
+			},
+		})
+	}
+	if aq != nil {
+		checks = append(checks, api.HealthCheck{
+			Name: "air_quality",
+			Probe: func(context.Context) api.HealthResult {
+				return api.FreshnessResult(aq.FetchedAt(), maxAirQualityAge, time.Now())
 			},
 		})
 	}
