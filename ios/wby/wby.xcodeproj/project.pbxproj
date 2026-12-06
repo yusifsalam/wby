@@ -162,7 +162,10 @@
 				Components/Map/WeatherMapUIKitBridge.swift,
 				ContentView.swift,
 				Info.plist,
+				Services/PushNotifications.swift,
 				Views/LocationsListView.swift,
+				Views/NotificationSettingsView.swift,
+				Views/PlaceNotificationSettingsView.swift,
 				Views/WeatherMapView.swift,
 				wbyApp.swift,
 			);

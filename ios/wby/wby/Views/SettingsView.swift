@@ -7,10 +7,25 @@ struct SettingsView: View {
     @State private var cachePurged = false
     #if os(macOS)
     @AppStorage("showsMenuBarExtra") private var showsMenuBarExtra = true
+    #else
+    var notifications: PushNotifications?
+    var notificationPlaces: [NotificationPlace] = []
     #endif
 
     var body: some View {
         Form {
+            #if os(iOS)
+            if let notifications {
+                Section {
+                    NavigationLink("Notifications") {
+                        NotificationSettingsView(places: notificationPlaces, push: notifications)
+                    }
+                } footer: {
+                    Text("Warnings, rain, aurora, and a daily summary for the places you choose.")
+                }
+            }
+            #endif
+
             #if os(macOS)
             Section {
                 Toggle("Show in Menu Bar", isOn: $showsMenuBarExtra)

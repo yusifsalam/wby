@@ -20,6 +20,7 @@ struct ContentView: View {
     @State private var pager = WeatherPagerModel()
     @AppStorage("dynamicEffectsEnabled") private var dynamicEffectsEnabled = true
     private let disableAutoLoad: Bool
+    private let push = PushNotifications.shared
 
     private var pages: [Page] {
         [Page(id: .gps, location: .gps)] + favoritesStore.favorites.map { favorite in
@@ -89,6 +90,13 @@ struct ContentView: View {
                 guard let pageID = WeatherPageID(url: url) else { return }
                 currentPageID = pageIDs.contains(pageID) ? pageID : .gps
             }
+            .modifier(PushSync(
+                push: push,
+                locationService: locationService,
+                favoritesStore: favoritesStore,
+                isEnabled: !disableAutoLoad,
+                currentPageID: $currentPageID
+            ))
             .sheet(isPresented: $showingLocations, onDismiss: {
                 if let pageID = pendingPageID {
                     let resolved = pageIDs.contains(pageID) ? pageID : .gps
@@ -115,7 +123,13 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showingSettings) {
                 NavigationStack {
-                    SettingsView()
+                    SettingsView(
+                        notifications: push,
+                        notificationPlaces: NotificationPlace.all(
+                            locationService: locationService,
+                            favorites: favoritesStore.favorites
+                        )
+                    )
                 }
             }
             .fullScreenCover(isPresented: $pager.showingMap) {
@@ -192,6 +206,64 @@ struct ContentView: View {
             .tint(.primary)
     }
 
+}
+
+extension NotificationPlace {
+    /// The current location, as last found, followed by the favorites.
+    fileprivate static func all(locationService: LocationService, favorites: [FavoriteLocation]) -> [NotificationPlace] {
+        let current: SharedLocation?
+        if let coordinate = locationService.coordinate, let name = locationService.placeName {
+            current = SharedLocation(
+                latitude: coordinate.latitude,
+                longitude: coordinate.longitude,
+                placeName: name,
+                updatedAt: .distantPast
+            )
+        } else {
+            current = SharedLocationCache.load()
+        }
+        return [.currentLocation(current)] + favorites.map(NotificationPlace.init)
+    }
+}
+
+/// Keeps the server's push registration in step with the places and their
+/// notification settings, and opens the place of a tapped notification.
+private struct PushSync: ViewModifier {
+    let push: PushNotifications
+    let locationService: LocationService
+    let favoritesStore: FavoritesStore
+    let isEnabled: Bool
+    @Binding var currentPageID: WeatherPageID
+
+    private struct Key: Equatable {
+        let places: [NotificationPlace]
+        let settings: [String: PlaceNotificationSettings]
+        let deviceToken: String?
+        let isAllowed: Bool
+    }
+
+    func body(content: Content) -> some View {
+        let places = NotificationPlace.all(locationService: locationService, favorites: favoritesStore.favorites)
+        content
+            .onChange(of: push.openedPlaceID, initial: true) { _, placeID in
+                guard let placeID else { return }
+                push.openedPlaceID = nil
+                guard let pageID = WeatherPageID(url: WeatherPageLink.url(locationID: placeID)) else { return }
+                let isOpen = favoritesStore.favorites.contains { .favorite($0.id) == pageID }
+                currentPageID = isOpen ? pageID : .gps
+            }
+            .task(id: Key(
+                places: places,
+                settings: push.settings.places,
+                deviceToken: push.deviceToken,
+                isAllowed: push.isAllowed
+            )) {
+                guard isEnabled else { return }
+                try? await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled else { return }
+                await push.sync(places: places)
+            }
+    }
 }
 
 #Preview {

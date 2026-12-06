@@ -242,6 +242,40 @@ actor WeatherService {
         )
     }
 
+    // MARK: - Push
+
+    /// Replaces this device's push registration with `registration`, the JSON
+    /// body of `PUT /v1/push/device`.
+    func registerPushDevice(_ registration: Data) async throws {
+        guard let baseURL else {
+            throw WeatherError.missingAPIBaseURL
+        }
+        var request: URLRequest
+        do {
+            request = try signedRequest(url: baseURL.appendingPathComponent("v1/push/device"), method: "PUT", query: "")
+        } catch let error as WeatherError {
+            throw error
+        } catch {
+            throw WeatherError.serverError
+        }
+        request.httpBody = registration
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await URLSession.shared.data(for: request)
+        } catch {
+            throw WeatherError.network(error)
+        }
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw WeatherError.serverError
+        }
+        guard (200..<300).contains(httpResponse.statusCode) else {
+            throw WeatherError.httpStatus(httpResponse.statusCode, Self.extractErrorMessage(data))
+        }
+    }
+
     // MARK: - Private
 
     /// Builds a signed GET request for `path` with `queryItems`, executes it, and
