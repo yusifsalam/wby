@@ -22,6 +22,7 @@ import (
 	"wby/internal/grib"
 	"wby/internal/noaa"
 	"wby/internal/store"
+	"wby/internal/warnings"
 	"wby/internal/weather"
 )
 
@@ -32,6 +33,7 @@ const (
 	maxObservationAge = 30 * time.Minute
 	maxRadarFrameAge  = 20 * time.Minute
 	maxRIndexAge      = 20 * time.Minute
+	maxWarningsAge    = 20 * time.Minute
 
 	forecastPruneInterval = time.Hour
 )
@@ -135,9 +137,16 @@ func run(logger *slog.Logger) error {
 		start("aurora-kp", auroraFetcher.RunKpLoop)
 	}
 
+	var warningsFeed *warnings.Feed
+	if cfg.WarningsFetchEnable {
+		warningsFeed = &warnings.Feed{}
+		svc.SetWarnings(db, warningsFeed)
+		start("warnings", fetcher.NewWarningsFetcher(fmi.NewCAPClient(cfg.FMIAlertsURL), db, warningsFeed).RunLoop)
+	}
+
 	mux := http.NewServeMux()
 	handler := api.NewHandler(svc)
-	handler.SetHealthChecks(healthChecks(cfg, db, f, svc, auroraFetcher)...)
+	handler.SetHealthChecks(healthChecks(cfg, db, f, svc, auroraFetcher, warningsFeed)...)
 	handler.RegisterRoutes(mux)
 
 	srv := &http.Server{
@@ -200,7 +209,7 @@ func run(logger *slog.Logger) error {
 	return runErr
 }
 
-func healthChecks(cfg config.Config, db *store.Store, f *fetcher.Fetcher, svc *weather.Service, a *fetcher.AuroraFetcher) []api.HealthCheck {
+func healthChecks(cfg config.Config, db *store.Store, f *fetcher.Fetcher, svc *weather.Service, a *fetcher.AuroraFetcher, w *warnings.Feed) []api.HealthCheck {
 	checks := []api.HealthCheck{
 		{
 			Name:     "database",
@@ -242,6 +251,14 @@ func healthChecks(cfg config.Config, db *store.Store, f *fetcher.Fetcher, svc *w
 			Name: "aurora",
 			Probe: func(context.Context) api.HealthResult {
 				return api.FreshnessResult(a.NewestRIndexAt(), maxRIndexAge, time.Now())
+			},
+		})
+	}
+	if w != nil {
+		checks = append(checks, api.HealthCheck{
+			Name: "warnings",
+			Probe: func(context.Context) api.HealthResult {
+				return api.FreshnessResult(w.CheckedAt(), maxWarningsAge, time.Now())
 			},
 		})
 	}

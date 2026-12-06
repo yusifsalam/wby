@@ -15,7 +15,7 @@ func setValidEnv(t *testing.T) {
 		"GRIB_STEP", "GRIB_BBOX", "RADAR_BBOX", "REQUEST_TIMEOUT_SECONDS", "OBSERVATION_INTERVAL_MINUTES",
 		"FORECAST_CACHE_TTL_MINUTES", "GRIB_INTERVAL_MINUTES", "GRIBSVC_URL",
 		"RADAR_SOURCE", "RADAR_COMPARE_SOURCE", "RADAR_S3_URL", "RADAR_ZR_A", "RADAR_ZR_B",
-		"AURORA_FETCH_ENABLE", "NOAA_SWPC_URL",
+		"AURORA_FETCH_ENABLE", "NOAA_SWPC_URL", "WARNINGS_FETCH_ENABLE", "FMI_ALERTS_URL",
 	} {
 		t.Setenv(key, "")
 	}
@@ -32,7 +32,7 @@ func TestLoadDefaults(t *testing.T) {
 		cfg.RequestTimeout != 12*time.Second || cfg.GribInterval != time.Hour {
 		t.Errorf("unexpected defaults: %+v", cfg)
 	}
-	if cfg.GribFetchEnable || cfg.RadarFetchEnable {
+	if cfg.GribFetchEnable || cfg.RadarFetchEnable || cfg.AuroraFetchEnable || cfg.WarningsFetchEnable {
 		t.Error("fetch loops should be off unless enabled")
 	}
 	if cfg.RadarSource != "wms" || cfg.RadarCompareSource != "" || cfg.RadarZRA != 200 || cfg.RadarZRB != 1.6 {

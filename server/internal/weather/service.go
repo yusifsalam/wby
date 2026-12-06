@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"wby/internal/aurora"
+	"wby/internal/warnings"
 )
 
 // Finland coverage bbox — must match the WFS observation query bounds in
@@ -118,6 +119,9 @@ type Service struct {
 
 	auroraStore AuroraStore
 	auroraFeed  *aurora.Feed
+
+	warningsStore WarningsStore
+	warningsFeed  *warnings.Feed
 
 	gribFile            string
 	nowcastFailingSince atomic.Int64

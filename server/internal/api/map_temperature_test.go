@@ -97,3 +97,11 @@ func (f fakeWeatherService) GetAurora(ctx context.Context, lat, lon float64) (*w
 func (f fakeWeatherService) GetAuroraMap(ctx context.Context) (*weather.AuroraMap, error) {
 	panic("not used in this test")
 }
+
+func (f fakeWeatherService) GetWarnings(ctx context.Context, lat, lon float64) (*weather.WarningsResponse, error) {
+	panic("not used in this test")
+}
+
+func (f fakeWeatherService) GetWarningsMap(ctx context.Context) (*weather.WarningsMap, error) {
+	panic("not used in this test")
+}

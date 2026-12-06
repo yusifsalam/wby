@@ -56,6 +56,9 @@ type Config struct {
 
 	NOAASWPCURL       string
 	AuroraFetchEnable bool
+
+	FMIAlertsURL        string
+	WarningsFetchEnable bool
 }
 
 // Load reads the configuration from the environment. It returns every
@@ -115,6 +118,9 @@ func Load() (Config, error) {
 
 		NOAASWPCURL:       l.url("NOAA_SWPC_URL", "https://services.swpc.noaa.gov"),
 		AuroraFetchEnable: l.boolean("AURORA_FETCH_ENABLE"),
+
+		FMIAlertsURL:        l.url("FMI_ALERTS_URL", "https://alerts.fmi.fi/cap/feed/atom_en-GB.xml"),
+		WarningsFetchEnable: l.boolean("WARNINGS_FETCH_ENABLE"),
 	}
 	if cfg.RadarCompareSource != "" && cfg.RadarCompareSource == cfg.RadarSource {
 		l.fail("RADAR_COMPARE_SOURCE", "%q is already RADAR_SOURCE", cfg.RadarCompareSource)
@@ -150,6 +156,7 @@ func (c Config) LogValue() slog.Value {
 		slog.String("radar_source", c.RadarSource),
 		slog.String("radar_compare_source", c.RadarCompareSource),
 		slog.Bool("aurora_fetch", c.AuroraFetchEnable),
+		slog.Bool("warnings_fetch", c.WarningsFetchEnable),
 	)
 }
 
