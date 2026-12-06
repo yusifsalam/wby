@@ -4,6 +4,7 @@ struct MacRootView: View {
     let model: AppModel
 
     @State private var windowFrame = CGRect(x: 0, y: 0, width: 1100, height: 820)
+    @State private var popoverBounds = DetailPopoverBounds()
 
     private var windowSize: CGSize { windowFrame.size }
 
@@ -23,7 +24,7 @@ struct MacRootView: View {
             }
         }
         .frame(minWidth: 760, minHeight: 560)
-        .environment(\.detailPopoverBounds, windowFrame)
+        .environment(\.detailPopoverBounds, popoverBounds)
         .onChange(of: model.favoritesStore.favorites) {
             let ids = Set(model.pages.map(\.id))
             model.pager.backgrounds = model.pager.backgrounds.filter { ids.contains($0.key) }
@@ -32,7 +33,10 @@ struct MacRootView: View {
                 model.selection = .gps
             }
         }
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { windowFrame = $0 }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+            windowFrame = $0
+            popoverBounds.rect = $0
+        }
         .onOpenURL { model.open($0) }
         .sheet(isPresented: Bindable(model.pager).showingMap) {
             MacWeatherMapSheet(

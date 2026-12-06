@@ -40,9 +40,13 @@ extension View {
 }
 
 #if os(macOS)
+/// The main window's frame in global coordinates; detail popovers stay inside it.
+final class DetailPopoverBounds {
+    var rect: CGRect?
+}
+
 extension EnvironmentValues {
-    /// The main window's frame in global coordinates; detail popovers stay inside it.
-    @Entry var detailPopoverBounds: CGRect?
+    @Entry var detailPopoverBounds: DetailPopoverBounds?
 }
 
 /// Read by the page so it can stop scrolling while a card's popover is open.
@@ -68,7 +72,8 @@ private struct DetailPopoverModifier<PopoverContent: View>: ViewModifier {
     @State private var anchorFrame = AnchorFrame()
 
     func body(content: Content) -> some View {
-        let placement = DetailPopoverPlacement(anchor: anchorFrame.rect, bounds: bounds)
+        let presented = isPresented
+        let placement = DetailPopoverPlacement(anchor: anchorFrame.rect, bounds: bounds?.rect)
         content
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { anchorFrame.rect = $0 }
             .popover(
@@ -78,7 +83,7 @@ private struct DetailPopoverModifier<PopoverContent: View>: ViewModifier {
             ) {
                 DetailPopover(title: title, systemImage: systemImage, size: placement.size, content: popoverContent)
             }
-            .transformPreference(DetailPopoverPresentedKey.self) { $0 = $0 || isPresented }
+            .transformPreference(DetailPopoverPresentedKey.self) { $0 = $0 || presented }
     }
 }
 
