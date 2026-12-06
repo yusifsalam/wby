@@ -1,6 +1,7 @@
 import SwiftUI
 
 nonisolated enum WeatherTile: Hashable {
+    case warnings
     case hourly
     case conditions
     case daily
@@ -76,6 +77,7 @@ nonisolated struct WeatherTileLayout: Layout {
     private static let stackedSpacing: CGFloat = 8
     private static let stackedPairSpacing: CGFloat = 12
     private static let stackedRows: [[WeatherTile]] = [
+        [.warnings],
         [.hourly],
         [.conditions],
         [.daily],
@@ -135,6 +137,7 @@ nonisolated struct WeatherTileLayout: Layout {
         let left = ((width - m.width(6)) / 2).rounded(.down)
         var result = Arrangement()
         var y = Self.tiledTopInset
+        placeWarnings(in: &result, at: &y, left: left, span: 6, metrics: m, tiles: tiles)
 
         result.frames[.wind] = CGRect(x: left, y: y, width: m.width(2), height: m.leadRow)
         result.frames[.hourly] = CGRect(x: left + m.x(2), y: y, width: m.width(4), height: m.leadRow)
@@ -168,6 +171,7 @@ nonisolated struct WeatherTileLayout: Layout {
         let left = ((width - m.width(4)) / 2).rounded(.down)
         var result = Arrangement()
         var y = Self.tiledTopInset
+        placeWarnings(in: &result, at: &y, left: left, span: 4, metrics: m, tiles: tiles)
 
         result.frames[.hourly] = CGRect(x: left, y: y, width: m.width(4), height: m.leadRow)
         y += m.leadRow + m.spacing
@@ -197,6 +201,21 @@ nonisolated struct WeatherTileLayout: Layout {
 
         placeFooter(in: &result, at: y, left: left, span: 2, metrics: m, tiles: tiles)
         return result
+    }
+
+    private func placeWarnings(
+        in result: inout Arrangement,
+        at y: inout CGFloat,
+        left: CGFloat,
+        span: Int,
+        metrics m: TileMetrics,
+        tiles: [WeatherTile: LayoutSubview]
+    ) {
+        guard let tile = tiles[.warnings] else { return }
+        let width = m.width(span)
+        let height = tile.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+        result.frames[.warnings] = CGRect(x: left, y: y, width: width, height: height)
+        y += height + m.spacing
     }
 
     private func placeFooter(

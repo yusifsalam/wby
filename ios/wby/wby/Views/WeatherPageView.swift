@@ -19,6 +19,7 @@ struct WeatherPageView: View {
     @State private var climateNormals: ClimateNormalsResponse?
     @State private var dailyClimateNormals: DailyClimateNormalsResponse?
     @State private var aurora: AuroraResponse?
+    @State private var warnings: WarningsResponse?
     @State private var isLoading = false
     @State private var loadedKey: LoadKey?
     @State private var inFlightKey: LoadKey?
@@ -156,6 +157,7 @@ struct WeatherPageView: View {
                     headerSection(weather, scene: scene)
                     #if os(macOS)
                     WeatherTileLayout {
+                        warningsCard(weather).weatherTile(.warnings)
                         hourlyCard(weather, coordinate: coordinate).weatherTile(.hourly)
                         CurrentConditionsCard(current: weather.current).weatherTile(.conditions)
                         dailyForecastSection(weather.dailyForecast, note: forecastNote(weather)).weatherTile(.daily)
@@ -339,6 +341,7 @@ struct WeatherPageView: View {
     #if os(iOS)
     @ViewBuilder
     private func stackedCards(_ weather: WeatherResponse, coordinate: CLLocationCoordinate2D) -> some View {
+        warningsCard(weather)
         hourlyCard(weather, coordinate: coordinate)
         CurrentConditionsCard(current: weather.current)
         dailyForecastSection(weather.dailyForecast, note: forecastNote(weather))
@@ -473,6 +476,14 @@ struct WeatherPageView: View {
     private func auroraCard(_ weather: WeatherResponse) -> some View {
         if let aurora, aurora.hasDarkness {
             AuroraCard(aurora: aurora, timeZone: weather.resolvedTimeZone)
+        }
+    }
+
+    @ViewBuilder
+    private func warningsCard(_ weather: WeatherResponse) -> some View {
+        let now = Date()
+        if let current = warnings?.current(at: now), !current.isEmpty {
+            WarningsCard(warnings: current, timeZone: weather.resolvedTimeZone, now: now)
         }
     }
 
@@ -713,6 +724,7 @@ struct WeatherPageView: View {
             dailyClimateNormals = nil
             climateNormals = nil
             aurora = nil
+            warnings = nil
             errorMessage = message ?? "No weather data for this location."
             return
         } catch {
@@ -722,8 +734,10 @@ struct WeatherPageView: View {
             }
             return
         }
+        async let warningsLoad: Void = loadWarnings(coord: coord, key: key)
         await loadNormals(coord: coord, key: key)
         await loadAurora(coord: coord, key: key)
+        await warningsLoad
         if inFlightKey == key, !Task.isCancelled {
             loadedKey = key
         }
@@ -760,6 +774,17 @@ struct WeatherPageView: View {
         } catch WeatherError.httpStatus(404, _) {
             guard inFlightKey == key else { return }
             aurora = nil
+        } catch {}
+    }
+
+    private func loadWarnings(coord: CLLocationCoordinate2D, key: LoadKey) async {
+        do {
+            let response = try await weatherStore.service.fetchWarnings(lat: coord.latitude, lon: coord.longitude)
+            guard inFlightKey == key else { return }
+            warnings = response
+        } catch WeatherError.httpStatus(404, _) {
+            guard inFlightKey == key else { return }
+            warnings = nil
         } catch {}
     }
 

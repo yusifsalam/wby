@@ -92,6 +92,9 @@ struct MacWeatherMapView: View {
         case .aurora:
             AuroraLegendView(ramp: mapRamp)
                 .glassEffectID("legend", in: glassNamespace)
+        case .warnings:
+            WarningsLegendView(warnings: viewModel.warningsAtSelectedTime, time: viewModel.selectedTime)
+                .glassEffectID("legend", in: glassNamespace)
         }
     }
 

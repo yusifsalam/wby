@@ -16,6 +16,12 @@ struct WidgetLocationLabel: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
+            if let warning = entry.topWarning {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.caption2)
+                    .foregroundStyle(warning.severity.color)
+                    .accessibilityLabel(WarningText.spokenTitle(warning))
+            }
         }
         .font(.subheadline.weight(.semibold))
     }

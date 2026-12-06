@@ -82,6 +82,9 @@ final class WeatherMapViewModel {
     var selectedLayer: MapLayerKind
     var selectedTime: Date = Date()
     var isPlaying: Bool = false
+    /// The warnings in force at the selected time, while the warnings layer
+    /// is shown.
+    private(set) var warningsAtSelectedTime: [MapWarning] = []
 
     var scrubberPastSteps: Int { selectedLayer.scrubberPastSteps }
     var scrubberFutureSteps: Int { selectedLayer.scrubberFutureSteps }
@@ -113,6 +116,9 @@ final class WeatherMapViewModel {
     // Finland extent stays strictly inside the grid (no transparent edge strip).
     private let precipGridBBox = MapBBox(minLon: 18.8, minLat: 58.8, maxLon: 32.2, maxLat: 71.7)
     @ObservationIgnored private var inflightPrecipHours: Set<Date> = []
+    @ObservationIgnored private var warningsMap: WarningsMapResponse?
+    @ObservationIgnored private var warningsFetchedAt: Date?
+    @ObservationIgnored private var warningsTask: Task<Void, Never>?
     @ObservationIgnored private var precipPrefetchTask: Task<Void, Never>?
     @ObservationIgnored private var favoritePinSeeds: [UUID: FavoritePinWeather] = [:]
     @ObservationIgnored private var favoriteWeatherTasks: [UUID: Task<Void, Never>] = [:]
@@ -164,6 +170,9 @@ final class WeatherMapViewModel {
         samplesTask?.cancel()
         prefetchTask?.cancel()
         precipPrefetchTask?.cancel()
+        warningsTask?.cancel()
+        warningsMap = nil
+        warningsFetchedAt = nil
         favoriteWeatherTasks.values.forEach { $0.cancel() }
         favoriteWeatherTasks = [:]
         cancelPreviewTasks()
@@ -238,6 +247,8 @@ final class WeatherMapViewModel {
             scheduleSamplesRefresh()
         case .precipitation, .precipitation24h, .aurora:
             break
+        case .warnings:
+            refreshWarnings()
         }
     }
 
@@ -365,6 +376,8 @@ final class WeatherMapViewModel {
                     await fetchPrecipFrame(for: bucket)
                 }
             }
+        case .warnings:
+            break
         }
     }
 
@@ -392,7 +405,44 @@ final class WeatherMapViewModel {
                 guard let self else { return }
                 await fetchPrecipFrame(for: snapped)
             }
+        case .warnings:
+            applyWarnings()
         }
+    }
+
+    private func refreshWarnings() {
+        guard networkEnabled else { return }
+        if let last = warningsFetchedAt, Date().timeIntervalSince(last) < overlayRefreshInterval {
+            return
+        }
+        warningsTask?.cancel()
+        warningsTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let response = try await weatherService.fetchWarningsMap()
+                guard !Task.isCancelled else { return }
+                warningsMap = response
+                warningsFetchedAt = Date()
+                applyWarnings()
+            } catch {
+                // Keep the previous warnings on fetch errors.
+            }
+        }
+    }
+
+    /// Draws the areas of the warnings in force at the selected time. The
+    /// overlays are rebuilt only when that set of warnings changes.
+    private func applyWarnings() {
+        guard let mapView, selectedLayer == .warnings else { return }
+        let start = snapToStep(selectedTime)
+        let active = warningsMap?.warnings.filter { $0.isInEffect(from: start, for: scrubberStepSeconds) } ?? []
+        let existing = mapView.overlays.filter(WarningsMapOverlay.isWarningOverlay)
+        if active == warningsAtSelectedTime, !existing.isEmpty || active.isEmpty {
+            return
+        }
+        warningsAtSelectedTime = active
+        mapView.removeOverlays(existing)
+        mapView.addOverlays(WarningsMapOverlay.overlays(for: active), level: .aboveRoads)
     }
 
     private func fetchSamples(for hour: Date) async {
@@ -636,6 +686,8 @@ final class WeatherMapViewModel {
                 applyPrecipFrame(cached)
             }
             prefetchTimeline()
+        case .warnings:
+            refreshWarnings()
         }
     }
 
@@ -646,6 +698,10 @@ final class WeatherMapViewModel {
         let existing = mapView.overlays.compactMap { $0 as? TemperatureImageOverlay }
         if !existing.isEmpty {
             mapView.removeOverlays(existing)
+        }
+        if selectedLayer != .warnings {
+            mapView.removeOverlays(mapView.overlays.filter(WarningsMapOverlay.isWarningOverlay))
+            warningsAtSelectedTime = []
         }
         switch selectedLayer {
         case .temperature:
@@ -662,6 +718,8 @@ final class WeatherMapViewModel {
             if let cached = precipImagesByHour[hour] {
                 applyPrecipFrame(cached)
             }
+        case .warnings:
+            applyWarnings()
         }
     }
 

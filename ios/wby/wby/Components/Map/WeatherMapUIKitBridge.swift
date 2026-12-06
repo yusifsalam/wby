@@ -51,6 +51,9 @@ struct WeatherMapUIKitBridge: UIViewRepresentable {
             if let temperatureOverlay = overlay as? TemperatureImageOverlay {
                 return TemperatureOverlayRenderer(overlay: temperatureOverlay)
             }
+            if let warningsRenderer = WarningsMapOverlay.renderer(for: overlay) {
+                return warningsRenderer
+            }
             return MKOverlayRenderer(overlay: overlay)
         }
 

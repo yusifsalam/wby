@@ -19,6 +19,9 @@ struct LargeWeatherView: View {
         let overallHigh = days.compactMap(\.high).max() ?? 0
         return VStack(spacing: 10) {
             WidgetHeaderView(entry: entry)
+            if let warning = entry.topWarning {
+                WidgetWarningLine(warning: warning, entry: entry)
+            }
             WidgetHourlyStrip(entry: entry)
             Divider()
             VStack(spacing: 0) {

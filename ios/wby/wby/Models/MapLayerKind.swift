@@ -5,6 +5,7 @@ enum MapLayerKind: String, CaseIterable {
     case precipitation
     case precipitation24h = "precipitation12h"
     case aurora
+    case warnings
 
     static let storageKey = "weatherMap.layerKind"
 
@@ -14,6 +15,7 @@ enum MapLayerKind: String, CaseIterable {
         case .precipitation: return "Precipitation 1h"
         case .precipitation24h: return "Precipitation 24h"
         case .aurora: return "Aurora"
+        case .warnings: return "Warnings"
         }
     }
 
@@ -23,13 +25,14 @@ enum MapLayerKind: String, CaseIterable {
         case .precipitation: return "cloud.heavyrain.fill"
         case .precipitation24h: return "cloud.sun.rain.fill"
         case .aurora: return "sparkles"
+        case .warnings: return "exclamationmark.triangle.fill"
         }
     }
 
     /// Whether the layer renders grid frames keyed by time, as opposed to the
-    /// temperature sample/overlay paths.
+    /// temperature sample/overlay paths and the warning polygons.
     var usesGridFrames: Bool {
-        self != .temperature
+        self != .temperature && self != .warnings
     }
 
     /// Whether the layer has more than one frame to scrub through.
@@ -44,6 +47,7 @@ enum MapLayerKind: String, CaseIterable {
         case .precipitation: return 12
         case .precipitation24h: return 0
         case .aurora: return 0
+        case .warnings: return 0
         }
     }
 
@@ -54,6 +58,7 @@ enum MapLayerKind: String, CaseIterable {
         case .precipitation: return 12
         case .precipitation24h: return 24
         case .aurora: return 0
+        case .warnings: return 120
         }
     }
 
@@ -64,6 +69,7 @@ enum MapLayerKind: String, CaseIterable {
         case .precipitation: return 300
         case .precipitation24h: return 3600
         case .aurora: return 300
+        case .warnings: return 3600
         }
     }
 

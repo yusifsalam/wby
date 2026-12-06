@@ -147,6 +147,7 @@
 				Models/WeatherData.swift,
 				Models/WeatherPageLink.swift,
 				Models/WeatherSymbols.swift,
+				Models/WeatherWarning.swift,
 				Services/FavoritesStore.swift,
 				Services/SharedLocationCache.swift,
 				Services/WeatherService.swift,
@@ -189,6 +190,7 @@
 				Models/WeatherLocation.swift,
 				Models/WeatherPageLink.swift,
 				Models/WeatherSymbols.swift,
+				Models/WeatherWarning.swift,
 				Models/WindDirection.swift,
 				Services/FavoritesStore.swift,
 				Services/LocationService.swift,
@@ -233,6 +235,7 @@
 				Models/WeatherData.swift,
 				Models/WeatherPageLink.swift,
 				Models/WeatherSymbols.swift,
+				Models/WeatherWarning.swift,
 				Services/FavoritesStore.swift,
 				Services/SharedLocationCache.swift,
 				Services/WeatherService.swift,
@@ -253,6 +256,7 @@
 				WidgetHourlyStrip.swift,
 				WidgetLocationLabel.swift,
 				WidgetMessageView.swift,
+				WidgetWarningLine.swift,
 			);
 			target = F9206C3630C5538F002D3D6D /* wbyWatchWidgetExtension */;
 		};

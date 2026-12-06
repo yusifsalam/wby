@@ -62,6 +62,20 @@ struct WeatherEntry: TimelineEntry {
     var isSavedCopy = false
     var problem: WidgetProblem?
     var nowcast: PrecipitationNowcast?
+    var warnings: [WeatherWarning] = []
+
+    /// The warnings that have not expired by the entry's date, in the API's
+    /// order: land warnings first, the most severe of each first.
+    var currentWarnings: [WeatherWarning] {
+        warnings.filter { $0.expires > date }
+    }
+
+    var topWarning: WeatherWarning? { currentWarnings.first }
+
+    var relevance: TimelineEntryRelevance? {
+        guard let worst = currentWarnings.filter({ $0.isInEffect(at: date) }).map(\.severity).max() else { return nil }
+        return TimelineEntryRelevance(score: Float(10 + 30 * worst.rank))
+    }
 
     var isCurrentLocation: Bool { locationID == WeatherPageLink.currentLocationID }
     var url: URL { WeatherPageLink.url(locationID: locationID) }
@@ -104,7 +118,8 @@ struct WeatherEntry: TimelineEntry {
             weather: weather,
             isSavedCopy: isSavedCopy,
             problem: problem,
-            nowcast: nowcast
+            nowcast: nowcast,
+            warnings: warnings
         )
     }
 

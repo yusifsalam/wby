@@ -9,6 +9,7 @@ struct WatchWeatherPage: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var nowcast: PrecipitationNowcast?
     @State private var aurora: AuroraResponse?
+    @State private var warnings: WarningsResponse?
     @State private var errorMessage: String?
     @State private var attempt = 0
 
@@ -76,6 +77,9 @@ struct WatchWeatherPage: View {
             ScrollView {
                 VStack(spacing: 8) {
                     WatchNowSection(entry: entry)
+                    if let current = warnings?.current(at: entry.date), !current.isEmpty {
+                        WatchWarningsSection(warnings: current, timeZone: weather.resolvedTimeZone, now: entry.date)
+                    }
                     if let summary = rainSummary(entry) {
                         WatchRainSection(summary: summary)
                     }
@@ -131,6 +135,7 @@ struct WatchWeatherPage: View {
         let service = weatherStore.service
         async let rain = try? service.fetchPrecipitationNowcast(lat: coordinate.latitude, lon: coordinate.longitude)
         async let lights = try? service.fetchAurora(lat: coordinate.latitude, lon: coordinate.longitude)
+        async let alerts = try? service.fetchWarnings(lat: coordinate.latitude, lon: coordinate.longitude)
         do {
             try await weatherStore.load(coordinate)
             errorMessage = nil
@@ -139,10 +144,11 @@ struct WatchWeatherPage: View {
                 errorMessage = error.localizedDescription
             }
         }
-        let (newNowcast, newAurora) = await (rain, lights)
+        let (newNowcast, newAurora, newWarnings) = await (rain, lights, alerts)
         guard !Task.isCancelled else { return }
         nowcast = newNowcast
         aurora = newAurora
+        warnings = newWarnings
     }
 }
 

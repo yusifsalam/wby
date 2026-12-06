@@ -11,17 +11,27 @@ enum WeatherEntryLoader {
             return WeatherEntry(date: Date(), locationID: location.id, place: nil, weather: nil, problem: problem)
         }
         do {
-            let load = try await WeatherService().loadWeather(lat: place.latitude, lon: place.longitude, reload: false)
+            let service = WeatherService()
+            #if os(watchOS)
+            let warnings: [WeatherWarning] = []
+            #else
+            async let fetchedWarnings = try? service.fetchWarnings(lat: place.latitude, lon: place.longitude)
+            #endif
+            let load = try await service.loadWeather(lat: place.latitude, lon: place.longitude, reload: false)
             let now = Date()
             if load.isSavedCopy, !load.weather.hourlyForecast.contains(where: { $0.time > now }) {
                 throw WidgetProblem.weatherUnavailable
             }
+            #if !os(watchOS)
+            let warnings = await fetchedWarnings?.warnings ?? []
+            #endif
             return WeatherEntry(
                 date: now,
                 locationID: location.id,
                 place: place,
                 weather: load.weather,
-                isSavedCopy: load.isSavedCopy
+                isSavedCopy: load.isSavedCopy,
+                warnings: warnings
             )
         } catch {
             return WeatherEntry(

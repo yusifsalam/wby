@@ -68,7 +68,7 @@ Runtime behavior (`cmd/server/main.go`):
 
 - **Config** (`internal/config/`) is validated at startup: any invalid env var stops the server with every problem listed. Booleans take `1`/`0`/`true`/`false`.
 - **Middleware** (`internal/api/middleware.go`), outermost first: access log (one JSON line per request with `X-Request-ID`, no query string) → panic recovery → request timeout (`REQUEST_TIMEOUT_SECONDS`, default 12; a request that runs out of time gets 504) → HMAC signature.
-- **Health**: `/health` is liveness only. `/health/ready` returns 503 when the database does not answer or the newest fetched observation is over 30 min old (also right after startup, until the first fetch lands); GRIB and radar freshness are reported but do not affect the status. Point uptime monitoring at `/health/ready`.
+- **Health**: `/health` is liveness only. `/health/ready` returns 503 when the database does not answer or the newest fetched observation is over 30 min old (also right after startup, until the first fetch lands); GRIB, radar, aurora and warnings freshness are reported but do not affect the status. Point uptime monitoring at `/health/ready`.
 - **Background loops** run under `fetcher.Supervise` (restart after a panic, each cycle bounded by its interval) and are drained on SIGTERM. The observation fetch and GRIB download retry inside a cycle (2 s, 8 s, 30 s). An hourly loop deletes `hourly_forecasts` rows more than three days in the past.
 - **FMI calls** go through `internal/fmi/http.go`, which strips the API key from errors, caps response sizes, and returns a typed `*fmi.StatusError` for non-200 answers.
 
@@ -108,8 +108,9 @@ the override, so `.dev.yml` is self-contained.
 - `WeatherMapViewModel` drives the UIKit `MKMapView` bridge for the map; overlays are rendered through `TemperatureMetalRenderer`
 - `APIDay`: parses and formats the API's `yyyy-MM-dd` days in the place time zone, independent of device calendar and locale
 - `AuroraCard`: `/v1/aurora` chance now and per night, hidden when no darkness is coming (midnight sun); its detail charts the station's R-index
+- `WarningsCard`: `/v1/warnings` for the place, first on the page and hidden when there are none; its detail lists every warning in full. The map's `warnings` layer draws `/v1/map/warnings` as `MKMultiPolygon`s, one per severity (`WarningsMapOverlay`), filtered by the scrubber's hour over five days; its legend opens the list of warnings in force at that time
 - `SmartSymbol`: maps FMI SmartSymbol codes (1-77, 100+ for night) to SF Symbols
-- Widgets (`wbyWidget/`, target `wbyWidgetExtension`, multiplatform: embedded in both `wby` and `wbyMac`): a Weather widget (small/medium/large home screen, circular/rectangular/inline lock screen; on macOS small/medium/large/extra large, where extra large adds the next-hour radar nowcast and refreshes on the precipitation widget's 5-min schedule) and a Next-Hour Precipitation widget (small/medium, rectangular/inline; summary + 60-min radar nowcast chart, one timeline entry per 5 min), both with the same App Intent location picker (current location or a favorite). The extension compiles a hand-picked list of `wby/` files (the "Exceptions for wby folder in wbyWidgetExtension" set in the pbxproj) and has its own Inject Keys.plist phase; it defines `WIDGET_EXTENSION`, so shared views with Mac-app-only styling use `#if os(macOS) && !WIDGET_EXTENSION`. Accessory views are `#if !os(macOS)`, shared with the watch complications (see watchOS Architecture). App and widget share the App Group `group.fi.yusif.wby` on both platforms: `favorites.json` lives in its container (moved from Documents on first launch), and `SharedLocationCache` holds the last GPS fix + place name. Widget taps open `wby://location/<gps|uuid>`, handled by `ContentView.onOpenURL` on iOS and `AppModel.open(_:)` on macOS
+- Widgets (`wbyWidget/`, target `wbyWidgetExtension`, multiplatform: embedded in both `wby` and `wbyMac`): a Weather widget (small/medium/large home screen, circular/rectangular/inline lock screen; on macOS small/medium/large/extra large, where extra large adds the next-hour radar nowcast and refreshes on the precipitation widget's 5-min schedule) and a Next-Hour Precipitation widget (small/medium, rectangular/inline; summary + 60-min radar nowcast chart, one timeline entry per 5 min), both with the same App Intent location picker (current location or a favorite). The Weather widget's home-screen and Mac sizes flag the place's first warning (a triangle by the name; medium and larger add a line), and an entry's relevance rises while a warning is in effect. The extension compiles a hand-picked list of `wby/` files (the "Exceptions for wby folder in wbyWidgetExtension" set in the pbxproj) and has its own Inject Keys.plist phase; it defines `WIDGET_EXTENSION`, so shared views with Mac-app-only styling use `#if os(macOS) && !WIDGET_EXTENSION`. Accessory views are `#if !os(macOS)`, shared with the watch complications (see watchOS Architecture). App and widget share the App Group `group.fi.yusif.wby` on both platforms: `favorites.json` lives in its container (moved from Documents on first launch), and `SharedLocationCache` holds the last GPS fix + place name. Widget taps open `wby://location/<gps|uuid>`, handled by `ContentView.onOpenURL` on iOS and `AppModel.open(_:)` on macOS
 - No third-party dependencies
 
 ### macOS Architecture
@@ -138,7 +139,7 @@ clashes with the widget's.
 
 - The `wbyWatch` scheme builds the watch app and the iOS companion, like Xcode's own watch schemes. Canvas previews of watch files need that scheme selected; under `wby` or `wbyMac` they fail
 - `WatchRootView`: horizontal page `TabView` of the GPS page + favorites; `onOpenURL` opens `wby://location/<gps|uuid>` from a complication tap
-- `WatchWeatherPage`: a `NavigationStack` per location (the place name is the inline title under the clock) around one scroll view: now header, next-hour rain (hidden without radar coverage), the upcoming hours of the 12 embedded in `/v1/weather`, daily rows (`DailyForecastCard` with watch metrics), aurora (hidden without darkness). Weather comes through `WeatherStore`; each view builds a `WeatherEntry`, the same type the widgets render
+- `WatchWeatherPage`: a `NavigationStack` per location (the place name is the inline title under the clock) around one scroll view: now header, warnings (hidden when there are none), next-hour rain (hidden without radar coverage), the upcoming hours of the 12 embedded in `/v1/weather`, daily rows (`DailyForecastCard` with watch metrics), aurora (hidden without darkness). Weather comes through `WeatherStore`; each view builds a `WeatherEntry`, the same type the widgets render
 - Favorites are read-only on the watch. The iPhone app pushes them with WatchConnectivity (`WatchFavoritesSync`, `updateApplicationContext`); `WatchFavoritesReceiver` writes them into the watch's own `group.fi.yusif.wby` container through `FavoritesStore.replaceAll`, where the complications read them
 - Complications: `wbyWatchWidgetExtension` (bundle `fi.yusif.wby.watchkitapp.widget`) has no folder of its own. It compiles `wbyWidget/` minus the home-screen layouts (see its exception set) and shares `wbyWidget/Info.plist`. Weather: circular, rectangular, inline, corner; Next-Hour Precipitation: rectangular, inline, corner. `recommendations()` returns `[]` so the face editor shows the location picker. Accessory views are `#if !os(macOS)`, corner views `#if os(watchOS)`
 
@@ -160,6 +161,7 @@ Migrations in `server/migrations/` (numbered SQL files, applied sequentially by 
 - `forecasts` — keyed by grid lat/lon + date, 20+ forecast parameter columns
 - `hourly_forecasts` — keyed by grid lat/lon + forecast time
 - `aurora_rindex` — FMI R-index per magnetometer station and 5-min mark, kept a week
+- `warnings`, `warning_areas` — FMI's warnings in force or coming and their areas (PostGIS multipolygons); replaced as a whole on every feed change
 - `climate_normals` — FMI's published monthly 1991–2020 normals (`cmd/import-normals`), served by `/v1/climate-normals`
 - `daily_climate_normals` — per calendar day (month+day, incl. 29 Feb): temperature avg/high/low, feels-like avg/high/low (wind chill from hourly temp+wind), wind avg, daily max gust, humidity, precipitation mm, wet-day share (≥0.1 mm), snow depth, plus 24-hour UTC curves for temp/feels-like/wind/humidity. Computed from station history by `cmd/import-daily-normals` (`-from-climate-normals` covers every station with official monthly normals, ~102 of 106; stations with hourly params get the curves, from ~2000 at best, hourly precip only from 2012 so precip stays daily). Hourly-derived normals need ≥10 years of record; daily fields need half the period. Where FMI's hourly product covers a station only briefly (e.g. Pirkkala from 2019) the importer falls back to the raw 10-minute query at a one-hour step (temperature, humidity, wind; no gusts), after a one-week probe for wind. Raw FMI observations are cached as one CSV per calendar year under `data/fmi-observations/<fmisid>/{daily,hourly,hourly-instant}/<year>.csv` (gitignored; a year file is written after every fetch, empty when FMI returned nothing or the wind probe failed, so its presence alone means "fetched"), so reruns and overlapping periods fetch only the years missing on disk. Older per-period files (`daily-1991-2020.csv` etc.) are split into year files the first time a station is imported. Each row also carries the station's record length in year-equivalents (`daily_years`, `hourly_years`); `/v1/climate-normals/daily` picks the station within 50 km by distance plus 3 km per missing year of daily record, and when that station has no hourly curves for the day borrows them from the best hourly-covered station, rebased to the primary's daily mean (`hourly_station` in the response). Rows imported before migration 011 rank as zero coverage, i.e. by distance only, until re-imported. The endpoint also returns a `precipitation` block: observed mm so far today and month-to-date (hourly `PRA_PT1H_ACC` from FMI since the 1st, cached per station-hour) against the daily normals summed over the same days. The app prefers the daily card and falls back to the monthly one only where no daily normals exist.
 
@@ -248,6 +250,26 @@ cloud under 60% (one step off up to 90%, none beyond).
 - **Nights**: NOAA's 3-day Kp forecast (hourly, in memory) against Yr's Kp
   threshold for the place's geomagnetic latitude; each night runs noon to noon
   local and is rated by its best dark hour.
+
+### Warnings (`WARNINGS_FETCH_ENABLE=1`)
+
+FMI's keyless CAP feed (`FMI_ALERTS_URL`, default
+`https://alerts.fmi.fi/cap/feed/atom_en-GB.xml`; profile at
+`alerts.fmi.fi/cap/profile/current/`) lists every warning for the next 0–5 days
+in Finnish, Swedish and English. It is a full snapshot: each update reissues
+every warning under a new identifier, with `references` naming the issues it
+supersedes. The fetcher polls it every 5 min with `If-None-Match`
+(`internal/fmi/cap.go`, `internal/fetcher/warnings.go`) and swaps the stored set
+in one transaction; `root_id` carries a warning's first identifier across
+reissues and is the `id` the API returns. Tests, cancellations and green alerts
+are left out. Flood warnings are SYKE's and not in the feed.
+
+- `/v1/warnings?lat&lon[&lang=en|fi|sv]`: warnings whose area contains the
+  place, plus marine ones (`sea*` event codes) for sea areas within 10 km,
+  land first and the most severe of each first. `event` and `causes` are FMI's
+  codes in snake_case; `severity` is yellow/orange/red.
+- `/v1/map/warnings[&lang]`: every unexpired warning with its areas' polygons
+  (rings of flat lat, lon pairs).
 
 ### Timeseries (data.fmi.fi)
 

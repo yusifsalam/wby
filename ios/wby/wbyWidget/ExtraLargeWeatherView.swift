@@ -20,6 +20,9 @@ struct ExtraLargeWeatherView: View {
         HStack(alignment: .top, spacing: 16) {
             VStack(spacing: 10) {
                 WidgetHeaderView(entry: entry)
+                if let warning = entry.topWarning {
+                    WidgetWarningLine(warning: warning, entry: entry)
+                }
                 WidgetHourlyStrip(entry: entry)
                 Divider()
                 nowcast

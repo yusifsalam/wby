@@ -172,6 +172,25 @@ actor WeatherService {
         try await fetchJSON(path: "v1/map/aurora", queryItems: [], dateDecodingStrategy: .iso8601)
     }
 
+    // MARK: - Warnings
+
+    /// FMI's warnings in force or coming for a place.
+    func fetchWarnings(lat: Double, lon: Double) async throws -> WarningsResponse {
+        try await fetchJSON(
+            path: "v1/warnings",
+            queryItems: [
+                URLQueryItem(name: "lat", value: Self.coordinateString(lat)),
+                URLQueryItem(name: "lon", value: Self.coordinateString(lon)),
+            ],
+            dateDecodingStrategy: .iso8601
+        )
+    }
+
+    /// Every FMI warning in force or coming, with the polygons of its areas.
+    func fetchWarningsMap() async throws -> WarningsMapResponse {
+        try await fetchJSON(path: "v1/map/warnings", queryItems: [], dateDecodingStrategy: .iso8601)
+    }
+
     // MARK: - Climate Normals
 
     func fetchClimateNormals(lat: Double, lon: Double) async throws -> ClimateNormalsResponse {

@@ -57,7 +57,7 @@ struct SettingsView: View {
             Section("Credits") {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Weather Data")
-                    Text("Observations, forecasts, radar, and climate normals from the Finnish Meteorological Institute (FMI) open data, licensed under CC BY 4.0.")
+                    Text("Observations, forecasts, radar, warnings, and climate normals from the Finnish Meteorological Institute (FMI) open data, licensed under CC BY 4.0.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
