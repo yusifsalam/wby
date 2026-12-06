@@ -4,6 +4,8 @@ import WidgetKit
 
 @Observable
 final class FavoritesStore {
+    nonisolated static let watchContextKey = "favorites"
+
     private let persistenceEnabled: Bool
     private(set) var favorites: [FavoriteLocation] = []
 
@@ -38,6 +40,12 @@ final class FavoritesStore {
 
     func move(from source: IndexSet, to destination: Int) {
         favorites.move(fromOffsets: source, toOffset: destination)
+        save()
+    }
+
+    func replaceAll(_ locations: [FavoriteLocation]) {
+        guard locations != favorites else { return }
+        favorites = locations
         save()
     }
 

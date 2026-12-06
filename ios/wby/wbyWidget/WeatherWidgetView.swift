@@ -14,7 +14,7 @@ struct WeatherWidgetView: View {
     @ViewBuilder
     private var content: some View {
         switch family {
-        #if os(iOS)
+        #if !os(macOS)
         case .accessoryCircular:
             AccessoryCircularWeatherView(entry: entry)
         case .accessoryRectangular:
@@ -22,6 +22,12 @@ struct WeatherWidgetView: View {
         case .accessoryInline:
             AccessoryInlineWeatherView(entry: entry)
         #endif
+        #if os(watchOS)
+        case .accessoryCorner:
+            AccessoryCornerWeatherView(entry: entry)
+        default:
+            EmptyView()
+        #else
         default:
             if let problem = entry.problem {
                 WidgetMessageView(entry: entry, problem: problem)
@@ -33,6 +39,7 @@ struct WeatherWidgetView: View {
                 default: SmallWeatherView(entry: entry)
                 }
             }
+        #endif
         }
     }
 }

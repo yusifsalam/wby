@@ -10,6 +10,10 @@
 		F9205EE230C40B4A002D3D6D /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F9205EE130C40B4A002D3D6D /* WidgetKit.framework */; };
 		F9205EE430C40B4A002D3D6D /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F9205EE330C40B4A002D3D6D /* SwiftUI.framework */; };
 		F9205EF130C40B4B002D3D6D /* wbyWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F9205EDF30C40B4A002D3D6D /* wbyWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F9206C1F30C55370002D3D6D /* wbyWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = F9206C1E30C55370002D3D6D /* wbyWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F9206C3830C5538F002D3D6D /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F9205EE130C40B4A002D3D6D /* WidgetKit.framework */; };
+		F9206C3930C5538F002D3D6D /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F9205EE330C40B4A002D3D6D /* SwiftUI.framework */; };
+		F9206C4430C55390002D3D6D /* wbyWatchWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F9206C3730C5538F002D3D6D /* wbyWatchWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		FC1000032F80000100A1B2C3 /* wbyWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F9205EDF30C40B4A002D3D6D /* wbyWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -20,6 +24,20 @@
 			proxyType = 1;
 			remoteGlobalIDString = F9205EDE30C40B4A002D3D6D;
 			remoteInfo = wbyWidgetExtension;
+		};
+		F9206C2030C55370002D3D6D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F923396D2F41BF440025D4E9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F9206C1D30C55370002D3D6D;
+			remoteInfo = wbyWatch;
+		};
+		F9206C4230C55390002D3D6D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F923396D2F41BF440025D4E9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F9206C3630C5538F002D3D6D;
+			remoteInfo = wbyWatchWidgetExtension;
 		};
 		FC1000042F80000100A1B2C3 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -42,6 +60,28 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F9206C2F30C55372002D3D6D /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				F9206C1F30C55370002D3D6D /* wbyWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F9206C4930C55390002D3D6D /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F9206C4430C55390002D3D6D /* wbyWatchWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		FC1000052F80000100A1B2C3 /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -60,10 +100,14 @@
 		F9205EE130C40B4A002D3D6D /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = /System/Library/Frameworks/WidgetKit.framework; sourceTree = "<absolute>"; };
 		F9205EE330C40B4A002D3D6D /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = /System/Library/Frameworks/SwiftUI.framework; sourceTree = "<absolute>"; };
 		F920608A30C40B8A002D3D6D /* wbyWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = wbyWidgetExtension.entitlements; sourceTree = "<group>"; };
+		F9206C1E30C55370002D3D6D /* wbyWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = wbyWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F9206C3730C5538F002D3D6D /* wbyWatchWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = wbyWatchWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F92339752F41BF440025D4E9 /* wby.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = wby.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FB1000022F60000100A1B2C3 /* wby.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = wby.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FC1000012F80000100A1B2C3 /* wbyMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = wbyMac.entitlements; sourceTree = "<group>"; };
 		FC1000022F80000100A1B2C3 /* wbyMac-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "wbyMac-Info.plist"; sourceTree = "<group>"; };
+		FD1000072F90000100A1B2C3 /* wbyWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = wbyWatch.entitlements; sourceTree = "<group>"; };
+		FD1000082F90000100A1B2C3 /* wbyWatchWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = wbyWatchWidgetExtension.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -122,6 +166,96 @@
 			);
 			target = FB1000012F60000100A1B2C3 /* wbyMac */;
 		};
+		FD1000012F90000100A1B2C3 /* Exceptions for "wby" folder in "wbyWatch" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Background/WeatherScene.swift,
+				Models/APIDay.swift,
+				Models/Aurora.swift,
+				Models/ClimateNormalsData.swift,
+				Models/DailyClimateNormalsData.swift,
+				Models/FavoriteLocation.swift,
+				Models/LeaderboardResponse.swift,
+				Models/MapOverlay.swift,
+				"Models/MKMapItem+Display.swift",
+				Models/NumberText.swift,
+				Models/PrecipitationNowcast.swift,
+				Models/SmartSymbol.swift,
+				Models/Sun.swift,
+				Models/TemperatureColor.swift,
+				Models/TemperatureSamples.swift,
+				Models/Visibility.swift,
+				Models/WeatherData.swift,
+				Models/WeatherLocation.swift,
+				Models/WeatherPageLink.swift,
+				Models/WeatherSymbols.swift,
+				Models/WindDirection.swift,
+				Services/FavoritesStore.swift,
+				Services/LocationService.swift,
+				Services/SharedLocationCache.swift,
+				Services/WeatherService.swift,
+				Services/WeatherStore.swift,
+				Services/WidgetRefresh.swift,
+				Views/Card/DailyForecastCard.swift,
+				wby.icon,
+			);
+			target = F9206C1D30C55370002D3D6D /* wbyWatch */;
+		};
+		FD1000022F90000100A1B2C3 /* Exceptions for "wbyWidget" folder in "wbyWatch" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				NowcastChart.swift,
+				NowcastSummary.swift,
+				RainEntry.swift,
+				WeatherEntry.swift,
+			);
+			target = F9206C1D30C55370002D3D6D /* wbyWatch */;
+		};
+		FD1000032F90000100A1B2C3 /* Exceptions for "wby" folder in "wbyWatchWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Background/WeatherScene.swift,
+				Models/APIDay.swift,
+				Models/Aurora.swift,
+				Models/ClimateNormalsData.swift,
+				Models/DailyClimateNormalsData.swift,
+				Models/FavoriteLocation.swift,
+				Models/LeaderboardResponse.swift,
+				Models/MapOverlay.swift,
+				"Models/MKMapItem+Display.swift",
+				Models/NumberText.swift,
+				Models/PrecipitationNowcast.swift,
+				Models/SmartSymbol.swift,
+				Models/Sun.swift,
+				Models/TemperatureColor.swift,
+				Models/TemperatureSamples.swift,
+				Models/Visibility.swift,
+				Models/WeatherData.swift,
+				Models/WeatherPageLink.swift,
+				Models/WeatherSymbols.swift,
+				Services/FavoritesStore.swift,
+				Services/SharedLocationCache.swift,
+				Services/WeatherService.swift,
+			);
+			target = F9206C3630C5538F002D3D6D /* wbyWatchWidgetExtension */;
+		};
+		FD1000042F90000100A1B2C3 /* Exceptions for "wbyWidget" folder in "wbyWatchWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				ExtraLargeWeatherView.swift,
+				Info.plist,
+				LargeWeatherView.swift,
+				MediumRainView.swift,
+				MediumWeatherView.swift,
+				SmallRainView.swift,
+				SmallWeatherView.swift,
+				WidgetHeaderView.swift,
+				WidgetHourlyStrip.swift,
+				WidgetLocationLabel.swift,
+				WidgetMessageView.swift,
+			);
+			target = F9206C3630C5538F002D3D6D /* wbyWatchWidgetExtension */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -129,8 +263,15 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				F9205EF230C40B4B002D3D6D /* Exceptions for "wbyWidget" folder in "wbyWidgetExtension" target */,
+				FD1000022F90000100A1B2C3 /* Exceptions for "wbyWidget" folder in "wbyWatch" target */,
+				FD1000042F90000100A1B2C3 /* Exceptions for "wbyWidget" folder in "wbyWatchWidgetExtension" target */,
 			);
 			path = wbyWidget;
+			sourceTree = "<group>";
+		};
+		F9206C2230C55370002D3D6D /* wbyWatch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = wbyWatch;
 			sourceTree = "<group>";
 		};
 		F92339772F41BF440025D4E9 /* wby */ = {
@@ -139,6 +280,8 @@
 				F920608D30C40B8B002D3D6D /* Exceptions for "wby" folder in "wby" target */,
 				FB1000042F60000100A1B2C3 /* Exceptions for "wby" folder in "wbyMac" target */,
 				F9A100012F70000100A1B2C3 /* Exceptions for "wby" folder in "wbyWidgetExtension" target */,
+				FD1000012F90000100A1B2C3 /* Exceptions for "wby" folder in "wbyWatch" target */,
+				FD1000032F90000100A1B2C3 /* Exceptions for "wby" folder in "wbyWatchWidgetExtension" target */,
 			);
 			path = wby;
 			sourceTree = "<group>";
@@ -157,6 +300,22 @@
 			files = (
 				F9205EE430C40B4A002D3D6D /* SwiftUI.framework in Frameworks */,
 				F9205EE230C40B4A002D3D6D /* WidgetKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F9206C1B30C55370002D3D6D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F9206C3430C5538F002D3D6D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F9206C3930C5538F002D3D6D /* SwiftUI.framework in Frameworks */,
+				F9206C3830C5538F002D3D6D /* WidgetKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -191,10 +350,13 @@
 			children = (
 				F920608A30C40B8A002D3D6D /* wbyWidgetExtension.entitlements */,
 				FC1000012F80000100A1B2C3 /* wbyMac.entitlements */,
+				FD1000072F90000100A1B2C3 /* wbyWatch.entitlements */,
+				FD1000082F90000100A1B2C3 /* wbyWatchWidgetExtension.entitlements */,
 				FC1000022F80000100A1B2C3 /* wbyMac-Info.plist */,
 				F92339772F41BF440025D4E9 /* wby */,
 				FB1000032F60000100A1B2C3 /* wbyMac */,
 				F9205EE530C40B4A002D3D6D /* wbyWidget */,
+				F9206C2230C55370002D3D6D /* wbyWatch */,
 				F9205EE030C40B4A002D3D6D /* Frameworks */,
 				F92339762F41BF440025D4E9 /* Products */,
 			);
@@ -206,6 +368,8 @@
 				F92339752F41BF440025D4E9 /* wby.app */,
 				FB1000022F60000100A1B2C3 /* wby.app */,
 				F9205EDF30C40B4A002D3D6D /* wbyWidgetExtension.appex */,
+				F9206C1E30C55370002D3D6D /* wbyWatch.app */,
+				F9206C3730C5538F002D3D6D /* wbyWatchWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -236,6 +400,54 @@
 			productReference = F9205EDF30C40B4A002D3D6D /* wbyWidgetExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		F9206C1D30C55370002D3D6D /* wbyWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F9206C2C30C55372002D3D6D /* Build configuration list for PBXNativeTarget "wbyWatch" */;
+			buildPhases = (
+				F9206C1A30C55370002D3D6D /* Sources */,
+				F9206C1B30C55370002D3D6D /* Frameworks */,
+				F9206C1C30C55370002D3D6D /* Resources */,
+				FD1000052F90000100A1B2C3 /* Inject Keys.plist */,
+				F9206C4930C55390002D3D6D /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F9206C4330C55390002D3D6D /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				F9206C2230C55370002D3D6D /* wbyWatch */,
+			);
+			name = wbyWatch;
+			packageProductDependencies = (
+			);
+			productName = wbyWatch;
+			productReference = F9206C1E30C55370002D3D6D /* wbyWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F9206C3630C5538F002D3D6D /* wbyWatchWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F9206C4530C55390002D3D6D /* Build configuration list for PBXNativeTarget "wbyWatchWidgetExtension" */;
+			buildPhases = (
+				F9206C3330C5538F002D3D6D /* Sources */,
+				F9206C3430C5538F002D3D6D /* Frameworks */,
+				F9206C3530C5538F002D3D6D /* Resources */,
+				FD1000062F90000100A1B2C3 /* Inject Keys.plist */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				F9205EE530C40B4A002D3D6D /* wbyWidget */,
+			);
+			name = wbyWatchWidgetExtension;
+			packageProductDependencies = (
+			);
+			productName = wbyWatchWidgetExtension;
+			productReference = F9206C3730C5538F002D3D6D /* wbyWatchWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		F92339742F41BF440025D4E9 /* wby */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = F92339802F41BF440025D4E9 /* Build configuration list for PBXNativeTarget "wby" */;
@@ -245,11 +457,13 @@
 				F92339732F41BF440025D4E9 /* Resources */,
 				FA1000012F5000010025D4E9 /* Inject Keys.plist */,
 				F9205EF630C40B4B002D3D6D /* Embed Foundation Extensions */,
+				F9206C2F30C55372002D3D6D /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				F9205EF030C40B4B002D3D6D /* PBXTargetDependency */,
+				F9206C2130C55370002D3D6D /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				F92339772F41BF440025D4E9 /* wby */,
@@ -300,6 +514,12 @@
 					F9205EDE30C40B4A002D3D6D = {
 						CreatedOnToolsVersion = 27.2;
 					};
+					F9206C1D30C55370002D3D6D = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					F9206C3630C5538F002D3D6D = {
+						CreatedOnToolsVersion = 27.2;
+					};
 					F92339742F41BF440025D4E9 = {
 						CreatedOnToolsVersion = 26.2;
 					};
@@ -325,12 +545,28 @@
 				F92339742F41BF440025D4E9 /* wby */,
 				FB1000012F60000100A1B2C3 /* wbyMac */,
 				F9205EDE30C40B4A002D3D6D /* wbyWidgetExtension */,
+				F9206C1D30C55370002D3D6D /* wbyWatch */,
+				F9206C3630C5538F002D3D6D /* wbyWatchWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		F9205EDD30C40B4A002D3D6D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F9206C1C30C55370002D3D6D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F9206C3530C5538F002D3D6D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -414,10 +650,64 @@
 			shellPath = /bin/sh;
 			shellScript = "set -euo pipefail\n\nSRC=\"$SRCROOT/config/Keys.$CONFIGURATION.plist\"\nDST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Keys.plist\"\n\nif [ ! -f \"$SRC\" ]; then\n  echo \"error: Missing keys file: $SRC\"\n  echo \"error: Create it from config/Keys.$CONFIGURATION.example.plist\"\n  exit 1\nfi\n\ncp \"$SRC\" \"$DST\"\n";
 		};
+		FD1000052F90000100A1B2C3 /* Inject Keys.plist */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/config/Keys.$(CONFIGURATION).plist",
+			);
+			name = "Inject Keys.plist";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Keys.plist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -euo pipefail\n\nSRC=\"$SRCROOT/config/Keys.$CONFIGURATION.plist\"\nDST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Keys.plist\"\n\nif [ ! -f \"$SRC\" ]; then\n  echo \"error: Missing keys file: $SRC\"\n  echo \"error: Create it from config/Keys.$CONFIGURATION.example.plist\"\n  exit 1\nfi\n\ncp \"$SRC\" \"$DST\"\n";
+		};
+		FD1000062F90000100A1B2C3 /* Inject Keys.plist */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/config/Keys.$(CONFIGURATION).plist",
+			);
+			name = "Inject Keys.plist";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Keys.plist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -euo pipefail\n\nSRC=\"$SRCROOT/config/Keys.$CONFIGURATION.plist\"\nDST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Keys.plist\"\n\nif [ ! -f \"$SRC\" ]; then\n  echo \"error: Missing keys file: $SRC\"\n  echo \"error: Create it from config/Keys.$CONFIGURATION.example.plist\"\n  exit 1\nfi\n\ncp \"$SRC\" \"$DST\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		F9205EDB30C40B4A002D3D6D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F9206C1A30C55370002D3D6D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F9206C3330C5538F002D3D6D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -445,6 +735,16 @@
 			isa = PBXTargetDependency;
 			target = F9205EDE30C40B4A002D3D6D /* wbyWidgetExtension */;
 			targetProxy = F9205EEF30C40B4B002D3D6D /* PBXContainerItemProxy */;
+		};
+		F9206C2130C55370002D3D6D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F9206C1D30C55370002D3D6D /* wbyWatch */;
+			targetProxy = F9206C2030C55370002D3D6D /* PBXContainerItemProxy */;
+		};
+		F9206C4330C55390002D3D6D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F9206C3630C5538F002D3D6D /* wbyWatchWidgetExtension */;
+			targetProxy = F9206C4230C55390002D3D6D /* PBXContainerItemProxy */;
 		};
 		FC1000062F80000100A1B2C3 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -537,6 +837,150 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		F9206C2D30C55372002D3D6D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = wby;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = wbyWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = wby;
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Used to fetch weather for your current location.";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = fi.yusif.wby;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = fi.yusif.wby.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		F9206C2E30C55372002D3D6D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = wby;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = wbyWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = wby;
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Used to fetch weather for your current location.";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = fi.yusif.wby;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = fi.yusif.wby.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
+		F9206C4630C55390002D3D6D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = wbyWatchWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = wbyWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = wby;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = fi.yusif.wby.watchkitapp.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "WIDGET_EXTENSION $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		F9206C4730C55390002D3D6D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = wbyWatchWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = wbyWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = wby;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = fi.yusif.wby.watchkitapp.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "WIDGET_EXTENSION $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
 			};
 			name = Release;
 		};
@@ -825,6 +1269,24 @@
 			buildConfigurations = (
 				F9205EF430C40B4B002D3D6D /* Debug */,
 				F9205EF530C40B4B002D3D6D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F9206C2C30C55372002D3D6D /* Build configuration list for PBXNativeTarget "wbyWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F9206C2D30C55372002D3D6D /* Debug */,
+				F9206C2E30C55372002D3D6D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F9206C4530C55390002D3D6D /* Build configuration list for PBXNativeTarget "wbyWatchWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F9206C4630C55390002D3D6D /* Debug */,
+				F9206C4730C55390002D3D6D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

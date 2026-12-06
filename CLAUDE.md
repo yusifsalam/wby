@@ -33,7 +33,7 @@ docker network create edge   # one-time
 cd infra && docker compose -p infra --profile logging up -d
 
 # iOS + macOS (use Xcode MCP tools, NOT xcodebuild CLI)
-# Build:  mcp__xcode__BuildProject (scheme: "wby" for iOS, "wbyMac" for macOS)
+# Build:  mcp__xcode__BuildProject (scheme: "wby" for iOS, "wbyMac" for macOS, "wbyWatch" for watchOS)
 # Tests:  mcp__xcode__RunAllTests / mcp__xcode__RunSomeTests
 # Issues: mcp__xcode__XcodeListNavigatorIssues
 ```
@@ -109,7 +109,7 @@ the override, so `.dev.yml` is self-contained.
 - `APIDay`: parses and formats the API's `yyyy-MM-dd` days in the place time zone, independent of device calendar and locale
 - `AuroraCard`: `/v1/aurora` chance now and per night, hidden when no darkness is coming (midnight sun); its detail charts the station's R-index
 - `SmartSymbol`: maps FMI SmartSymbol codes (1-77, 100+ for night) to SF Symbols
-- Widgets (`wbyWidget/`, target `wbyWidgetExtension`, multiplatform: embedded in both `wby` and `wbyMac`): a Weather widget (small/medium/large home screen, circular/rectangular/inline lock screen; on macOS small/medium/large/extra large, where extra large adds the next-hour radar nowcast and refreshes on the precipitation widget's 5-min schedule) and a Next-Hour Precipitation widget (small/medium, rectangular/inline; summary + 60-min radar nowcast chart, one timeline entry per 5 min), both with the same App Intent location picker (current location or a favorite). The extension compiles a hand-picked list of `wby/` files (the "Exceptions for wby folder in wbyWidgetExtension" set in the pbxproj) and has its own Inject Keys.plist phase; it defines `WIDGET_EXTENSION`, so shared views with Mac-app-only styling use `#if os(macOS) && !WIDGET_EXTENSION`. Accessory views are `#if os(iOS)`. App and widget share the App Group `group.fi.yusif.wby` on both platforms: `favorites.json` lives in its container (moved from Documents on first launch), and `SharedLocationCache` holds the last GPS fix + place name. Widget taps open `wby://location/<gps|uuid>`, handled by `ContentView.onOpenURL` on iOS and `AppModel.open(_:)` on macOS
+- Widgets (`wbyWidget/`, target `wbyWidgetExtension`, multiplatform: embedded in both `wby` and `wbyMac`): a Weather widget (small/medium/large home screen, circular/rectangular/inline lock screen; on macOS small/medium/large/extra large, where extra large adds the next-hour radar nowcast and refreshes on the precipitation widget's 5-min schedule) and a Next-Hour Precipitation widget (small/medium, rectangular/inline; summary + 60-min radar nowcast chart, one timeline entry per 5 min), both with the same App Intent location picker (current location or a favorite). The extension compiles a hand-picked list of `wby/` files (the "Exceptions for wby folder in wbyWidgetExtension" set in the pbxproj) and has its own Inject Keys.plist phase; it defines `WIDGET_EXTENSION`, so shared views with Mac-app-only styling use `#if os(macOS) && !WIDGET_EXTENSION`. Accessory views are `#if !os(macOS)`, shared with the watch complications (see watchOS Architecture). App and widget share the App Group `group.fi.yusif.wby` on both platforms: `favorites.json` lives in its container (moved from Documents on first launch), and `SharedLocationCache` holds the last GPS fix + place name. Widget taps open `wby://location/<gps|uuid>`, handled by `ContentView.onOpenURL` on iOS and `AppModel.open(_:)` on macOS
 - No third-party dependencies
 
 ### macOS Architecture
@@ -124,6 +124,23 @@ exception set in the pbxproj); platform differences in shared files go through
 - One main `Window` (`NavigationSplitView`, sidebar of locations + search, detail = `WeatherPageView` laid out as an Apple Weather–style square-tile grid by `WeatherTileLayout`: 6 columns on wide windows, 4 on medium, the stacked iOS column when narrow), plus `Settings` and a `MenuBarExtra`. Nothing opens a new window. Card details are Apple Weather–style popovers anchored to the card (`detailPresentation` / `detailPopover` in `Components/DetailPresentation.swift`: a sheet on iOS, a popover with an icon + title header, no Done button and no scroll indicators on macOS). Weather Map and Leaderboard are sheets with an in-content glass close button (Esc) instead of a toolbar: Weather Map (`WeatherMapAppKitBridge`; right-click or press-and-hold drops a pin; `MacWeatherMapSheet` builds the map view model when the sheet opens and shuts it down when it closes; ⇧⌘M), Leaderboard (⇧⌘L)
 - ⌘R refreshes through the `weatherRefreshRequest` environment value; ⌘1–9 and ⌘[ / ⌘] switch locations
 - Embeds the shared widget extension (see Widgets above). Signing comes from `wbyMac.entitlements` (App Group only; sandbox, network and location come from `ENABLE_*` build settings) and `wbyMac-Info.plist` (the `wby` URL scheme), both at `ios/wby/`
+
+### watchOS Architecture
+
+`wbyWatch` (watchOS 26+, `ios/wby/wbyWatch/`, bundle `fi.yusif.wby.watchkitapp`)
+is embedded in the iOS app (`Embed Watch Content`) but makes its own signed
+requests, so it works without the phone. Like the widget it compiles a
+hand-picked list of `wby/` files (the "Exceptions for wby folder in wbyWatch"
+set in the pbxproj) plus `WeatherEntry`, `RainEntry`, `NowcastSummary` and
+`NowcastChart` from `wbyWidget/`; it has its own Inject Keys.plist phase. It
+does not compile `Models/Precipitation.swift`, whose `PrecipitationKind`
+clashes with the widget's.
+
+- The `wbyWatch` scheme builds the watch app and the iOS companion, like Xcode's own watch schemes. Canvas previews of watch files need that scheme selected; under `wby` or `wbyMac` they fail
+- `WatchRootView`: horizontal page `TabView` of the GPS page + favorites; `onOpenURL` opens `wby://location/<gps|uuid>` from a complication tap
+- `WatchWeatherPage`: a `NavigationStack` per location (the place name is the inline title under the clock) around one scroll view: now header, next-hour rain (hidden without radar coverage), the upcoming hours of the 12 embedded in `/v1/weather`, daily rows (`DailyForecastCard` with watch metrics), aurora (hidden without darkness). Weather comes through `WeatherStore`; each view builds a `WeatherEntry`, the same type the widgets render
+- Favorites are read-only on the watch. The iPhone app pushes them with WatchConnectivity (`WatchFavoritesSync`, `updateApplicationContext`); `WatchFavoritesReceiver` writes them into the watch's own `group.fi.yusif.wby` container through `FavoritesStore.replaceAll`, where the complications read them
+- Complications: `wbyWatchWidgetExtension` (bundle `fi.yusif.wby.watchkitapp.widget`) has no folder of its own. It compiles `wbyWidget/` minus the home-screen layouts (see its exception set) and shares `wbyWidget/Info.plist`. Weather: circular, rectangular, inline, corner; Next-Hour Precipitation: rectangular, inline, corner. `recommendations()` returns `[]` so the face editor shows the location picker. Accessory views are `#if !os(macOS)`, corner views `#if os(watchOS)`
 
 ## Key Conventions
 

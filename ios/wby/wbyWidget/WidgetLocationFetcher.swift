@@ -9,7 +9,7 @@ final class WidgetLocationFetcher: NSObject, CLLocationManagerDelegate {
     private var continuation: CheckedContinuation<CLLocation?, Never>?
 
     func currentLocation(timeout: Duration = .seconds(5)) async -> CLLocation? {
-        guard manager.isAuthorizedForWidgetUpdates else { return nil }
+        guard isAuthorized else { return nil }
         if let recent = manager.location, -recent.timestamp.timeIntervalSinceNow < Self.recentFixAge {
             return recent
         }
@@ -23,6 +23,17 @@ final class WidgetLocationFetcher: NSObject, CLLocationManagerDelegate {
                 self.finish(nil)
             }
         }
+    }
+
+    private var isAuthorized: Bool {
+        #if os(watchOS)
+        switch manager.authorizationStatus {
+        case .authorizedWhenInUse, .authorizedAlways: true
+        default: false
+        }
+        #else
+        manager.isAuthorizedForWidgetUpdates
+        #endif
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {

@@ -22,6 +22,12 @@ struct RainTimelineProvider: AppIntentTimelineProvider {
         )
     }
 
+    #if os(watchOS)
+    func recommendations() -> [AppIntentRecommendation<SelectLocationIntent>] {
+        []
+    }
+    #endif
+
     private func loadEntry(for configuration: SelectLocationIntent) async -> RainEntry {
         let weatherEntry = await WeatherEntryLoader.load(configuration.location ?? .currentLocation)
         return RainEntry(weatherEntry: weatherEntry, nowcast: await WeatherEntryLoader.nowcast(for: weatherEntry))

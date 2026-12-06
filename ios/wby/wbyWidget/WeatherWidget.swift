@@ -24,6 +24,13 @@ struct WeatherWidget: Widget {
         .accessoryRectangular,
         .accessoryInline,
     ]
+    #elseif os(watchOS)
+    private static let families: [WidgetFamily] = [
+        .accessoryCircular,
+        .accessoryRectangular,
+        .accessoryInline,
+        .accessoryCorner,
+    ]
     #else
     private static let families: [WidgetFamily] = [.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge]
     #endif

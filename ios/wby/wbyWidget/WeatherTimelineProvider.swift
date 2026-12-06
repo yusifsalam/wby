@@ -33,11 +33,19 @@ struct WeatherTimelineProvider: AppIntentTimelineProvider {
         )
     }
 
+    #if os(watchOS)
+    func recommendations() -> [AppIntentRecommendation<SelectLocationIntent>] {
+        []
+    }
+    #endif
+
     private func loadEntry(for configuration: SelectLocationIntent, in context: Context) async -> WeatherEntry {
         var entry = await WeatherEntryLoader.load(configuration.location ?? .currentLocation)
+        #if !os(watchOS)
         if context.family == .systemExtraLarge {
             entry.nowcast = await WeatherEntryLoader.nowcast(for: entry)
         }
+        #endif
         return entry
     }
 }

@@ -16,6 +16,13 @@ struct DailyForecastCard: View {
     private let symbolWidth: CGFloat = 44
     private let tempWidth: CGFloat = 44
     private let barHeight: CGFloat = 5
+    #elseif os(watchOS)
+    private let textFont = Font.footnote
+    private let symbolFont = Font.footnote
+    private let dayWidth: CGFloat = 42
+    private let symbolWidth: CGFloat = 22
+    private let tempWidth: CGFloat = 28
+    private let barHeight: CGFloat = 4
     #else
     private let textFont = Font.body
     private let symbolFont = Font.body
@@ -28,6 +35,7 @@ struct DailyForecastCard: View {
     var body: some View {
         HStack {
             Text(dayName)
+                .lineLimit(1)
                 .foregroundStyle(.primary)
                 .frame(width: dayWidth, alignment: .leading)
 

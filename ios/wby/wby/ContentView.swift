@@ -10,6 +10,7 @@ struct ContentView: View {
     @State private var locationService = LocationService()
     @State private var weatherStore = WeatherStore()
     @State private var favoritesStore = FavoritesStore()
+    @State private var watchFavoritesSync = WatchFavoritesSync()
     @State private var currentPageID: WeatherPageID = .gps
     @State private var showingLocations = false
     @State private var showingSettings = false
@@ -80,6 +81,9 @@ struct ContentView: View {
                 if !pageIDs.contains(currentPageID) {
                     currentPageID = .gps
                 }
+            }
+            .onChange(of: favoritesStore.favorites, initial: true) { _, favorites in
+                watchFavoritesSync.push(favorites)
             }
             .onOpenURL { url in
                 guard let pageID = WeatherPageID(url: url) else { return }

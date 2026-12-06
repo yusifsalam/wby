@@ -17,6 +17,8 @@ struct RainWidget: Widget {
 
     #if os(iOS)
     private static let families: [WidgetFamily] = [.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline]
+    #elseif os(watchOS)
+    private static let families: [WidgetFamily] = [.accessoryRectangular, .accessoryInline, .accessoryCorner]
     #else
     private static let families: [WidgetFamily] = [.systemSmall, .systemMedium]
     #endif
