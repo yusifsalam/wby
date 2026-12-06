@@ -11,6 +11,7 @@ struct WatchWeatherPage: View {
     @State private var aurora: AuroraResponse?
     @State private var warnings: WarningsResponse?
     @State private var airQuality: AirQualityResponse?
+    @State private var extrasKey: WeatherStore.Key?
     @State private var errorMessage: String?
     @State private var attempt = 0
 
@@ -136,11 +137,22 @@ struct WatchWeatherPage: View {
 
     private func load() async {
         guard let coordinate else { return }
+        let key = WeatherStore.Key(coordinate)
+        let samePlace = extrasKey == key
         let service = weatherStore.service
-        async let rain = try? service.fetchPrecipitationNowcast(lat: coordinate.latitude, lon: coordinate.longitude)
-        async let lights = try? service.fetchAurora(lat: coordinate.latitude, lon: coordinate.longitude)
-        async let alerts = try? service.fetchWarnings(lat: coordinate.latitude, lon: coordinate.longitude)
-        async let air = try? service.fetchAirQuality(lat: coordinate.latitude, lon: coordinate.longitude)
+        let (lat, lon) = (coordinate.latitude, coordinate.longitude)
+        async let rain = Self.refreshed(nowcast, keepOnFailure: samePlace) {
+            try await service.fetchPrecipitationNowcast(lat: lat, lon: lon)
+        }
+        async let lights = Self.refreshed(aurora, keepOnFailure: samePlace) {
+            try await service.fetchAurora(lat: lat, lon: lon)
+        }
+        async let alerts = Self.refreshed(warnings, keepOnFailure: samePlace) {
+            try await service.fetchWarnings(lat: lat, lon: lon)
+        }
+        async let air = Self.refreshed(airQuality, keepOnFailure: samePlace, emptyStatuses: [404, 503]) {
+            try await service.fetchAirQuality(lat: lat, lon: lon)
+        }
         do {
             try await weatherStore.load(coordinate)
             errorMessage = nil
@@ -155,6 +167,24 @@ struct WatchWeatherPage: View {
         aurora = newAurora
         warnings = newWarnings
         airQuality = newAirQuality
+        extrasKey = key
+    }
+
+    /// The fetched value; nil when the server has nothing for the place. A
+    /// failed request returns `current` when `keepOnFailure` is set.
+    private static func refreshed<Value: Sendable>(
+        _ current: Value?,
+        keepOnFailure: Bool,
+        emptyStatuses: Set<Int> = [404],
+        _ fetch: @Sendable () async throws -> Value
+    ) async -> Value? {
+        do {
+            return try await fetch()
+        } catch WeatherError.httpStatus(let status, _) where emptyStatuses.contains(status) {
+            return nil
+        } catch {
+            return keepOnFailure ? current : nil
+        }
     }
 }
 

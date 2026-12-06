@@ -4,6 +4,7 @@ import SwiftUI
 /// apply at the selected time. Opens the list of them.
 struct WarningsLegendView: View {
     let warnings: [MapWarning]
+    let status: WeatherMapViewModel.WarningsStatus
     let time: Date
 
     @State private var showingList = false
@@ -55,10 +56,12 @@ struct WarningsLegendView: View {
     }
 
     private var countText: String {
-        switch warnings.count {
-        case 0: "None now"
-        case 1: "1 in force"
-        default: "\(warnings.count) in force"
+        switch (status, warnings.count) {
+        case (.loading, _): "Loading…"
+        case (.unavailable, _): "Unavailable"
+        case (.loaded, 0): "None now"
+        case (.loaded, 1): "1 in force"
+        case (.loaded, _): "\(warnings.count) in force"
         }
     }
 }
@@ -67,9 +70,12 @@ struct WarningsLegendView: View {
     HStack(alignment: .top) {
         WarningsLegendView(
             warnings: WeatherWarning.previewList.map { MapWarning(warning: $0, areas: []) },
+            status: .loaded,
             time: Date()
         )
-        WarningsLegendView(warnings: [], time: Date())
+        WarningsLegendView(warnings: [], status: .loaded, time: Date())
+        WarningsLegendView(warnings: [], status: .loading, time: Date())
+        WarningsLegendView(warnings: [], status: .unavailable, time: Date())
     }
     .padding()
 }

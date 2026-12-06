@@ -21,6 +21,7 @@ struct WeatherPageView: View {
     @State private var aurora: AuroraResponse?
     @State private var warnings: WarningsResponse?
     @State private var airQuality: AirQualityResponse?
+    @State private var extrasKey: LoadKey?
     @State private var isLoading = false
     @State private var loadedKey: LoadKey?
     @State private var inFlightKey: LoadKey?
@@ -745,10 +746,12 @@ struct WeatherPageView: View {
             }
             return
         }
-        async let warningsLoad: Void = loadWarnings(coord: coord, key: key)
-        async let airQualityLoad: Void = loadAirQuality(coord: coord, key: key)
+        let placeChanged = extrasKey != key
+        extrasKey = key
+        async let warningsLoad: Void = loadWarnings(coord: coord, key: key, placeChanged: placeChanged)
+        async let airQualityLoad: Void = loadAirQuality(coord: coord, key: key, placeChanged: placeChanged)
         await loadNormals(coord: coord, key: key)
-        await loadAurora(coord: coord, key: key)
+        await loadAurora(coord: coord, key: key, placeChanged: placeChanged)
         await warningsLoad
         await airQualityLoad
         if inFlightKey == key, !Task.isCancelled {
@@ -779,7 +782,7 @@ struct WeatherPageView: View {
         } catch {}
     }
 
-    private func loadAurora(coord: CLLocationCoordinate2D, key: LoadKey) async {
+    private func loadAurora(coord: CLLocationCoordinate2D, key: LoadKey, placeChanged: Bool) async {
         do {
             let response = try await weatherStore.service.fetchAurora(lat: coord.latitude, lon: coord.longitude)
             guard inFlightKey == key else { return }
@@ -787,10 +790,12 @@ struct WeatherPageView: View {
         } catch WeatherError.httpStatus(404, _) {
             guard inFlightKey == key else { return }
             aurora = nil
-        } catch {}
+        } catch {
+            if placeChanged, inFlightKey == key { aurora = nil }
+        }
     }
 
-    private func loadWarnings(coord: CLLocationCoordinate2D, key: LoadKey) async {
+    private func loadWarnings(coord: CLLocationCoordinate2D, key: LoadKey, placeChanged: Bool) async {
         do {
             let response = try await weatherStore.service.fetchWarnings(lat: coord.latitude, lon: coord.longitude)
             guard inFlightKey == key else { return }
@@ -798,18 +803,22 @@ struct WeatherPageView: View {
         } catch WeatherError.httpStatus(404, _) {
             guard inFlightKey == key else { return }
             warnings = nil
-        } catch {}
+        } catch {
+            if placeChanged, inFlightKey == key { warnings = nil }
+        }
     }
 
-    private func loadAirQuality(coord: CLLocationCoordinate2D, key: LoadKey) async {
+    private func loadAirQuality(coord: CLLocationCoordinate2D, key: LoadKey, placeChanged: Bool) async {
         do {
             let response = try await weatherStore.service.fetchAirQuality(lat: coord.latitude, lon: coord.longitude)
             guard inFlightKey == key else { return }
             airQuality = response
-        } catch WeatherError.httpStatus(404, _) {
+        } catch WeatherError.httpStatus(404, _), WeatherError.httpStatus(503, _) {
             guard inFlightKey == key else { return }
             airQuality = nil
-        } catch {}
+        } catch {
+            if placeChanged, inFlightKey == key { airQuality = nil }
+        }
     }
 
     /// The full ten-day hourly window is fetched lazily the first time a day

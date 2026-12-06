@@ -22,12 +22,13 @@ struct WatchRootView: View {
     var body: some View {
         TabView(selection: $selection) {
             ForEach(pages) { page in
-                WatchWeatherPage(
-                    location: page.location,
-                    locationService: locationService,
-                    weatherStore: weatherStore
-                )
-                .tag(page.id)
+                Tab(value: page.id) {
+                    WatchWeatherPage(
+                        location: page.location,
+                        locationService: locationService,
+                        weatherStore: weatherStore
+                    )
+                }
             }
         }
         .tabViewStyle(.page)

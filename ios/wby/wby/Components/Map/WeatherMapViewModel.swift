@@ -78,6 +78,12 @@ private struct PrecipFrame {
 @MainActor
 @Observable
 final class WeatherMapViewModel {
+    enum WarningsStatus {
+        case loading
+        case loaded
+        case unavailable
+    }
+
     var meta: OverlayMeta?
     var selectedLayer: MapLayerKind
     var selectedTime: Date = Date()
@@ -85,6 +91,8 @@ final class WeatherMapViewModel {
     /// The warnings in force at the selected time, while the warnings layer
     /// is shown.
     private(set) var warningsAtSelectedTime: [MapWarning] = []
+    /// Whether the warnings layer has FMI's warnings to draw from.
+    private(set) var warningsStatus: WarningsStatus = .loading
 
     var scrubberPastSteps: Int { selectedLayer.scrubberPastSteps }
     var scrubberFutureSteps: Int { selectedLayer.scrubberFutureSteps }
@@ -173,6 +181,7 @@ final class WeatherMapViewModel {
         warningsTask?.cancel()
         warningsMap = nil
         warningsFetchedAt = nil
+        warningsStatus = .loading
         favoriteWeatherTasks.values.forEach { $0.cancel() }
         favoriteWeatherTasks = [:]
         cancelPreviewTasks()
@@ -416,6 +425,9 @@ final class WeatherMapViewModel {
             return
         }
         warningsTask?.cancel()
+        if warningsMap == nil, warningsStatus != .loading {
+            warningsStatus = .loading
+        }
         warningsTask = Task { [weak self] in
             guard let self else { return }
             do {
@@ -423,9 +435,15 @@ final class WeatherMapViewModel {
                 guard !Task.isCancelled else { return }
                 warningsMap = response
                 warningsFetchedAt = Date()
+                if warningsStatus != .loaded {
+                    warningsStatus = .loaded
+                }
                 applyWarnings()
             } catch {
                 // Keep the previous warnings on fetch errors.
+                if !Task.isCancelled, warningsMap == nil {
+                    warningsStatus = .unavailable
+                }
             }
         }
     }
@@ -489,18 +507,20 @@ final class WeatherMapViewModel {
         if inflightPrecipHours.contains(hour) { return }
         inflightPrecipHours.insert(hour)
         defer { inflightPrecipHours.remove(hour) }
+        let layer = selectedLayer
         do {
             let target: Date? = isAtLiveNow(hour) ? nil : hour
-            let frame: PrecipFrame?
-            switch selectedLayer {
+            let response: PrecipitationForecastResponse
+            switch layer {
             case .precipitation24h:
-                frame = try await loadPrecipForecastFrame(time: target)
+                response = try await fetchPrecipForecastGrid(time: target)
             case .aurora:
-                frame = try await loadAuroraFrame()
+                response = try await weatherService.fetchAuroraMap()
             default:
-                frame = try await loadNearTermPrecipFrame(time: target)
+                response = try await fetchNearTermPrecipGrid(time: target)
             }
-            guard !Task.isCancelled, let frame else { return }
+            guard !Task.isCancelled, selectedLayer == layer, var frame = renderPrecipGridFrame(response) else { return }
+            frame.clipsToFinland = layer == .aurora
             precipImagesByHour[hour] = frame
             let snappedSelected = snapToStep(selectedTime)
             if snappedSelected == hour, selectedLayer.usesGridFrames {
@@ -520,57 +540,46 @@ final class WeatherMapViewModel {
     // Near-term scrubber frame: past/now frames come from the radar
     // observation grid, future frames from the extrapolation nowcast grid;
     // both render client-side like the 24h forecast.
-    private func loadNearTermPrecipFrame(time: Date?) async throws -> PrecipFrame? {
+    private func fetchNearTermPrecipGrid(time: Date?) async throws -> PrecipitationForecastResponse {
         let isPastOrNow = time == nil || time! <= Date()
         return try await (isPastOrNow
-            ? loadPrecipObservedFrame(time: time)
-            : loadPrecipNowcastFrame(time: time))
+            ? fetchPrecipObservedGrid(time: time)
+            : fetchPrecipNowcastGrid(time: time))
     }
 
-    // Radar observation grid (5-min frames): fetch and render via texture
-    // bilinear, the same path as the 24h forecast grid.
-    private func loadPrecipObservedFrame(time: Date?) async throws -> PrecipFrame? {
-        renderPrecipGridFrame(
-            try await weatherService.fetchPrecipitationObservedGrid(
-                bbox: precipGridBBox,
-                width: overlaySize,
-                height: overlaySize,
-                time: time
-            ))
+    // Radar observation grid (5-min frames).
+    private func fetchPrecipObservedGrid(time: Date?) async throws -> PrecipitationForecastResponse {
+        try await weatherService.fetchPrecipitationObservedGrid(
+            bbox: precipGridBBox,
+            width: overlaySize,
+            height: overlaySize,
+            time: time
+        )
     }
 
     // Radar-extrapolation nowcast grid (5-min future frames).
-    private func loadPrecipNowcastFrame(time: Date?) async throws -> PrecipFrame? {
-        renderPrecipGridFrame(
-            try await weatherService.fetchPrecipitationNowcastGrid(
-                bbox: precipGridBBox,
-                width: overlaySize,
-                height: overlaySize,
-                time: time
-            ))
+    private func fetchPrecipNowcastGrid(time: Date?) async throws -> PrecipitationForecastResponse {
+        try await weatherService.fetchPrecipitationNowcastGrid(
+            bbox: precipGridBBox,
+            width: overlaySize,
+            height: overlaySize,
+            time: time
+        )
     }
 
-    // 24h (Harmonie) forecast: fetch the GRIB raster and render it client-side
-    // via texture bilinear, the same path as the temperature grid overlay.
-    private func loadPrecipForecastFrame(time: Date?) async throws -> PrecipFrame? {
-        renderPrecipGridFrame(
-            try await weatherService.fetchPrecipitationForecastGrid(
-                bbox: precipGridBBox,
-                width: overlaySize,
-                height: overlaySize,
-                time: time
-            ))
-    }
-
-    // OVATION aurora nowcast: one frame, clipped to Finland like temperature.
-    private func loadAuroraFrame() async throws -> PrecipFrame? {
-        guard var frame = renderPrecipGridFrame(try await weatherService.fetchAuroraMap()) else { return nil }
-        frame.clipsToFinland = true
-        return frame
+    // 24h (Harmonie) forecast: the GRIB raster.
+    private func fetchPrecipForecastGrid(time: Date?) async throws -> PrecipitationForecastResponse {
+        try await weatherService.fetchPrecipitationForecastGrid(
+            bbox: precipGridBBox,
+            width: overlaySize,
+            height: overlaySize,
+            time: time
+        )
     }
 
     // Renders a precipitation or aurora grid response through the Metal
-    // texture path with the active ramp.
+    // texture path (bilinear, like the temperature grid overlay) with the
+    // selected layer's ramp. The aurora frame is clipped to Finland.
     private func renderPrecipGridFrame(_ response: PrecipitationForecastResponse) -> PrecipFrame? {
         guard let renderer = metalRenderer,
               let grid = response.grid,
