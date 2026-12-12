@@ -191,7 +191,7 @@ clashes with the widget's.
 
 Migrations in `server/migrations/` (numbered SQL files, applied sequentially by `local-dev.sh`). Key tables:
 
-- `stations` — FMISID primary key, PostGIS `geography` column with GIST index
+- `stations` — FMISID primary key, PostGIS `geography` column with GIST index; `sea` marks lighthouses, skerries, outer islands and exposed capes (hand-set in migration 022), which the leaderboard leaves out
 - `observations` — foreign key to stations, timestamped weather parameters + `extra` JSONB
 - `forecasts` — keyed by grid lat/lon + date, 20+ forecast parameter columns
 - `hourly_forecasts` — keyed by grid lat/lon + forecast time

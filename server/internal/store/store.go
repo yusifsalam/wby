@@ -784,7 +784,7 @@ var leaderboardOrder = map[string]int{
 	"biggest_swing": 4,
 }
 
-// leaderboardNowSQL ranks every station's latest observation within the
+// leaderboardNowSQL ranks every land station's latest observation within the
 // interval, the top $3 stations per stat, one per municipality.
 func leaderboardNowSQL(interval string) string {
 	top := func(statType, column, where, direction string) string {
@@ -810,6 +810,7 @@ func leaderboardNowSQL(interval string) string {
 			  AND o.observed_at >= NOW() - INTERVAL '` + interval + `'
 			ORDER BY o.observed_at DESC LIMIT 1
 		) o
+		WHERE NOT s.sea
 	)
 	` + top("coldest", "temperature", "temperature IS NOT NULL", "ASC") +
 		" UNION ALL " + top("warmest", "temperature", "temperature IS NOT NULL", "DESC") +
@@ -817,7 +818,7 @@ func leaderboardNowSQL(interval string) string {
 		" UNION ALL " + top("wettest", "precip_intensity", "precip_intensity > 0", "DESC")
 }
 
-// leaderboardWindowSQL ranks the stations by their coldest, warmest and
+// leaderboardWindowSQL ranks the land stations by their coldest, warmest and
 // windiest observation, their precipitation total and their temperature swing
 // within the interval, the top $3 per stat, one per municipality. It
 // aggregates the window's observations per station once and ranks every stat
@@ -864,6 +865,7 @@ func leaderboardWindowSQL(interval string) string {
 		      WHERE observed_at >= ` + since + `
 		      GROUP BY fmisid) a
 		JOIN stations s ON s.fmisid = a.fmisid
+		WHERE NOT s.sea
 	)
 	` + pick("coldest", extreme("temperature", "low", "ASC")) +
 		" UNION ALL " + pick("warmest", extreme("temperature", "high", "DESC")) +

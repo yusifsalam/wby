@@ -276,19 +276,23 @@ func TestLeaderboardFindsExtremesAcrossStations(t *testing.T) {
 	s := testStore(t)
 	ctx := context.Background()
 
-	const cold, hot, swing, coldNeighbor = 999004, 999005, 999006, 999007
+	const cold, hot, swing, coldNeighbor, lighthouse = 999004, 999005, 999006, 999007, 999008
 	stations := []weather.Station{
 		{FMISID: cold, Name: "Testcold Village", Lat: 69.9, Lon: 31.6},
 		{FMISID: hot, Name: "Testhot Lighthouse", Lat: 69.8, Lon: 31.6},
 		{FMISID: swing, Name: "Testswing Fell", Lat: 69.85, Lon: 31.6},
 		{FMISID: coldNeighbor, Name: "Testcold Lake", Lat: 69.95, Lon: 31.6},
+		{FMISID: lighthouse, Name: "Testsea Lighthouse", Lat: 69.9, Lon: 31.7},
 	}
 	if err := s.UpsertStations(ctx, stations); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := s.pool.Exec(ctx, `UPDATE stations SET sea = true WHERE fmisid = $1`, lighthouse); err != nil {
+		t.Fatal(err)
+	}
 	t.Cleanup(func() {
-		_, _ = s.pool.Exec(ctx, `DELETE FROM observations WHERE fmisid IN ($1, $2, $3, $4)`, cold, hot, swing, coldNeighbor)
-		_, _ = s.pool.Exec(ctx, `DELETE FROM stations WHERE fmisid IN ($1, $2, $3, $4)`, cold, hot, swing, coldNeighbor)
+		_, _ = s.pool.Exec(ctx, `DELETE FROM observations WHERE fmisid IN ($1, $2, $3, $4, $5)`, cold, hot, swing, coldNeighbor, lighthouse)
+		_, _ = s.pool.Exec(ctx, `DELETE FROM stations WHERE fmisid IN ($1, $2, $3, $4, $5)`, cold, hot, swing, coldNeighbor, lighthouse)
 	})
 
 	f := func(v float64) *float64 { return &v }
@@ -309,6 +313,9 @@ func TestLeaderboardFindsExtremesAcrossStations(t *testing.T) {
 		// never the municipality's coldest: it must not be ranked.
 		{FMISID: coldNeighbor, ObservedAt: now.Add(-10 * time.Minute), Temperature: f(-70)},
 		{FMISID: coldNeighbor, ObservedAt: now.Add(-6 * time.Hour), Temperature: f(-85)},
+		// A sea station beating every land station on every stat: never ranked.
+		{FMISID: lighthouse, ObservedAt: now.Add(-10 * time.Minute), Temperature: f(100), WindSpeed: f(300), PrecipIntensity: f(900), Precip1h: f(900)},
+		{FMISID: lighthouse, ObservedAt: now.Add(-6 * time.Hour), Temperature: f(-100)},
 		// A row without values must not hide the station's latest reading.
 		{FMISID: cold, ObservedAt: now.Add(-30 * time.Minute), WindSpeed: f(1)},
 	}
@@ -383,6 +390,9 @@ func TestLeaderboardFindsExtremesAcrossStations(t *testing.T) {
 					t.Errorf("%s %s: %s ranked twice", timeframe, e.StatType, municipality)
 				}
 				seen[municipality] = true
+				if r.StationName == "Testsea Lighthouse" {
+					t.Errorf("%s %s: ranked a sea station", timeframe, e.StatType)
+				}
 				if e.StatType == "coldest" && r.StationName == "Testcold Lake" {
 					t.Errorf("%s coldest: ranked Testcold Lake over its colder neighbor", timeframe)
 				}
