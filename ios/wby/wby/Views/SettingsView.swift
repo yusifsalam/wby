@@ -77,6 +77,12 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
                 VStack(alignment: .leading, spacing: 4) {
+                    Text("Aurora Forecasts")
+                    Text("Next-hour aurora (OVATION model) and the 3-day Kp forecast from the NOAA Space Weather Prediction Center (SWPC).")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                VStack(alignment: .leading, spacing: 4) {
                     Text("Moon Imagery")
                     Text("Surface brightness from the Clementine 750 nm global mosaic (NASA, U.S. Department of Defense, USGS Astrogeology Science Center). Relief from Lunar Reconnaissance Orbiter LOLA elevation data (NASA Goddard Space Flight Center).")
                         .font(.footnote)
