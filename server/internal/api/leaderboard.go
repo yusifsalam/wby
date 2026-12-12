@@ -13,14 +13,18 @@ type leaderboardJSON struct {
 }
 
 type leaderboardEntryJSON struct {
-	Type        string    `json:"type"`
-	StationName string    `json:"station_name"`
-	Lat         float64   `json:"lat"`
-	Lon         float64   `json:"lon"`
-	Value       float64   `json:"value"`
-	Unit        string    `json:"unit"`
-	DistanceKM  float64   `json:"distance_km"`
-	ObservedAt  time.Time `json:"observed_at"`
+	Type        string     `json:"type"`
+	StationName string     `json:"station_name"`
+	Lat         float64    `json:"lat"`
+	Lon         float64    `json:"lon"`
+	Value       float64    `json:"value"`
+	Unit        string     `json:"unit"`
+	DistanceKM  float64    `json:"distance_km"`
+	ObservedAt  time.Time  `json:"observed_at"`
+	Low         *float64   `json:"low,omitempty"`
+	High        *float64   `json:"high,omitempty"`
+	LowAt       *time.Time `json:"low_at,omitempty"`
+	HighAt      *time.Time `json:"high_at,omitempty"`
 }
 
 var supportedTimeframes = map[string]bool{
@@ -70,6 +74,10 @@ func (h *Handler) getLeaderboard(w http.ResponseWriter, r *http.Request) {
 			Unit:        e.Unit,
 			DistanceKM:  e.DistanceKM,
 			ObservedAt:  e.ObservedAt,
+			Low:         e.Low,
+			High:        e.High,
+			LowAt:       e.LowAt,
+			HighAt:      e.HighAt,
 		}
 	}
 

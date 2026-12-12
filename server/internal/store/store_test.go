@@ -1,6 +1,7 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"os"
 	"slices"
@@ -274,30 +275,34 @@ func TestLeaderboardFindsExtremesAcrossStations(t *testing.T) {
 	s := testStore(t)
 	ctx := context.Background()
 
-	const cold, hot = 999004, 999005
+	const cold, hot, swing = 999004, 999005, 999006
 	stations := []weather.Station{
 		{FMISID: cold, Name: "Test Cold", Lat: 69.9, Lon: 31.6},
 		{FMISID: hot, Name: "Test Hot And Windy", Lat: 69.8, Lon: 31.6},
+		{FMISID: swing, Name: "Test Swing", Lat: 69.85, Lon: 31.6},
 	}
 	if err := s.UpsertStations(ctx, stations); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = s.pool.Exec(ctx, `DELETE FROM observations WHERE fmisid IN ($1, $2)`, cold, hot)
-		_, _ = s.pool.Exec(ctx, `DELETE FROM stations WHERE fmisid IN ($1, $2)`, cold, hot)
+		_, _ = s.pool.Exec(ctx, `DELETE FROM observations WHERE fmisid IN ($1, $2, $3)`, cold, hot, swing)
+		_, _ = s.pool.Exec(ctx, `DELETE FROM stations WHERE fmisid IN ($1, $2, $3)`, cold, hot, swing)
 	})
 
 	f := func(v float64) *float64 { return &v }
 	now := time.Now().UTC().Truncate(time.Minute)
 	obs := []weather.Observation{
 		// Latest rows: what "now" ranks.
-		{FMISID: cold, ObservedAt: now.Add(-10 * time.Minute), Temperature: f(-80), WindSpeed: f(1)},
-		{FMISID: hot, ObservedAt: now.Add(-10 * time.Minute), Temperature: f(80), WindSpeed: f(2)},
+		{FMISID: cold, ObservedAt: now.Add(-10 * time.Minute), Temperature: f(-80), WindSpeed: f(1), Precip1h: f(300)},
+		{FMISID: hot, ObservedAt: now.Add(-10 * time.Minute), Temperature: f(80), WindSpeed: f(2), PrecipIntensity: f(500)},
+		{FMISID: swing, ObservedAt: now.Add(-20 * time.Minute), Temperature: f(0)},
 		// Six hours back: more extreme, inside 24h but outside 1h and "now".
-		{FMISID: cold, ObservedAt: now.Add(-6 * time.Hour), Temperature: f(-90)},
-		{FMISID: hot, ObservedAt: now.Add(-6 * time.Hour), Temperature: f(90), WindSpeed: f(150)},
+		{FMISID: cold, ObservedAt: now.Add(-6 * time.Hour), Temperature: f(-90), Precip1h: f(200)},
+		{FMISID: hot, ObservedAt: now.Add(-6 * time.Hour), Temperature: f(90), WindSpeed: f(150), Precip1h: f(600)},
+		{FMISID: swing, ObservedAt: now.Add(-6 * time.Hour), Temperature: f(60)},
 		// Five days back: the most extreme, inside 7d only.
-		{FMISID: cold, ObservedAt: now.Add(-5 * 24 * time.Hour), Temperature: f(-95)},
+		{FMISID: cold, ObservedAt: now.Add(-5 * 24 * time.Hour), Temperature: f(-95), Precip1h: f(400)},
+		{FMISID: swing, ObservedAt: now.Add(-5 * 24 * time.Hour), Temperature: f(-60)},
 		// A row without values must not hide the station's latest reading.
 		{FMISID: cold, ObservedAt: now.Add(-30 * time.Minute), WindSpeed: f(1)},
 	}
@@ -310,21 +315,37 @@ func TestLeaderboardFindsExtremesAcrossStations(t *testing.T) {
 		value   float64
 	}
 	cases := map[string]map[string]extreme{
-		"now": {"coldest": {"Test Cold", -80}, "warmest": {"Test Hot And Windy", 80}},
-		"1h":  {"coldest": {"Test Cold", -80}, "warmest": {"Test Hot And Windy", 80}},
-		"24h": {"coldest": {"Test Cold", -90}, "warmest": {"Test Hot And Windy", 90}, "windiest": {"Test Hot And Windy", 150}},
-		"3d":  {"coldest": {"Test Cold", -90}, "warmest": {"Test Hot And Windy", 90}, "windiest": {"Test Hot And Windy", 150}},
-		"7d":  {"coldest": {"Test Cold", -95}, "warmest": {"Test Hot And Windy", 90}, "windiest": {"Test Hot And Windy", 150}},
+		"now": {"coldest": {"Test Cold", -80}, "warmest": {"Test Hot And Windy", 80}, "wettest": {"Test Hot And Windy", 500}},
+		"1h":  {"coldest": {"Test Cold", -80}, "warmest": {"Test Hot And Windy", 80}, "wettest": {"Test Cold", 300}},
+		"24h": {"coldest": {"Test Cold", -90}, "warmest": {"Test Hot And Windy", 90}, "windiest": {"Test Hot And Windy", 150}, "wettest": {"Test Hot And Windy", 600}, "biggest_swing": {"Test Swing", 60}},
+		"3d":  {"coldest": {"Test Cold", -90}, "warmest": {"Test Hot And Windy", 90}, "windiest": {"Test Hot And Windy", 150}, "wettest": {"Test Hot And Windy", 600}, "biggest_swing": {"Test Swing", 60}},
+		"7d":  {"coldest": {"Test Cold", -95}, "warmest": {"Test Hot And Windy", 90}, "windiest": {"Test Hot And Windy", 150}, "wettest": {"Test Cold", 900}, "biggest_swing": {"Test Swing", 120}},
+	}
+	swingRanges := map[string]leaderboardRange{
+		"24h": {0, 60, now.Add(-20 * time.Minute), now.Add(-6 * time.Hour)},
+		"7d":  {-60, 60, now.Add(-5 * 24 * time.Hour), now.Add(-6 * time.Hour)},
 	}
 	for timeframe, want := range cases {
 		entries, err := s.GetLeaderboard(ctx, 60.17, 24.94, timeframe)
 		if err != nil {
 			t.Fatalf("%s: %v", timeframe, err)
 		}
+		var order []string
+		for _, e := range entries {
+			order = append(order, e.StatType)
+		}
+		if !slices.IsSortedFunc(order, func(a, b string) int {
+			return cmp.Compare(slices.Index(leaderboardTypes, a), slices.Index(leaderboardTypes, b))
+		}) {
+			t.Errorf("%s: order %v, want %v", timeframe, order, leaderboardTypes)
+		}
 		got := map[string]extreme{}
 		for _, e := range entries {
+			if timeframe == "now" && e.StatType == "biggest_swing" {
+				t.Errorf("now: unexpected biggest_swing entry %+v", e)
+			}
 			got[e.StatType] = extreme{e.StationName, e.Value}
-			if e.DistanceKM < 900 || e.DistanceKM > 1300 {
+			if _, ok := want[e.StatType]; ok && (e.DistanceKM < 900 || e.DistanceKM > 1300) {
 				t.Errorf("%s %s: distance %.0f km from Helsinki to the far north-east, want about 1100", timeframe, e.StatType, e.DistanceKM)
 			}
 		}
@@ -333,7 +354,28 @@ func TestLeaderboardFindsExtremesAcrossStations(t *testing.T) {
 				t.Errorf("%s %s = %+v, want %+v", timeframe, stat, got[stat], w)
 			}
 		}
+		if w, ok := swingRanges[timeframe]; ok {
+			if got := swingRange(entries); got != w {
+				t.Errorf("%s biggest_swing range = %+v, want %+v", timeframe, got, w)
+			}
+		}
 	}
+}
+
+var leaderboardTypes = []string{"warmest", "coldest", "wettest", "windiest", "biggest_swing"}
+
+type leaderboardRange struct {
+	low, high     float64
+	lowAt, highAt time.Time
+}
+
+func swingRange(entries []weather.LeaderboardEntry) leaderboardRange {
+	for _, e := range entries {
+		if e.StatType == "biggest_swing" && e.Low != nil && e.High != nil && e.LowAt != nil && e.HighAt != nil {
+			return leaderboardRange{*e.Low, *e.High, e.LowAt.UTC(), e.HighAt.UTC()}
+		}
+	}
+	return leaderboardRange{}
 }
 
 func TestUpsertObservationsKeepsValuesALaterFetchLacks(t *testing.T) {

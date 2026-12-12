@@ -383,4 +383,8 @@ type LeaderboardEntry struct {
 	Unit        string
 	DistanceKM  float64
 	ObservedAt  time.Time
+	Low         *float64
+	High        *float64
+	LowAt       *time.Time
+	HighAt      *time.Time
 }

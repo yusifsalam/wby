@@ -165,7 +165,7 @@ struct LeaderboardView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                Text(entry.stationName)
+                StationPlaceName(stationName: entry.stationName, lat: entry.lat, lon: entry.lon)
                     .font(.title2.weight(.medium))
                     .foregroundStyle(.primary)
 
@@ -176,6 +176,12 @@ struct LeaderboardView: View {
                     Text(entry.unit)
                         .font(.title3)
                         .foregroundStyle(.secondary)
+                }
+
+                if let swing = swingText(for: entry) {
+                    Text(swing)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.primary)
                 }
 
                 Text(subtitle(for: entry))
@@ -202,9 +208,11 @@ struct LeaderboardView: View {
 
     private func cardTitle(for type: String) -> String {
         switch type {
-        case "coldest": return "COLDEST IN FINLAND"
-        case "warmest": return "WARMEST IN FINLAND"
-        case "windiest": return "WINDIEST IN FINLAND"
+        case "coldest": return "COLDEST"
+        case "warmest": return "WARMEST"
+        case "windiest": return "WINDIEST"
+        case "wettest": return "WETTEST"
+        case "biggest_swing": return "BIGGEST SWING"
         default: return type.uppercased()
         }
     }
@@ -214,12 +222,25 @@ struct LeaderboardView: View {
         case "coldest": return "snowflake"
         case "warmest": return "sun.max.fill"
         case "windiest": return "wind"
+        case "wettest": return "cloud.rain.fill"
+        case "biggest_swing": return "arrow.up.arrow.down"
         default: return "chart.bar"
         }
     }
 
     private func formattedValue(_ value: Double) -> String {
         value.displayText(decimals: 1)
+    }
+
+    private func swingText(for entry: LeaderboardEntry) -> String? {
+        guard let low = entry.low, let high = entry.high,
+              let lowAt = entry.lowAt, let highAt = entry.highAt
+        else { return nil }
+        let lowText = "\(low.displayText(decimals: 1))°"
+        let highText = "\(high.displayText(decimals: 1))°"
+        return lowAt <= highAt
+            ? "Rose from \(lowText) to \(highText)"
+            : "Fell from \(highText) to \(lowText)"
     }
 
     private func subtitle(for entry: LeaderboardEntry) -> String {
@@ -260,6 +281,60 @@ struct LeaderboardView: View {
                 errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             }
         }
+    }
+}
+
+private struct StationPlaceName: View {
+    let stationName: String
+    let lat: Double?
+    let lon: Double?
+
+    @State private var placeName: String?
+    @State private var isResolving = true
+
+    var body: some View {
+        Text(placeName ?? stationName)
+            .redacted(reason: isResolving ? .placeholder : [])
+            .task(id: "\(stationName),\(lat ?? 0),\(lon ?? 0)") {
+                guard let lat, let lon else {
+                    placeName = nil
+                    isResolving = false
+                    return
+                }
+                if let cached = Self.cache.cachedName(lat: lat, lon: lon) {
+                    placeName = cached
+                    isResolving = false
+                    return
+                }
+                placeName = nil
+                isResolving = true
+                let name = await Self.cache.name(lat: lat, lon: lon)
+                guard !Task.isCancelled else { return }
+                placeName = name
+                isResolving = false
+            }
+    }
+
+    @MainActor
+    private static let cache = PlaceNameCache()
+}
+
+@MainActor
+private final class PlaceNameCache {
+    private var cache: [String: String] = [:]
+
+    func cachedName(lat: Double, lon: Double) -> String? {
+        cache["\(lat),\(lon)"]
+    }
+
+    func name(lat: Double, lon: Double) async -> String? {
+        let key = "\(lat),\(lon)"
+        if let cached = cache[key] { return cached }
+        guard let request = MKReverseGeocodingRequest(location: CLLocation(latitude: lat, longitude: lon)),
+              let name = (try? await request.mapItems)?.first?.areaName
+        else { return nil }
+        cache[key] = name
+        return name
     }
 }
 
@@ -332,9 +407,11 @@ private final class MapSnapshotCache {
             initialResponse: LeaderboardResponse(
                 timeframe: "now",
                 leaderboard: [
-                    LeaderboardEntry(type: "coldest", stationName: "Enontekiö Kilpisjärvi", lat: 69.05, lon: 20.79, value: -12.3, unit: "°C", distanceKm: 980, observedAt: Date(timeIntervalSinceNow: -600)),
                     LeaderboardEntry(type: "warmest", stationName: "Helsinki Kaisaniemi", lat: 60.18, lon: 24.94, value: 8.1, unit: "°C", distanceKm: 12, observedAt: Date(timeIntervalSinceNow: -300)),
+                    LeaderboardEntry(type: "coldest", stationName: "Enontekiö Kilpisjärvi", lat: 69.05, lon: 20.79, value: -12.3, unit: "°C", distanceKm: 980, observedAt: Date(timeIntervalSinceNow: -600)),
+                    LeaderboardEntry(type: "wettest", stationName: "Kotka Rankki", lat: 60.38, lon: 26.96, value: 11.5, unit: "mm", distanceKm: 105, observedAt: Date(timeIntervalSinceNow: -3600)),
                     LeaderboardEntry(type: "windiest", stationName: "Utö", lat: 59.78, lon: 21.37, value: 18.4, unit: "m/s", distanceKm: 195, observedAt: Date(timeIntervalSinceNow: -120)),
+                    LeaderboardEntry(type: "biggest_swing", stationName: "Utsjoki Kevo", lat: 69.76, lon: 27.01, value: 30.8, unit: "°C", distanceKm: 1060, observedAt: Date(timeIntervalSinceNow: -600), low: -27.2, high: 3.6, lowAt: Date(timeIntervalSinceNow: -600), highAt: Date(timeIntervalSinceNow: -4 * 86400)),
                 ]
             ),
             disableAutoLoad: true

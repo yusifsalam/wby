@@ -14,13 +14,19 @@ struct LeaderboardEntry: Codable, Identifiable {
     let unit: String
     let distanceKm: Double
     let observedAt: Date
+    var low: Double?
+    var high: Double?
+    var lowAt: Date?
+    var highAt: Date?
 
     var id: String { type }
 
     enum CodingKeys: String, CodingKey {
-        case type, lat, lon, value, unit
+        case type, lat, lon, value, unit, low, high
         case stationName = "station_name"
         case distanceKm = "distance_km"
         case observedAt = "observed_at"
+        case lowAt = "low_at"
+        case highAt = "high_at"
     }
 }

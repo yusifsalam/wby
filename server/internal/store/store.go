@@ -1,9 +1,11 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -693,6 +695,9 @@ func (s *Store) UpsertClimateNormals(ctx context.Context, normals []weather.Clim
 	return nil
 }
 
+const noSwingRange = `NULL::double precision AS low, NULL::double precision AS high,
+	NULL::timestamptz AS low_at, NULL::timestamptz AS high_at`
+
 func (s *Store) GetLeaderboard(ctx context.Context, lat, lon float64, timeframe string) ([]weather.LeaderboardEntry, error) {
 	interval := timeframeToInterval(timeframe)
 
@@ -704,24 +709,27 @@ func (s *Store) GetLeaderboard(ctx context.Context, lat, lon float64, timeframe 
 				ST_Y(s.geom::geometry) AS lat,
 				ST_X(s.geom::geometry) AS lon,
 				ST_Distance(s.geom, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography) / 1000.0 AS distance_km,
-				o.temperature, o.wind_speed, o.observed_at
+				o.temperature, o.wind_speed, o.precip_intensity, o.observed_at
 			FROM stations s
 			CROSS JOIN LATERAL (
-				SELECT o.temperature, o.wind_speed, o.observed_at
+				SELECT o.temperature, o.wind_speed, o.precip_intensity, o.observed_at
 				FROM observations o
 				WHERE o.fmisid = s.fmisid
 				  AND o.observed_at >= NOW() - INTERVAL '` + interval + `'
 				ORDER BY o.observed_at DESC LIMIT 1
 			) o
 		)
-		(SELECT 'coldest' AS stat_type, name, lat, lon, temperature AS value, distance_km, observed_at
+		(SELECT 'coldest' AS stat_type, name, lat, lon, temperature AS value, distance_km, observed_at, ` + noSwingRange + `
 		 FROM latest WHERE temperature IS NOT NULL ORDER BY temperature ASC LIMIT 1)
 		UNION ALL
-		(SELECT 'warmest', name, lat, lon, temperature, distance_km, observed_at
+		(SELECT 'warmest', name, lat, lon, temperature, distance_km, observed_at, ` + noSwingRange + `
 		 FROM latest WHERE temperature IS NOT NULL ORDER BY temperature DESC LIMIT 1)
 		UNION ALL
-		(SELECT 'windiest', name, lat, lon, wind_speed, distance_km, observed_at
-		 FROM latest WHERE wind_speed IS NOT NULL ORDER BY wind_speed DESC LIMIT 1)`
+		(SELECT 'windiest', name, lat, lon, wind_speed, distance_km, observed_at, ` + noSwingRange + `
+		 FROM latest WHERE wind_speed IS NOT NULL ORDER BY wind_speed DESC LIMIT 1)
+		UNION ALL
+		(SELECT 'wettest', name, lat, lon, precip_intensity, distance_km, observed_at, ` + noSwingRange + `
+		 FROM latest WHERE precip_intensity > 0 ORDER BY precip_intensity DESC LIMIT 1)`
 	} else {
 		query = leaderboardWindowSQL(interval)
 	}
@@ -735,7 +743,8 @@ func (s *Store) GetLeaderboard(ctx context.Context, lat, lon float64, timeframe 
 	var entries []weather.LeaderboardEntry
 	for rows.Next() {
 		var e weather.LeaderboardEntry
-		if err := rows.Scan(&e.StatType, &e.StationName, &e.Lat, &e.Lon, &e.Value, &e.DistanceKM, &e.ObservedAt); err != nil {
+		if err := rows.Scan(&e.StatType, &e.StationName, &e.Lat, &e.Lon, &e.Value, &e.DistanceKM, &e.ObservedAt,
+			&e.Low, &e.High, &e.LowAt, &e.HighAt); err != nil {
 			return nil, fmt.Errorf("scan leaderboard entry: %w", err)
 		}
 		switch e.StatType {
@@ -743,34 +752,74 @@ func (s *Store) GetLeaderboard(ctx context.Context, lat, lon float64, timeframe 
 			e.Unit = "°C"
 		case "windiest":
 			e.Unit = "m/s"
+		case "wettest":
+			e.Unit = "mm"
+			if timeframe == "now" {
+				e.Unit = "mm/h"
+			}
+		case "biggest_swing":
+			e.Unit = "°C"
 		}
 		entries = append(entries, e)
 	}
-	return entries, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("get leaderboard: %w", err)
+	}
+	slices.SortFunc(entries, func(a, b weather.LeaderboardEntry) int {
+		return cmp.Compare(leaderboardOrder[a.StatType], leaderboardOrder[b.StatType])
+	})
+	return entries, nil
 }
 
-// leaderboardWindowSQL finds the coldest, warmest and windiest observation
-// within the interval. It reads the window's observations once and picks all
-// three extremes from that set.
+var leaderboardOrder = map[string]int{
+	"warmest":       0,
+	"coldest":       1,
+	"wettest":       2,
+	"windiest":      3,
+	"biggest_swing": 4,
+}
+
+// leaderboardWindowSQL finds the coldest, warmest and windiest observation,
+// the station with the most precipitation and the one with the biggest
+// temperature swing within the interval. It reads the window's observations
+// once and picks every stat from that set.
 func leaderboardWindowSQL(interval string) string {
-	pick := func(statType, column, direction string) string {
+	pick := func(statType, ranked string) string {
 		return `(SELECT '` + statType + `' AS stat_type, s.name,
 		        ST_Y(s.geom::geometry) AS lat, ST_X(s.geom::geometry) AS lon,
-		        w.` + column + ` AS value,
+		        w.value,
 		        ST_Distance(s.geom, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography) / 1000.0 AS distance_km,
-		        w.observed_at
-		 FROM (SELECT fmisid, ` + column + `, observed_at FROM win
-		       WHERE ` + column + ` IS NOT NULL ORDER BY ` + column + ` ` + direction + ` LIMIT 1) w
+		        w.observed_at, w.low, w.high, w.low_at, w.high_at
+		 FROM (` + ranked + ` LIMIT 1) w
 		 JOIN stations s ON s.fmisid = w.fmisid)`
 	}
+	extreme := func(column, direction string) string {
+		return `SELECT fmisid, ` + column + ` AS value, observed_at, ` + noSwingRange + ` FROM win
+		       WHERE ` + column + ` IS NOT NULL ORDER BY ` + column + ` ` + direction
+	}
+	wettest := `SELECT fmisid, sum(precip_1h) AS value,
+		       max(observed_at) FILTER (WHERE precip_1h > 0) AS observed_at, ` + noSwingRange + `
+		FROM win WHERE precip_1h IS NOT NULL
+		GROUP BY fmisid HAVING sum(precip_1h) > 0
+		ORDER BY value DESC`
+	swing := `SELECT fmisid, high - low AS value, GREATEST(low_at, high_at) AS observed_at,
+		       low, high, low_at, high_at
+		FROM (SELECT fmisid, min(temperature) AS low, max(temperature) AS high,
+		             (array_agg(observed_at ORDER BY temperature ASC, observed_at DESC))[1] AS low_at,
+		             (array_agg(observed_at ORDER BY temperature DESC, observed_at DESC))[1] AS high_at
+		      FROM win WHERE temperature IS NOT NULL GROUP BY fmisid) r
+		WHERE high > low
+		ORDER BY value DESC`
 	return `WITH win AS MATERIALIZED (
-		SELECT o.fmisid, o.temperature, o.wind_speed, o.observed_at
+		SELECT o.fmisid, o.temperature, o.wind_speed, o.precip_1h, o.observed_at
 		FROM observations o
 		WHERE o.observed_at >= NOW() - INTERVAL '` + interval + `'
 	)
-	` + pick("coldest", "temperature", "ASC") +
-		" UNION ALL " + pick("warmest", "temperature", "DESC") +
-		" UNION ALL " + pick("windiest", "wind_speed", "DESC")
+	` + pick("coldest", extreme("temperature", "ASC")) +
+		" UNION ALL " + pick("warmest", extreme("temperature", "DESC")) +
+		" UNION ALL " + pick("windiest", extreme("wind_speed", "DESC")) +
+		" UNION ALL " + pick("wettest", wettest) +
+		" UNION ALL " + pick("biggest_swing", swing)
 }
 
 func timeframeToInterval(tf string) string {
