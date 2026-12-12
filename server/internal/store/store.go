@@ -695,56 +695,50 @@ func (s *Store) UpsertClimateNormals(ctx context.Context, normals []weather.Clim
 	return nil
 }
 
+const leaderboardDepth = 6
+
+// stationMunicipalitySQL is the municipality of station s: the first word of
+// FMI's station name, except for the stations named after an airport or a
+// village.
+const stationMunicipalitySQL = `CASE split_part(s.name, ' ', 1)
+	WHEN 'Ivalo' THEN 'Inari'
+	WHEN 'Utti' THEN 'Kouvola'
+	WHEN 'Halli' THEN 'Jämsä'
+	WHEN 'Kemi-Tornio' THEN 'Kemi'
+	WHEN 'Helsinki-Vantaa' THEN 'Vantaa'
+	WHEN 'Tampere-Pirkkala' THEN 'Pirkkala'
+	WHEN 'Kokkola-Pietarsaari' THEN 'Kruunupyy'
+	ELSE split_part(s.name, ' ', 1) END`
+
 const noSwingRange = `NULL::double precision AS low, NULL::double precision AS high,
 	NULL::timestamptz AS low_at, NULL::timestamptz AS high_at`
 
+// GetLeaderboard returns one entry per stat, its leading station, with the
+// stations ranked next to it in RunnersUp.
 func (s *Store) GetLeaderboard(ctx context.Context, lat, lon float64, timeframe string) ([]weather.LeaderboardEntry, error) {
 	interval := timeframeToInterval(timeframe)
 
-	var query string
+	query := leaderboardWindowSQL(interval)
 	if timeframe == "now" {
-		query = `
-		WITH latest AS (
-			SELECT s.name,
-				ST_Y(s.geom::geometry) AS lat,
-				ST_X(s.geom::geometry) AS lon,
-				ST_Distance(s.geom, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography) / 1000.0 AS distance_km,
-				o.temperature, o.wind_speed, o.precip_intensity, o.observed_at
-			FROM stations s
-			CROSS JOIN LATERAL (
-				SELECT o.temperature, o.wind_speed, o.precip_intensity, o.observed_at
-				FROM observations o
-				WHERE o.fmisid = s.fmisid
-				  AND o.observed_at >= NOW() - INTERVAL '` + interval + `'
-				ORDER BY o.observed_at DESC LIMIT 1
-			) o
-		)
-		(SELECT 'coldest' AS stat_type, name, lat, lon, temperature AS value, distance_km, observed_at, ` + noSwingRange + `
-		 FROM latest WHERE temperature IS NOT NULL ORDER BY temperature ASC LIMIT 1)
-		UNION ALL
-		(SELECT 'warmest', name, lat, lon, temperature, distance_km, observed_at, ` + noSwingRange + `
-		 FROM latest WHERE temperature IS NOT NULL ORDER BY temperature DESC LIMIT 1)
-		UNION ALL
-		(SELECT 'windiest', name, lat, lon, wind_speed, distance_km, observed_at, ` + noSwingRange + `
-		 FROM latest WHERE wind_speed IS NOT NULL ORDER BY wind_speed DESC LIMIT 1)
-		UNION ALL
-		(SELECT 'wettest', name, lat, lon, precip_intensity, distance_km, observed_at, ` + noSwingRange + `
-		 FROM latest WHERE precip_intensity > 0 ORDER BY precip_intensity DESC LIMIT 1)`
-	} else {
-		query = leaderboardWindowSQL(interval)
+		query = leaderboardNowSQL(interval)
 	}
 
-	rows, err := s.pool.Query(ctx, query, lon, lat)
+	rows, err := s.pool.Query(ctx, query, lon, lat, leaderboardDepth)
 	if err != nil {
 		return nil, fmt.Errorf("get leaderboard: %w", err)
 	}
 	defer rows.Close()
 
-	var entries []weather.LeaderboardEntry
+	type rankedEntry struct {
+		entry weather.LeaderboardEntry
+		rank  int
+	}
+	var ranked []rankedEntry
 	for rows.Next() {
-		var e weather.LeaderboardEntry
-		if err := rows.Scan(&e.StatType, &e.StationName, &e.Lat, &e.Lon, &e.Value, &e.DistanceKM, &e.ObservedAt,
-			&e.Low, &e.High, &e.LowAt, &e.HighAt); err != nil {
+		var r rankedEntry
+		e := &r.entry
+		if err := rows.Scan(&e.StatType, &e.StationName, &e.Municipality, &e.Lat, &e.Lon, &e.Value, &e.DistanceKM, &e.ObservedAt,
+			&e.Low, &e.High, &e.LowAt, &e.HighAt, &r.rank); err != nil {
 			return nil, fmt.Errorf("scan leaderboard entry: %w", err)
 		}
 		switch e.StatType {
@@ -760,14 +754,25 @@ func (s *Store) GetLeaderboard(ctx context.Context, lat, lon float64, timeframe 
 		case "biggest_swing":
 			e.Unit = "°C"
 		}
-		entries = append(entries, e)
+		ranked = append(ranked, r)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("get leaderboard: %w", err)
 	}
-	slices.SortFunc(entries, func(a, b weather.LeaderboardEntry) int {
-		return cmp.Compare(leaderboardOrder[a.StatType], leaderboardOrder[b.StatType])
+	slices.SortFunc(ranked, func(a, b rankedEntry) int {
+		return cmp.Or(
+			cmp.Compare(leaderboardOrder[a.entry.StatType], leaderboardOrder[b.entry.StatType]),
+			cmp.Compare(a.rank, b.rank),
+		)
 	})
+	var entries []weather.LeaderboardEntry
+	for _, r := range ranked {
+		if n := len(entries); n > 0 && entries[n-1].StatType == r.entry.StatType {
+			entries[n-1].RunnersUp = append(entries[n-1].RunnersUp, r.entry)
+			continue
+		}
+		entries = append(entries, r.entry)
+	}
 	return entries, nil
 }
 
@@ -779,52 +784,90 @@ var leaderboardOrder = map[string]int{
 	"biggest_swing": 4,
 }
 
-// leaderboardWindowSQL finds the coldest, warmest and windiest observation,
-// the station with the most precipitation and the one with the biggest
-// temperature swing within the interval. It reads the window's observations
-// once and picks every stat from that set.
+// leaderboardNowSQL ranks every station's latest observation within the
+// interval, the top $3 stations per stat, one per municipality.
+func leaderboardNowSQL(interval string) string {
+	top := func(statType, column, where, direction string) string {
+		return `(SELECT '` + statType + `' AS stat_type, name, municipality, lat, lon, value, distance_km, observed_at, ` + noSwingRange + `,
+		        row_number() OVER (ORDER BY value ` + direction + `, fmisid) AS rank
+		 FROM (SELECT DISTINCT ON (municipality) fmisid, name, municipality, lat, lon, ` + column + ` AS value, distance_km, observed_at
+		       FROM latest WHERE ` + where + `
+		       ORDER BY municipality, ` + column + ` ` + direction + `, fmisid) d
+		 ORDER BY value ` + direction + `, fmisid LIMIT $3)`
+	}
+	return `
+	WITH latest AS (
+		SELECT s.fmisid, s.name, ` + stationMunicipalitySQL + ` AS municipality,
+			ST_Y(s.geom::geometry) AS lat,
+			ST_X(s.geom::geometry) AS lon,
+			ST_Distance(s.geom, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography) / 1000.0 AS distance_km,
+			o.temperature, o.wind_speed, o.precip_intensity, o.observed_at
+		FROM stations s
+		CROSS JOIN LATERAL (
+			SELECT o.temperature, o.wind_speed, o.precip_intensity, o.observed_at
+			FROM observations o
+			WHERE o.fmisid = s.fmisid
+			  AND o.observed_at >= NOW() - INTERVAL '` + interval + `'
+			ORDER BY o.observed_at DESC LIMIT 1
+		) o
+	)
+	` + top("coldest", "temperature", "temperature IS NOT NULL", "ASC") +
+		" UNION ALL " + top("warmest", "temperature", "temperature IS NOT NULL", "DESC") +
+		" UNION ALL " + top("windiest", "wind_speed", "wind_speed IS NOT NULL", "DESC") +
+		" UNION ALL " + top("wettest", "precip_intensity", "precip_intensity > 0", "DESC")
+}
+
+// leaderboardWindowSQL ranks the stations by their coldest, warmest and
+// windiest observation, their precipitation total and their temperature swing
+// within the interval, the top $3 per stat, one per municipality. It
+// aggregates the window's observations per station once and ranks every stat
+// from that set.
 func leaderboardWindowSQL(interval string) string {
+	since := `NOW() - INTERVAL '` + interval + `'`
+	top := func(value, where, direction, extra string) string {
+		return `SELECT fmisid, value` + extra + `,
+		       row_number() OVER (ORDER BY value ` + direction + `, fmisid) AS rank
+		FROM (SELECT DISTINCT ON (municipality) fmisid, ` + value + ` AS value` + extra + `
+		      FROM agg WHERE ` + where + `
+		      ORDER BY municipality, ` + value + ` ` + direction + `, fmisid) d
+		ORDER BY value ` + direction + `, fmisid LIMIT $3`
+	}
+	at := func(column, value string) string {
+		return `(SELECT max(o.observed_at) FROM observations o
+		        WHERE o.fmisid = r.fmisid AND o.observed_at >= ` + since + `
+		          AND o.` + column + ` = r.` + value + `)`
+	}
+	extreme := func(column, value, direction string) string {
+		return `SELECT r.fmisid, r.value, ` + at(column, "value") + ` AS observed_at, ` + noSwingRange + `, r.rank
+		FROM (` + top(value, value+` IS NOT NULL`, direction, "") + `) r`
+	}
+	wettest := `SELECT r.fmisid, r.value, r.precip_at AS observed_at, ` + noSwingRange + `, r.rank
+		FROM (` + top("precip", "precip > 0", "DESC", ", precip_at") + `) r`
+	swing := `SELECT fmisid, value, GREATEST(low_at, high_at) AS observed_at, low, high, low_at, high_at, rank
+		FROM (SELECT r.*, ` + at("temperature", "low") + ` AS low_at, ` + at("temperature", "high") + ` AS high_at
+		      FROM (` + top("high - low", "high > low", "DESC", ", low, high") + `) r) x`
 	pick := func(statType, ranked string) string {
-		return `(SELECT '` + statType + `' AS stat_type, s.name,
+		return `(SELECT '` + statType + `' AS stat_type, s.name, ` + stationMunicipalitySQL + ` AS municipality,
 		        ST_Y(s.geom::geometry) AS lat, ST_X(s.geom::geometry) AS lon,
 		        w.value,
 		        ST_Distance(s.geom, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography) / 1000.0 AS distance_km,
-		        w.observed_at, w.low, w.high, w.low_at, w.high_at
-		 FROM (` + ranked + ` LIMIT 1) w
+		        w.observed_at, w.low, w.high, w.low_at, w.high_at, w.rank
+		 FROM (` + ranked + `) w
 		 JOIN stations s ON s.fmisid = w.fmisid)`
 	}
-	extreme := func(column, direction string) string {
-		return `SELECT fmisid, ` + column + ` AS value, observed_at, ` + noSwingRange + ` FROM win
-		       WHERE ` + column + ` IS NOT NULL ORDER BY ` + column + ` ` + direction
-	}
-	wettest := `SELECT fmisid, sum(precip_1h) AS value,
-		       max(observed_at) FILTER (WHERE precip_1h > 0) AS observed_at, ` + noSwingRange + `
-		FROM win WHERE precip_1h IS NOT NULL
-		GROUP BY fmisid HAVING sum(precip_1h) > 0
-		ORDER BY value DESC`
-	extremeAt := func(column string) string {
-		return `(SELECT max(o.observed_at) FROM observations o
-		        WHERE o.fmisid = r.fmisid AND o.observed_at >= NOW() - INTERVAL '` + interval + `'
-		          AND o.temperature = r.` + column + `)`
-	}
-	swing := `SELECT fmisid, high - low AS value, GREATEST(low_at, high_at) AS observed_at,
-		       low, high, low_at, high_at
-		FROM (SELECT r.fmisid, r.low, r.high,
-		             ` + extremeAt("low") + ` AS low_at,
-		             ` + extremeAt("high") + ` AS high_at
-		      FROM (SELECT fmisid, min(temperature) AS low, max(temperature) AS high
-		            FROM win WHERE temperature IS NOT NULL
-		            GROUP BY fmisid HAVING max(temperature) > min(temperature)
-		            ORDER BY max(temperature) - min(temperature) DESC LIMIT 1) r) x
-		ORDER BY value DESC`
-	return `WITH win AS MATERIALIZED (
-		SELECT o.fmisid, o.temperature, o.wind_speed, o.precip_1h, o.observed_at
-		FROM observations o
-		WHERE o.observed_at >= NOW() - INTERVAL '` + interval + `'
+	return `WITH agg AS MATERIALIZED (
+		SELECT a.*, ` + stationMunicipalitySQL + ` AS municipality
+		FROM (SELECT fmisid, min(temperature) AS low, max(temperature) AS high,
+		             max(wind_speed) AS wind, sum(precip_1h) AS precip,
+		             max(observed_at) FILTER (WHERE precip_1h > 0) AS precip_at
+		      FROM observations
+		      WHERE observed_at >= ` + since + `
+		      GROUP BY fmisid) a
+		JOIN stations s ON s.fmisid = a.fmisid
 	)
-	` + pick("coldest", extreme("temperature", "ASC")) +
-		" UNION ALL " + pick("warmest", extreme("temperature", "DESC")) +
-		" UNION ALL " + pick("windiest", extreme("wind_speed", "DESC")) +
+	` + pick("coldest", extreme("temperature", "low", "ASC")) +
+		" UNION ALL " + pick("warmest", extreme("temperature", "high", "DESC")) +
+		" UNION ALL " + pick("windiest", extreme("wind_speed", "wind", "DESC")) +
 		" UNION ALL " + pick("wettest", wettest) +
 		" UNION ALL " + pick("biggest_swing", swing)
 }

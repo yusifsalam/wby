@@ -375,16 +375,18 @@ type InterpolatedNormal struct {
 }
 
 type LeaderboardEntry struct {
-	StatType    string
-	StationName string
-	Lat         float64
-	Lon         float64
-	Value       float64
-	Unit        string
-	DistanceKM  float64
-	ObservedAt  time.Time
-	Low         *float64
-	High        *float64
-	LowAt       *time.Time
-	HighAt      *time.Time
+	StatType     string
+	StationName  string
+	Municipality string
+	Lat          float64
+	Lon          float64
+	Value        float64
+	Unit         string
+	DistanceKM   float64
+	ObservedAt   time.Time
+	Low          *float64
+	High         *float64
+	LowAt        *time.Time
+	HighAt       *time.Time
+	RunnersUp    []LeaderboardEntry
 }

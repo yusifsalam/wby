@@ -5,6 +5,7 @@ import (
 	"context"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -275,18 +276,19 @@ func TestLeaderboardFindsExtremesAcrossStations(t *testing.T) {
 	s := testStore(t)
 	ctx := context.Background()
 
-	const cold, hot, swing = 999004, 999005, 999006
+	const cold, hot, swing, coldNeighbor = 999004, 999005, 999006, 999007
 	stations := []weather.Station{
-		{FMISID: cold, Name: "Test Cold", Lat: 69.9, Lon: 31.6},
-		{FMISID: hot, Name: "Test Hot And Windy", Lat: 69.8, Lon: 31.6},
-		{FMISID: swing, Name: "Test Swing", Lat: 69.85, Lon: 31.6},
+		{FMISID: cold, Name: "Testcold Village", Lat: 69.9, Lon: 31.6},
+		{FMISID: hot, Name: "Testhot Lighthouse", Lat: 69.8, Lon: 31.6},
+		{FMISID: swing, Name: "Testswing Fell", Lat: 69.85, Lon: 31.6},
+		{FMISID: coldNeighbor, Name: "Testcold Lake", Lat: 69.95, Lon: 31.6},
 	}
 	if err := s.UpsertStations(ctx, stations); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = s.pool.Exec(ctx, `DELETE FROM observations WHERE fmisid IN ($1, $2, $3)`, cold, hot, swing)
-		_, _ = s.pool.Exec(ctx, `DELETE FROM stations WHERE fmisid IN ($1, $2, $3)`, cold, hot, swing)
+		_, _ = s.pool.Exec(ctx, `DELETE FROM observations WHERE fmisid IN ($1, $2, $3, $4)`, cold, hot, swing, coldNeighbor)
+		_, _ = s.pool.Exec(ctx, `DELETE FROM stations WHERE fmisid IN ($1, $2, $3, $4)`, cold, hot, swing, coldNeighbor)
 	})
 
 	f := func(v float64) *float64 { return &v }
@@ -303,6 +305,10 @@ func TestLeaderboardFindsExtremesAcrossStations(t *testing.T) {
 		// Five days back: the most extreme, inside 7d only.
 		{FMISID: cold, ObservedAt: now.Add(-5 * 24 * time.Hour), Temperature: f(-95), Precip1h: f(400)},
 		{FMISID: swing, ObservedAt: now.Add(-5 * 24 * time.Hour), Temperature: f(-60)},
+		// Second station in Testcold's municipality, colder than the rest but
+		// never the municipality's coldest: it must not be ranked.
+		{FMISID: coldNeighbor, ObservedAt: now.Add(-10 * time.Minute), Temperature: f(-70)},
+		{FMISID: coldNeighbor, ObservedAt: now.Add(-6 * time.Hour), Temperature: f(-85)},
 		// A row without values must not hide the station's latest reading.
 		{FMISID: cold, ObservedAt: now.Add(-30 * time.Minute), WindSpeed: f(1)},
 	}
@@ -315,11 +321,11 @@ func TestLeaderboardFindsExtremesAcrossStations(t *testing.T) {
 		value   float64
 	}
 	cases := map[string]map[string]extreme{
-		"now": {"coldest": {"Test Cold", -80}, "warmest": {"Test Hot And Windy", 80}, "wettest": {"Test Hot And Windy", 500}},
-		"1h":  {"coldest": {"Test Cold", -80}, "warmest": {"Test Hot And Windy", 80}, "wettest": {"Test Cold", 300}},
-		"24h": {"coldest": {"Test Cold", -90}, "warmest": {"Test Hot And Windy", 90}, "windiest": {"Test Hot And Windy", 150}, "wettest": {"Test Hot And Windy", 600}, "biggest_swing": {"Test Swing", 60}},
-		"3d":  {"coldest": {"Test Cold", -90}, "warmest": {"Test Hot And Windy", 90}, "windiest": {"Test Hot And Windy", 150}, "wettest": {"Test Hot And Windy", 600}, "biggest_swing": {"Test Swing", 60}},
-		"7d":  {"coldest": {"Test Cold", -95}, "warmest": {"Test Hot And Windy", 90}, "windiest": {"Test Hot And Windy", 150}, "wettest": {"Test Cold", 900}, "biggest_swing": {"Test Swing", 120}},
+		"now": {"coldest": {"Testcold Village", -80}, "warmest": {"Testhot Lighthouse", 80}, "wettest": {"Testhot Lighthouse", 500}},
+		"1h":  {"coldest": {"Testcold Village", -80}, "warmest": {"Testhot Lighthouse", 80}, "wettest": {"Testcold Village", 300}},
+		"24h": {"coldest": {"Testcold Village", -90}, "warmest": {"Testhot Lighthouse", 90}, "windiest": {"Testhot Lighthouse", 150}, "wettest": {"Testhot Lighthouse", 600}, "biggest_swing": {"Testswing Fell", 60}},
+		"3d":  {"coldest": {"Testcold Village", -90}, "warmest": {"Testhot Lighthouse", 90}, "windiest": {"Testhot Lighthouse", 150}, "wettest": {"Testhot Lighthouse", 600}, "biggest_swing": {"Testswing Fell", 60}},
+		"7d":  {"coldest": {"Testcold Village", -95}, "warmest": {"Testhot Lighthouse", 90}, "windiest": {"Testhot Lighthouse", 150}, "wettest": {"Testcold Village", 900}, "biggest_swing": {"Testswing Fell", 120}},
 	}
 	swingRanges := map[string]leaderboardRange{
 		"24h": {0, 60, now.Add(-20 * time.Minute), now.Add(-6 * time.Hour)},
@@ -358,6 +364,77 @@ func TestLeaderboardFindsExtremesAcrossStations(t *testing.T) {
 			if got := swingRange(entries); got != w {
 				t.Errorf("%s biggest_swing range = %+v, want %+v", timeframe, got, w)
 			}
+		}
+	}
+
+	for _, timeframe := range []string{"now", "24h"} {
+		entries, err := s.GetLeaderboard(ctx, 60.17, 24.94, timeframe)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range entries {
+			seen := map[string]bool{}
+			for _, r := range append([]weather.LeaderboardEntry{e}, e.RunnersUp...) {
+				municipality := r.Municipality
+				if first, _, _ := strings.Cut(r.StationName, " "); municipality != first {
+					t.Errorf("%s %s: %s municipality = %q, want %q", timeframe, e.StatType, r.StationName, municipality, first)
+				}
+				if seen[municipality] {
+					t.Errorf("%s %s: %s ranked twice", timeframe, e.StatType, municipality)
+				}
+				seen[municipality] = true
+				if e.StatType == "coldest" && r.StationName == "Testcold Lake" {
+					t.Errorf("%s coldest: ranked Testcold Lake over its colder neighbor", timeframe)
+				}
+			}
+		}
+	}
+
+	entries, err := s.GetLeaderboard(ctx, 60.17, 24.94, "24h")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var coldest []extreme
+	for _, e := range entries {
+		if e.StatType != "coldest" {
+			continue
+		}
+		for _, r := range append([]weather.LeaderboardEntry{e}, e.RunnersUp...) {
+			if r.StatType != "coldest" || r.Unit != "°C" {
+				t.Errorf("24h coldest runner-up %+v: wrong type or unit", r)
+			}
+			if strings.HasPrefix(r.StationName, "Test") {
+				coldest = append(coldest, extreme{r.StationName, r.Value})
+			}
+		}
+	}
+	wantColdest := []extreme{{"Testcold Village", -90}, {"Testswing Fell", 0}, {"Testhot Lighthouse", 80}}
+	if !slices.Equal(coldest, wantColdest) {
+		t.Errorf("24h coldest ranking = %+v, want %+v", coldest, wantColdest)
+	}
+}
+
+func TestStationMunicipality(t *testing.T) {
+	s := testStore(t)
+	cases := map[string]string{
+		"Utsjoki Kevo Kevojärvi":         "Utsjoki",
+		"Helsinki Kaisaniemi":            "Helsinki",
+		"Ivalo lentoasema":               "Inari",
+		"Utti lentoasema":                "Kouvola",
+		"Kemi-Tornio lentoasema":         "Kemi",
+		"Helsinki-Vantaa lentoasema":     "Vantaa",
+		"Tampere-Pirkkala lentoasema":    "Pirkkala",
+		"Kokkola-Pietarsaari lentoasema": "Kruunupyy",
+		"Halli lentoasema":               "Jämsä",
+	}
+	for name, want := range cases {
+		var got string
+		if err := s.pool.QueryRow(context.Background(),
+			`SELECT `+stationMunicipalitySQL+` FROM (SELECT $1::text AS name) s`, name).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if got != want {
+			t.Errorf("municipality of %q = %q, want %q", name, got, want)
 		}
 	}
 }
