@@ -16,6 +16,7 @@ struct WeatherDetailColumn: View {
                 pager: model.pager
             )
             .backgroundExtensionEffect()
+            .ignoresSafeArea(edges: .top)
 
             WeatherPageView(
                 location: page.location,
