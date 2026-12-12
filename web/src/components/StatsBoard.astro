@@ -1,7 +1,7 @@
 ---
 import type { City } from "../lib/cities";
 import { formatRelativeTime, toFixedUnsigned } from "../lib/formatters";
-import { celsiusToFahrenheit, metersPerSecondToMph } from "../lib/units";
+import { celsiusToFahrenheit, metersPerSecondToMph, millimetersToInches } from "../lib/units";
 import type {
   LeaderboardEntry,
   LeaderboardResponse,
@@ -34,6 +34,8 @@ const typeMeta: Record<string, { title: string; accent: string }> = {
   coldest: { title: "Coldest in Finland", accent: "text-blue" },
   warmest: { title: "Warmest in Finland", accent: "text-coral" },
   windiest: { title: "Windiest in Finland", accent: "text-teal" },
+  wettest: { title: "Wettest in Finland", accent: "text-blue" },
+  biggest_swing: { title: "Biggest swing in Finland", accent: "text-amber" },
 };
 
 function metaFor(entry: LeaderboardEntry): { title: string; accent: string } {
@@ -41,16 +43,40 @@ function metaFor(entry: LeaderboardEntry): { title: string; accent: string } {
 }
 
 // The API reports leaderboard values in metric with a unit label; convert the
-// two units it emits and pass anything else through unchanged.
+// units it emits and pass anything else through unchanged. A swing is a
+// temperature difference, so it scales without the offset.
 function imperialFor(entry: LeaderboardEntry): { value: string; unit: string } {
+  if (entry.type === "biggest_swing") {
+    return { value: toFixedUnsigned((entry.value * 9) / 5, 1), unit: "°F" };
+  }
   switch (entry.unit) {
     case "°C":
       return { value: toFixedUnsigned(celsiusToFahrenheit(entry.value), 1), unit: "°F" };
     case "m/s":
       return { value: toFixedUnsigned(metersPerSecondToMph(entry.value), 1), unit: "mph" };
+    case "mm":
+      return { value: toFixedUnsigned(millimetersToInches(entry.value), 2), unit: "in" };
+    case "mm/h":
+      return { value: toFixedUnsigned(millimetersToInches(entry.value), 2), unit: "in/h" };
     default:
       return { value: toFixedUnsigned(entry.value, 1), unit: entry.unit };
   }
+}
+
+type SwingStep = { metric: string; imperial: string };
+
+function swingFor(entry: LeaderboardEntry): { verb: string; from: SwingStep; to: SwingStep } | null {
+  if (entry.low == null || entry.high == null || entry.low_at == null || entry.high_at == null) {
+    return null;
+  }
+  const step = (celsius: number): SwingStep => ({
+    metric: `${toFixedUnsigned(celsius, 1)}°`,
+    imperial: `${toFixedUnsigned(celsiusToFahrenheit(celsius), 1)}°`,
+  });
+  const rose = new Date(entry.low_at).getTime() <= new Date(entry.high_at).getTime();
+  return rose
+    ? { verb: "Rose", from: step(entry.low), to: step(entry.high) }
+    : { verb: "Fell", from: step(entry.high), to: step(entry.low) };
 }
 ---
 
@@ -80,6 +106,7 @@ function imperialFor(entry: LeaderboardEntry): { value: string; unit: string } {
       {entries.map((entry) => {
         const meta = metaFor(entry);
         const imperial = imperialFor(entry);
+        const swing = swingFor(entry);
         return (
           <article class="rounded-lg border border-line bg-surface/92 p-5.5 shadow-panel">
             <p class="mb-3 text-[0.78rem] font-extrabold uppercase tracking-[0.06em] text-muted">{meta.title}</p>
@@ -88,6 +115,11 @@ function imperialFor(entry: LeaderboardEntry): { value: string; unit: string } {
               <span class={`text-[3rem] font-light leading-none ${meta.accent}`}><UnitText metric={toFixedUnsigned(entry.value, 1)} imperial={imperial.value} /></span>
               <span class="text-[1.1rem] text-muted"><UnitText metric={entry.unit} imperial={imperial.unit} /></span>
             </p>
+            {swing && (
+              <p class="mt-3 text-[0.95rem] font-[650]">
+                {swing.verb} from <UnitText metric={swing.from.metric} imperial={swing.from.imperial} /> to <UnitText metric={swing.to.metric} imperial={swing.to.imperial} />
+              </p>
+            )}
             <p class="mt-3 text-[0.9rem] text-muted">
               Observed {formatRelativeTime(entry.observed_at)}
             </p>

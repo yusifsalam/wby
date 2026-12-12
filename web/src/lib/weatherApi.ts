@@ -177,6 +177,10 @@ export type LeaderboardEntry = {
   unit: string;
   distance_km: number;
   observed_at: string;
+  low?: number;
+  high?: number;
+  low_at?: string;
+  high_at?: string;
 };
 
 export type LeaderboardResponse = {
