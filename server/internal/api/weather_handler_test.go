@@ -205,6 +205,10 @@ func (s weatherServiceStub) GetAirQuality(ctx context.Context, lat, lon float64)
 	panic("not used in this test")
 }
 
+func (s weatherServiceStub) GetAirQualityMap(ctx context.Context, at time.Time) (*weather.AirQualityMap, error) {
+	panic("not used in this test")
+}
+
 func TestGetWeather_NamesBorrowedValuesAndFeelsLike(t *testing.T) {
 	feels := -5.0
 	current := weather.CurrentWeather{

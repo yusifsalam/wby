@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"wby/internal/airquality"
 	"wby/internal/aurora"
 	"wby/internal/warnings"
 )
@@ -132,6 +133,8 @@ type Service struct {
 	airQualityForecast AirQualityForecastFetcher
 	airQualityCache    *Cache[airQualityForecast]
 	airQualityFlight   flightGroup[airQualityForecast]
+	airQualityGrid     *airquality.GridFeed
+	airQualityReadings AirQualityReadingStore
 
 	gribFile            string
 	nowcastFailingSince atomic.Int64

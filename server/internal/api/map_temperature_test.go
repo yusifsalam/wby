@@ -109,3 +109,7 @@ func (f fakeWeatherService) GetWarningsMap(ctx context.Context) (*weather.Warnin
 func (f fakeWeatherService) GetAirQuality(ctx context.Context, lat, lon float64) (*weather.AirQualityResponse, error) {
 	panic("not used in this test")
 }
+
+func (f fakeWeatherService) GetAirQualityMap(ctx context.Context, at time.Time) (*weather.AirQualityMap, error) {
+	panic("not used in this test")
+}

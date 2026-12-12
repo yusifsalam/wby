@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wfs:FeatureCollection
+    timeStamp="2026-12-12T12:07:52Z"
+    numberMatched="3"
+    numberReturned="3"
+        xmlns:wfs="http://www.opengis.net/wfs/2.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:xlink="http://www.w3.org/1999/xlink"
+    xmlns:om="http://www.opengis.net/om/2.0"
+    xmlns:omso="http://inspire.ec.europa.eu/schemas/omso/3.0"
+    xmlns:gml="http://www.opengis.net/gml/3.2"
+    xmlns:gmd="http://www.isotc211.org/2005/gmd"
+    xmlns:swe="http://www.opengis.net/swe/2.0"
+    xmlns:gmlcov="http://www.opengis.net/gmlcov/1.0"
+    xmlns:inspire="urn:x-inspire:specification:gmlas:BaseTypes:3.2"
+    xmlns:sam="http://www.opengis.net/sampling/2.0"
+    xmlns:sams="http://www.opengis.net/samplingSpatial/2.0" 
+    xmlns:target="http://xml.fmi.fi/namespace/om/atmosphericfeatures/1.1"
+    xsi:schemaLocation="
+    http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd
+    http://www.opengis.net/gmlcov/1.0 http://schemas.opengis.net/gmlcov/1.0/gmlcovAll.xsd
+    http://www.opengis.net/sampling/2.0 http://schemas.opengis.net/sampling/2.0/samplingFeature.xsd
+    http://www.opengis.net/samplingSpatial/2.0 http://schemas.opengis.net/samplingSpatial/2.0/spatialSamplingFeature.xsd
+    http://www.opengis.net/swe/2.0 http://schemas.opengis.net/sweCommon/2.0/swe.xsd
+    http://inspire.ec.europa.eu/schemas/omso/3.0 https://inspire.ec.europa.eu/schemas/omso/3.0/SpecialisedObservations.xsd
+    http://www.isotc211.org/2005/gmd http://schemas.opengis.net/iso/19139/20070417/gmd/gmd.xsd
+    http://xml.fmi.fi/namespace/om/atmosphericfeatures/1.1 https://xml.fmi.fi/schema/om/atmosphericfeatures/1.1/atmosphericfeatures.xsd">
+
+    
+    <wfs:member>
+        <omso:GridSeriesObservation gml:id="WFS-oQnnCt4F5DIr2SuoRVWSfdkVhYaJTowr4WbbpdOs2_llx4efR0656dmHa6dYdPLj1w7NPTy6dc.vLNhx5XTrPy05IWti39d2TTuzwt_jAzczMzMzMOEAZuZmZmYGJyAJqZmZmZGTlADMzMzMzEycgGZm38tuHpWZuy9MeTM2M3XZsk7umXl2w7JDU2Ze2XZWw7OuWnAGpty9Mu.hh5YdtcE6eyh792PLu6csPTTv3NTfy059O6pp25bVX8KxUNDhy35OuPLyrs56dmHbh438vXlv4Zb_PryzYceVqcOW_Vlx9NO_dWlFoU47pozZNm5z6b.WXJx65eXm_pyVvhZtul06zb.WXHh59HTrnp2Ydrp1h08uPXDs09PLp1z68s2HHldOs_LTkA--">
+
+                        <om:phenomenonTime>
+                <gml:TimePeriod gml:id="ph-time-1-0">
+                    <gml:beginPosition>2026-12-10T01:00:00Z</gml:beginPosition>
+                    <gml:endPosition>2026-12-15T00:00:00Z</gml:endPosition>
+                </gml:TimePeriod>
+            </om:phenomenonTime>
+            <om:resultTime>
+                <gml:TimeInstant gml:id="rs-time-1-0">
+                <gml:timePosition>2026-12-10T00:00:00Z</gml:timePosition>
+                </gml:TimeInstant>
+            </om:resultTime>
+            <om:validTime>
+                <gml:TimePeriod gml:id="vt-time-1-0">
+                    <gml:beginPosition>2026-12-10T01:00:00Z</gml:beginPosition>
+                    <gml:endPosition>2026-12-15T00:00:00Z</gml:endPosition>
+                </gml:TimePeriod>
+            </om:validTime>
+
+              <om:procedure xlink:href="http://xml.fmi.fi/inspire/process/silamaq_europe_surface"/>
+	                  <om:parameter>
+                <om:NamedValue>
+                    <om:name xlink:href="https://inspire.ec.europa.eu/codeList/ProcessParameterValue/value/numericalModel/analysisTime"/>
+                    <om:value>
+                        <gml:TimeInstant gml:id="analysis-time---1-0"> 
+			    <gml:timePosition>2026-12-10T00:00:00Z</gml:timePosition> 
+                        </gml:TimeInstant>
+                    </om:value>
+                </om:NamedValue>
+            </om:parameter>
+
+            <om:observedProperty xlink:href="https://opendata.fmi.fi/meta?observableProperty=forecast&amp;param=NO2Concentration&amp;language=eng&amp;units=netcdf"/>
+                        <om:featureOfInterest>
+                <sams:SF_SpatialSamplingFeature gml:id="s-1-0">
+                <sam:sampledFeature>
+                    <target:SurfaceWeatherTargetArea gml:id="sampledFeatureTarget-0-1"> 
+                        <target:geometry>
+                            <gml:Polygon gml:id="sampledFeatureTarget-polygon-0-1" srsName="http://www.opengis.net/def/crs/EPSG/0/4326" srsDimension="2">
+                                <gml:exterior>
+                                    <gml:LinearRing>
+                                        <gml:coordinates>
+					    24.8 60.1 24.8 60.3 25.1 60.3 25.1 60.1 24.8 60.1
+                                        </gml:coordinates>
+                                    </gml:LinearRing>
+                                </gml:exterior>
+                            </gml:Polygon>                
+                        </target:geometry>
+            		<target:observableProperty xlink:href="https://opendata.fmi.fi/meta?observableProperty=forecast&amp;param=NO2Concentration&amp;language=eng&amp;units=netcdf"/>
+                    </target:SurfaceWeatherTargetArea>
+                </sam:sampledFeature>
+                <sams:shape>
+                    <gml:Polygon gml:id="samplingFeatureTarget-polygon-0-1">
+                        <gml:exterior>
+                            <gml:LinearRing>
+                                <gml:coordinates>
+					24.8 60.1 24.8 60.3 25.1 60.3 25.1 60.1 24.8 60.1
+	  	                </gml:coordinates>
+                            </gml:LinearRing>
+                        </gml:exterior>
+                    </gml:Polygon>                    
+                </sams:shape>            
+            </sams:SF_SpatialSamplingFeature>
+            </om:featureOfInterest>           
+
+	                <om:result>        
+                <gmlcov:RectifiedGridCoverage gml:id="rgd-0-1">
+                    <gml:domainSet>
+                        <gml:RectifiedGrid gml:id="rg-0-1" dimension="2">
+                            <gml:limits>
+                                <gml:GridEnvelope>                                                                           
+                                    <gml:low>0 0</gml:low>
+                                    <gml:high>700 420</gml:high>
+                                </gml:GridEnvelope>
+                            </gml:limits>
+                            <gml:axisLabels>Lat Long</gml:axisLabels>
+                            <gml:origin>
+                                <gml:Point gml:id="origin-point-0-1" srsName="http://www.opengis.net/def/crs/EPSG/0/4326" srsDimension="2">
+                                    <gml:pos>24.8 60.3</gml:pos>
+                                </gml:Point>
+                            </gml:origin>
+                            <gml:offsetVector>11.119876636891 0</gml:offsetVector>
+                            <gml:offsetVector>0 11.119876636891</gml:offsetVector>                            
+                        </gml:RectifiedGrid>
+                    </gml:domainSet>
+                    <gml:rangeSet>           
+                        <gml:File>
+                            <gml:rangeParameters/>
+                            <gml:fileReference>https://opendata.fmi.fi/download?producer=silamaq_europe_surface&amp;param=NO2Concentration&amp;bbox=24.8,60.1,25.1,60.3&amp;levels=0&amp;origintime=2026-12-10T00:00:00Z&amp;starttime=2026-12-10T01:00:00Z&amp;endtime=2026-12-15T00:00:00Z&amp;format=netcdf&amp;projection=EPSG:4326</gml:fileReference>     
+                            <gml:fileStructure codeSpace="http://cfconventions.org/Data/cf-standard-names/26/src/cf-standard-name-table.xml"></gml:fileStructure>              
+                            <gml:mimeType>application/octet-stream</gml:mimeType>
+                        </gml:File>
+                    </gml:rangeSet>
+                    <gml:coverageFunction>
+                        <gml:CoverageMappingRule>
+                            <gml:ruleDefinition>Linear</gml:ruleDefinition>
+                        </gml:CoverageMappingRule>
+                    </gml:coverageFunction>
+                    <gmlcov:rangeType>
+                        <swe:DataRecord><swe:field name="NO2Concentration" xlink:href="https://opendata.fmi.fi/meta?observableProperty=forecast&amp;param=NO2Concentration&amp;language=eng&amp;units=netcdf"/></swe:DataRecord>
+                    </gmlcov:rangeType>              
+                </gmlcov:RectifiedGridCoverage>
+            </om:result>
+
+        </omso:GridSeriesObservation>
+    </wfs:member>
+    
+    <wfs:member>
+        <omso:GridSeriesObservation gml:id="WFS-VI4_pjnEj5j0GKWbgCEiXS1.lyiJTowr4WbbpdOs2_llx4efR0656dmHa6dYdPLj1w7NPTy6dc.vLNhx5XTrPy05IWti39d2TTuzwt_jAzczMzMzMOEAZuZmZmYGJyAJqZmZmZGTlADMzMzMzEycgGZm38tuHpWZuy9MeTM2M3XZsk7umXl2w7JDU2Ze2XZWw7OuWnAGpty9Mu.hh5YdtcE6eyh792PLu6csPTTv3NTfy059O6pp25bVX8KxWNDhy35OuPLyrs56dmHbh438vXlv4Zb_PryzYceVqcOW_Vlx9NO_dWlFoU47pozZNm5z6b.WXJx65eXm_pyVvhZtul06zb.WXHh59HTrnp2Ydrp1h08uPXDs09PLp1z68s2HHldOs_LTkA--">
+
+                        <om:phenomenonTime>
+                <gml:TimePeriod gml:id="ph-time-1-1">
+                    <gml:beginPosition>2026-12-11T01:00:00Z</gml:beginPosition>
+                    <gml:endPosition>2026-12-16T00:00:00Z</gml:endPosition>
+                </gml:TimePeriod>
+            </om:phenomenonTime>
+            <om:resultTime>
+                <gml:TimeInstant gml:id="rs-time-1-1">
+                <gml:timePosition>2026-12-11T00:00:00Z</gml:timePosition>
+                </gml:TimeInstant>
+            </om:resultTime>
+            <om:validTime>
+                <gml:TimePeriod gml:id="vt-time-1-1">
+                    <gml:beginPosition>2026-12-11T01:00:00Z</gml:beginPosition>
+                    <gml:endPosition>2026-12-16T00:00:00Z</gml:endPosition>
+                </gml:TimePeriod>
+            </om:validTime>
+
+              <om:procedure xlink:href="http://xml.fmi.fi/inspire/process/silamaq_europe_surface"/>
+	                  <om:parameter>
+                <om:NamedValue>
+                    <om:name xlink:href="https://inspire.ec.europa.eu/codeList/ProcessParameterValue/value/numericalModel/analysisTime"/>
+                    <om:value>
+                        <gml:TimeInstant gml:id="analysis-time---1-1"> 
+			    <gml:timePosition>2026-12-11T00:00:00Z</gml:timePosition> 
+                        </gml:TimeInstant>
+                    </om:value>
+                </om:NamedValue>
+            </om:parameter>
+
+            <om:observedProperty xlink:href="https://opendata.fmi.fi/meta?observableProperty=forecast&amp;param=NO2Concentration&amp;language=eng&amp;units=netcdf"/>
+                        <om:featureOfInterest>
+                <sams:SF_SpatialSamplingFeature gml:id="s-1-1">
+                <sam:sampledFeature>
+                    <target:SurfaceWeatherTargetArea gml:id="sampledFeatureTarget-1-1"> 
+                        <target:geometry>
+                            <gml:Polygon gml:id="sampledFeatureTarget-polygon-1-1" srsName="http://www.opengis.net/def/crs/EPSG/0/4326" srsDimension="2">
+                                <gml:exterior>
+                                    <gml:LinearRing>
+                                        <gml:coordinates>
+					    24.8 60.1 24.8 60.3 25.1 60.3 25.1 60.1 24.8 60.1
+                                        </gml:coordinates>
+                                    </gml:LinearRing>
+                                </gml:exterior>
+                            </gml:Polygon>                
+                        </target:geometry>
+            		<target:observableProperty xlink:href="https://opendata.fmi.fi/meta?observableProperty=forecast&amp;param=NO2Concentration&amp;language=eng&amp;units=netcdf"/>
+                    </target:SurfaceWeatherTargetArea>
+                </sam:sampledFeature>
+                <sams:shape>
+                    <gml:Polygon gml:id="samplingFeatureTarget-polygon-1-1">
+                        <gml:exterior>
+                            <gml:LinearRing>
+                                <gml:coordinates>
+					24.8 60.1 24.8 60.3 25.1 60.3 25.1 60.1 24.8 60.1
+	  	                </gml:coordinates>
+                            </gml:LinearRing>
+                        </gml:exterior>
+                    </gml:Polygon>                    
+                </sams:shape>            
+            </sams:SF_SpatialSamplingFeature>
+            </om:featureOfInterest>           
+
+	                <om:result>        
+                <gmlcov:RectifiedGridCoverage gml:id="rgd-1-1">
+                    <gml:domainSet>
+                        <gml:RectifiedGrid gml:id="rg-1-1" dimension="2">
+                            <gml:limits>
+                                <gml:GridEnvelope>                                                                           
+                                    <gml:low>0 0</gml:low>
+                                    <gml:high>700 420</gml:high>
+                                </gml:GridEnvelope>
+                            </gml:limits>
+                            <gml:axisLabels>Lat Long</gml:axisLabels>
+                            <gml:origin>
+                                <gml:Point gml:id="origin-point-1-1" srsName="http://www.opengis.net/def/crs/EPSG/0/4326" srsDimension="2">
+                                    <gml:pos>24.8 60.3</gml:pos>
+                                </gml:Point>
+                            </gml:origin>
+                            <gml:offsetVector>11.119876636891 0</gml:offsetVector>
+                            <gml:offsetVector>0 11.119876636891</gml:offsetVector>                            
+                        </gml:RectifiedGrid>
+                    </gml:domainSet>
+                    <gml:rangeSet>           
+                        <gml:File>
+                            <gml:rangeParameters/>
+                            <gml:fileReference>https://opendata.fmi.fi/download?producer=silamaq_europe_surface&amp;param=NO2Concentration&amp;bbox=24.8,60.1,25.1,60.3&amp;levels=0&amp;origintime=2026-12-11T00:00:00Z&amp;starttime=2026-12-11T01:00:00Z&amp;endtime=2026-12-16T00:00:00Z&amp;format=netcdf&amp;projection=EPSG:4326</gml:fileReference>     
+                            <gml:fileStructure codeSpace="http://cfconventions.org/Data/cf-standard-names/26/src/cf-standard-name-table.xml"></gml:fileStructure>              
+                            <gml:mimeType>application/octet-stream</gml:mimeType>
+                        </gml:File>
+                    </gml:rangeSet>
+                    <gml:coverageFunction>
+                        <gml:CoverageMappingRule>
+                            <gml:ruleDefinition>Linear</gml:ruleDefinition>
+                        </gml:CoverageMappingRule>
+                    </gml:coverageFunction>
+                    <gmlcov:rangeType>
+                        <swe:DataRecord><swe:field name="NO2Concentration" xlink:href="https://opendata.fmi.fi/meta?observableProperty=forecast&amp;param=NO2Concentration&amp;language=eng&amp;units=netcdf"/></swe:DataRecord>
+                    </gmlcov:rangeType>              
+                </gmlcov:RectifiedGridCoverage>
+            </om:result>
+
+        </omso:GridSeriesObservation>
+    </wfs:member>
+    
+    <wfs:member>
+        <omso:GridSeriesObservation gml:id="WFS-LkrEFrHtQCQ5Nba8a16RphPU7I.JTowr4WbbpdOs2_llx4efR0656dmHa6dYdPLj1w7NPTy6dc.vLNhx5XTrPy05IWti39d2TTuzwt_jAzczMzMzMOEAZuZmZmYGJyAJqZmZmZGTlADMzMzMzEycgGZm38tuHpWZuy9MeTM2M3XZsk7umXl2w7JDU2Ze2XZWw7OuWnAGpty9Mu.hh5YdtcE6eyh792PLu6csPTTv3NTfy059O6pp25bVX8KxYNDhy35OuPLyrs56dmHbh438vXlv4Zb_PryzYceVqcOW_Vlx9NO_dWlFoU47pozZNm5z6b.WXJx65eXm_pyVvhZtul06zb.WXHh59HTrnp2Ydrp1h08uPXDs09PLp1z68s2HHldOs_LTkA--">
+
+                        <om:phenomenonTime>
+                <gml:TimePeriod gml:id="ph-time-1-2">
+                    <gml:beginPosition>2026-12-12T01:00:00Z</gml:beginPosition>
+                    <gml:endPosition>2026-12-17T00:00:00Z</gml:endPosition>
+                </gml:TimePeriod>
+            </om:phenomenonTime>
+            <om:resultTime>
+                <gml:TimeInstant gml:id="rs-time-1-2">
+                <gml:timePosition>2026-12-12T00:00:00Z</gml:timePosition>
+                </gml:TimeInstant>
+            </om:resultTime>
+            <om:validTime>
+                <gml:TimePeriod gml:id="vt-time-1-2">
+                    <gml:beginPosition>2026-12-12T01:00:00Z</gml:beginPosition>
+                    <gml:endPosition>2026-12-17T00:00:00Z</gml:endPosition>
+                </gml:TimePeriod>
+            </om:validTime>
+
+              <om:procedure xlink:href="http://xml.fmi.fi/inspire/process/silamaq_europe_surface"/>
+	                  <om:parameter>
+                <om:NamedValue>
+                    <om:name xlink:href="https://inspire.ec.europa.eu/codeList/ProcessParameterValue/value/numericalModel/analysisTime"/>
+                    <om:value>
+                        <gml:TimeInstant gml:id="analysis-time---1-2"> 
+			    <gml:timePosition>2026-12-12T00:00:00Z</gml:timePosition> 
+                        </gml:TimeInstant>
+                    </om:value>
+                </om:NamedValue>
+            </om:parameter>
+
+            <om:observedProperty xlink:href="https://opendata.fmi.fi/meta?observableProperty=forecast&amp;param=NO2Concentration&amp;language=eng&amp;units=netcdf"/>
+                        <om:featureOfInterest>
+                <sams:SF_SpatialSamplingFeature gml:id="s-1-2">
+                <sam:sampledFeature>
+                    <target:SurfaceWeatherTargetArea gml:id="sampledFeatureTarget-2-1"> 
+                        <target:geometry>
+                            <gml:Polygon gml:id="sampledFeatureTarget-polygon-2-1" srsName="http://www.opengis.net/def/crs/EPSG/0/4326" srsDimension="2">
+                                <gml:exterior>
+                                    <gml:LinearRing>
+                                        <gml:coordinates>
+					    24.8 60.1 24.8 60.3 25.1 60.3 25.1 60.1 24.8 60.1
+                                        </gml:coordinates>
+                                    </gml:LinearRing>
+                                </gml:exterior>
+                            </gml:Polygon>                
+                        </target:geometry>
+            		<target:observableProperty xlink:href="https://opendata.fmi.fi/meta?observableProperty=forecast&amp;param=NO2Concentration&amp;language=eng&amp;units=netcdf"/>
+                    </target:SurfaceWeatherTargetArea>
+                </sam:sampledFeature>
+                <sams:shape>
+                    <gml:Polygon gml:id="samplingFeatureTarget-polygon-2-1">
+                        <gml:exterior>
+                            <gml:LinearRing>
+                                <gml:coordinates>
+					24.8 60.1 24.8 60.3 25.1 60.3 25.1 60.1 24.8 60.1
+	  	                </gml:coordinates>
+                            </gml:LinearRing>
+                        </gml:exterior>
+                    </gml:Polygon>                    
+                </sams:shape>            
+            </sams:SF_SpatialSamplingFeature>
+            </om:featureOfInterest>           
+
+	                <om:result>        
+                <gmlcov:RectifiedGridCoverage gml:id="rgd-2-1">
+                    <gml:domainSet>
+                        <gml:RectifiedGrid gml:id="rg-2-1" dimension="2">
+                            <gml:limits>
+                                <gml:GridEnvelope>                                                                           
+                                    <gml:low>0 0</gml:low>
+                                    <gml:high>700 420</gml:high>
+                                </gml:GridEnvelope>
+                            </gml:limits>
+                            <gml:axisLabels>Lat Long</gml:axisLabels>
+                            <gml:origin>
+                                <gml:Point gml:id="origin-point-2-1" srsName="http://www.opengis.net/def/crs/EPSG/0/4326" srsDimension="2">
+                                    <gml:pos>24.8 60.3</gml:pos>
+                                </gml:Point>
+                            </gml:origin>
+                            <gml:offsetVector>11.119876636891 0</gml:offsetVector>
+                            <gml:offsetVector>0 11.119876636891</gml:offsetVector>                            
+                        </gml:RectifiedGrid>
+                    </gml:domainSet>
+                    <gml:rangeSet>           
+                        <gml:File>
+                            <gml:rangeParameters/>
+                            <gml:fileReference>https://opendata.fmi.fi/download?producer=silamaq_europe_surface&amp;param=NO2Concentration&amp;bbox=24.8,60.1,25.1,60.3&amp;levels=0&amp;origintime=2026-12-12T00:00:00Z&amp;starttime=2026-12-12T01:00:00Z&amp;endtime=2026-12-17T00:00:00Z&amp;format=netcdf&amp;projection=EPSG:4326</gml:fileReference>     
+                            <gml:fileStructure codeSpace="http://cfconventions.org/Data/cf-standard-names/26/src/cf-standard-name-table.xml"></gml:fileStructure>              
+                            <gml:mimeType>application/octet-stream</gml:mimeType>
+                        </gml:File>
+                    </gml:rangeSet>
+                    <gml:coverageFunction>
+                        <gml:CoverageMappingRule>
+                            <gml:ruleDefinition>Linear</gml:ruleDefinition>
+                        </gml:CoverageMappingRule>
+                    </gml:coverageFunction>
+                    <gmlcov:rangeType>
+                        <swe:DataRecord><swe:field name="NO2Concentration" xlink:href="https://opendata.fmi.fi/meta?observableProperty=forecast&amp;param=NO2Concentration&amp;language=eng&amp;units=netcdf"/></swe:DataRecord>
+                    </gmlcov:rangeType>              
+                </gmlcov:RectifiedGridCoverage>
+            </om:result>
+
+        </omso:GridSeriesObservation>
+    </wfs:member>
+    
+</wfs:FeatureCollection>

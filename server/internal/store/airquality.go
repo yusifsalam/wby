@@ -93,6 +93,39 @@ func (s *Store) AirQualityNear(ctx context.Context, lat, lon, radiusKm float64, 
 	return out, nil
 }
 
+// AirQualityReadings returns each station's newest indexed hour from from to
+// to, inclusive.
+func (s *Store) AirQualityReadings(ctx context.Context, from, to time.Time) ([]airquality.Reading, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT DISTINCT ON (o.fmisid) o.fmisid, st.name, ST_Y(st.geom::geometry), ST_X(st.geom::geometry),
+		        o.observed_at, o.aqi
+		 FROM air_quality_observations o
+		 JOIN air_quality_stations st ON st.fmisid = o.fmisid
+		 WHERE o.observed_at BETWEEN $1 AND $2 AND o.aqi IS NOT NULL
+		 ORDER BY o.fmisid, o.observed_at DESC`,
+		from, to,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("air quality readings: %w", err)
+	}
+	defer rows.Close()
+
+	var out []airquality.Reading
+	for rows.Next() {
+		var r airquality.Reading
+		var aqi int
+		if err := rows.Scan(&r.FMISID, &r.Name, &r.Lat, &r.Lon, &r.Time, &aqi); err != nil {
+			return nil, fmt.Errorf("scan air quality reading: %w", err)
+		}
+		r.Index = airquality.Level(aqi)
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("air quality readings: %w", err)
+	}
+	return out, nil
+}
+
 // PruneAirQuality deletes observations older than two days.
 func (s *Store) PruneAirQuality(ctx context.Context) (int64, error) {
 	tag, err := s.pool.Exec(ctx, `DELETE FROM air_quality_observations WHERE observed_at < NOW() - INTERVAL '2 days'`)

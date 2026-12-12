@@ -140,6 +140,7 @@ the override, so `.dev.yml` is self-contained.
 - `APIDay`: parses and formats the API's `yyyy-MM-dd` days in the place time zone, independent of device calendar and locale
 - `AuroraCard`: `/v1/aurora` chance now and per night, hidden when no darkness is coming (midnight sun); its detail charts the station's R-index
 - `WarningsCard`: `/v1/warnings` for the place, first on the page and hidden when there are none; its detail lists every warning in full. The map's `warnings` layer draws `/v1/map/warnings` as `MKMultiPolygon`s, one per severity (`WarningsMapOverlay`), filtered by the scrubber's hour over five days; its legend opens the list of warnings in force at that time, and tapping an area (click on macOS) opens the ones covering that spot
+- Map `airQuality` layer: `/v1/map/air-quality` rendered like the other grid layers (`air_quality_grid_fragment`, the card's five level colors, good drawn fainter), clipped to Finland, hourly 12 h back to 72 h ahead; the frame's stations are `AirQualityStationAnnotation` dots in their measured level's color, updated in place while scrubbing, with the name, level and hour in the callout
 - `AirQualityCard`: `/v1/air-quality` index now with a five-step meter, after the visibility/humidity pair, hidden when the endpoint has nothing; its detail lists the pollutants and charts the hourly forecast index. On macOS it is a 2×2 tile with the next 48 hours charted
 - Notifications (iOS only): `PushNotifications` (shared instance, started by the `AppDelegate` in `wbyApp.swift`) asks for permission the first time something is switched on, keeps the APNs token, and re-sends the registration whenever the per-place settings (`NotificationSettingsStore`, in `UserDefaults`), the favorites or the last GPS fix change. Settings → Notifications lists My Location and the favorites; each opens `PlaceNotificationSettingsView`, one section view per kind. The sync and the tap routing hang off `ContentView` as the `PushSync` modifier. Coordinates are sent rounded to 0.01°. A tapped notification carries `place` (`gps` or a favorite's UUID) and opens that page
 - `SmartSymbol`: maps FMI SmartSymbol codes (1-77, 100+ for night) to SF Symbols
@@ -216,6 +217,7 @@ Stored queries used via the public WFS endpoint:
 
 | `urban::observations::airquality::hourly::timevaluepair`, `fmi::observations::airquality::hourly::timevaluepair` | Hourly air quality index and concentrations of every station (see Air quality) |
 | `fmi::forecast::silam::airquality::surface::point::timevaluepair` | SILAM hourly concentrations for a point, about 4.5 days ahead (see Air quality) |
+| `fmi::forecast::silam::airquality::surface::grid` | Lists the SILAM runs on offer; each is then downloaded as NetCDF from the download service (see Air quality) |
 
 Daily forecasts are bucketed by the place's **local calendar day** (Europe/Helsinki;
 the app covers Finland only), fetched from local midnight so today's aggregates
@@ -332,6 +334,20 @@ are keyless WFS.
 
 `dominant` names the pollutant behind an index. With neither a station nor a
 forecast the endpoint answers 503.
+
+`/v1/map/air-quality[?time]` draws the model as a map layer. Every hour the
+server looks for a new SILAM run (`internal/fetcher/airquality_grid.go`) and
+downloads it over Finland at 0.1° from the keyless download service
+(`producer=silamaq_europe_surface`, `format=netcdf`, one pollutant per request,
+about 8 MB each), read by a small classic-NetCDF reader (`internal/fmi/netcdf.go`).
+The run is held in memory as an index per cell and hour, from 12 hours back
+(taken from the previous run, which starts at origin +1 h) to the run's end.
+Cells carry the index on a continuous scale: the whole part is the level and
+the fraction how far the worst pollutant has come toward the next level
+(`Concentrations.IndexValue`), rounded down to 0.1 so the wire format never
+lifts a cell into the next level. Past and current hours add each station's
+measured index at that hour (the current hour: its newest within 3 h); future
+hours have none. An hour outside the run is 404.
 
 ### Timeseries (data.fmi.fi)
 

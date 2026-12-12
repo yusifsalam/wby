@@ -124,6 +124,38 @@ func (c Concentrations) Index() (Level, Pollutant) {
 	return level, dominant
 }
 
+// levelFraction keeps a continuous value at a bound inside the level the
+// bound belongs to.
+const levelFraction = 0.999
+
+// subIndexValue is SubIndex on a continuous scale: the level plus how far the
+// concentration has come from the level's lower bound toward its upper one.
+// Very poor rises toward 6 over the width of the poor level.
+func subIndexValue(limits [4]float64, value float64) float64 {
+	lower := 0.0
+	for i, limit := range limits {
+		if value <= limit {
+			return float64(i+1) + (value-lower)/(limit-lower)*levelFraction
+		}
+		lower = limit
+	}
+	width := limits[3] - limits[2]
+	return float64(VeryPoor) + min((value-lower)/width, 1)*levelFraction
+}
+
+// IndexValue is Index on a continuous scale, for drawing the index as a
+// smooth field: its whole part is the level Index gives, so 2.5 is halfway
+// through satisfactory. Zero when nothing is measured.
+func (c Concentrations) IndexValue() float64 {
+	var out float64
+	for _, b := range bounds {
+		if v := c.value(b.pollutant); v != nil {
+			out = max(out, subIndexValue(b.limits, *v))
+		}
+	}
+	return out
+}
+
 // Dominant names the pollutant whose sub-index equals a published index; ""
 // when none does.
 func (c Concentrations) Dominant(index Level) Pollutant {
@@ -167,4 +199,10 @@ type NearStation struct {
 type Hour struct {
 	Time time.Time
 	Concentrations
+}
+
+// Reading is a station's indexed hour.
+type Reading struct {
+	Station
+	Observation
 }

@@ -1,6 +1,9 @@
 package airquality
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 func ptr(v float64) *float64 { return &v }
 
@@ -77,6 +80,32 @@ func TestLevelString(t *testing.T) {
 		}
 		if Level(i).Valid() != (w != "") {
 			t.Errorf("Level(%d).Valid() = %v", i, Level(i).Valid())
+		}
+	}
+}
+
+func TestIndexValue(t *testing.T) {
+	tests := []struct {
+		name string
+		c    Concentrations
+		want float64
+	}{
+		{"nothing", Concentrations{}, 0},
+		{"zero", Concentrations{PM25: ptr(0)}, 1},
+		{"halfway through good", Concentrations{PM25: ptr(5)}, 1.4995},
+		{"at the good bound", Concentrations{PM25: ptr(10)}, 1.999},
+		{"halfway through fair", Concentrations{NO2: ptr(110)}, 3.4995},
+		{"worst pollutant wins", Concentrations{PM25: ptr(5), O3: ptr(80)}, 2.4995},
+		{"very poor", Concentrations{PM10: ptr(250)}, 5.4995},
+		{"far beyond very poor", Concentrations{SO2: ptr(5000)}, 5.999},
+	}
+	for _, tt := range tests {
+		got := tt.c.IndexValue()
+		if math.Abs(got-tt.want) > 1e-9 {
+			t.Errorf("%s: IndexValue() = %v, want %v", tt.name, got, tt.want)
+		}
+		if level, _ := tt.c.Index(); int(got) != int(level) {
+			t.Errorf("%s: IndexValue() = %v, outside level %d", tt.name, got, level)
 		}
 	}
 }

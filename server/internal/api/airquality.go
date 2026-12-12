@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
@@ -141,5 +142,99 @@ func (h *Handler) getAirQuality(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "public, max-age=600")
+	json.NewEncoder(w).Encode(resp)
+}
+
+type airQualityMapStationJSON struct {
+	FMISID     int       `json:"fmisid"`
+	Name       string    `json:"name"`
+	Lat        float64   `json:"lat"`
+	Lon        float64   `json:"lon"`
+	Index      int       `json:"index"`
+	Level      string    `json:"level"`
+	ObservedAt time.Time `json:"observed_at"`
+}
+
+type airQualityGridJSON struct {
+	Rows   int                `json:"rows"`
+	Cols   int                `json:"cols"`
+	MinLat float64            `json:"min_lat"`
+	MaxLat float64            `json:"max_lat"`
+	MinLon float64            `json:"min_lon"`
+	MaxLon float64            `json:"max_lon"`
+	Values fineGridValuesJSON `json:"values"`
+}
+
+type airQualityMapJSON struct {
+	DataTime    time.Time                  `json:"data_time"`
+	ForecastRun time.Time                  `json:"forecast_run"`
+	Grid        airQualityGridJSON         `json:"grid"`
+	Stations    []airQualityMapStationJSON `json:"stations"`
+}
+
+// getAirQualityMap serves the SILAM model's air quality index over Finland
+// for one hour as a grid in the shape of the precipitation grids. A cell's
+// whole part is the index (1 good to 5 very poor) and its fraction how far
+// the worst pollutant has come toward the next level. Past and current hours
+// carry the index the stations measured; without a time, the current hour
+// with each station's newest index.
+func (h *Handler) getAirQualityMap(w http.ResponseWriter, r *http.Request) {
+	var at time.Time
+	if raw := r.URL.Query().Get("time"); raw != "" {
+		t, err := time.Parse(time.RFC3339, raw)
+		if err != nil {
+			writeJSONError(w, "invalid time parameter", http.StatusBadRequest)
+			return
+		}
+		at = t
+	}
+
+	result, err := h.service.GetAirQualityMap(r.Context(), at)
+	if err != nil {
+		switch {
+		case errors.Is(err, weather.ErrAirQualityDisabled):
+			writeJSONError(w, "air quality not available", http.StatusNotFound)
+		case errors.Is(err, weather.ErrAirQualityMapUnavailable):
+			writeJSONError(w, "air quality map not available for this time", http.StatusNotFound)
+		case isClientCanceled(r, err):
+		default:
+			slog.Error("get air quality map failed", "err", err, "time", at)
+			writeJSONError(w, "internal server error", serverErrorStatus(err))
+		}
+		return
+	}
+
+	resp := airQualityMapJSON{
+		DataTime:    result.Time,
+		ForecastRun: result.Origin,
+		Grid: airQualityGridJSON{
+			Rows:   result.Grid.Rows,
+			Cols:   result.Grid.Cols,
+			MinLat: result.Grid.MinLat,
+			MaxLat: result.Grid.MaxLat,
+			MinLon: result.Grid.MinLon,
+			MaxLon: result.Grid.MaxLon,
+			Values: fineGridValuesJSON(result.Grid.Values),
+		},
+		Stations: make([]airQualityMapStationJSON, 0, len(result.Stations)),
+	}
+	for _, s := range result.Stations {
+		resp.Stations = append(resp.Stations, airQualityMapStationJSON{
+			FMISID:     s.FMISID,
+			Name:       s.Name,
+			Lat:        s.Lat,
+			Lon:        s.Lon,
+			Index:      int(s.Index),
+			Level:      s.Index.String(),
+			ObservedAt: s.Time,
+		})
+	}
+
+	maxAge := 600
+	if at.IsZero() {
+		maxAge = 300
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprintf("public, max-age=%d", maxAge))
 	json.NewEncoder(w).Encode(resp)
 }

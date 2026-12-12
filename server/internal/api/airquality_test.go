@@ -146,3 +146,95 @@ func TestGetAirQualityErrors(t *testing.T) {
 		}
 	}
 }
+
+type airQualityMapServiceStub struct {
+	weatherServiceStub
+	resp *weather.AirQualityMap
+	err  error
+	at   *time.Time
+}
+
+func (s airQualityMapServiceStub) GetAirQualityMap(ctx context.Context, at time.Time) (*weather.AirQualityMap, error) {
+	if s.at != nil {
+		*s.at = at
+	}
+	return s.resp, s.err
+}
+
+func TestGetAirQualityMap(t *testing.T) {
+	hour := time.Date(2026, 12, 12, 9, 0, 0, 0, time.UTC)
+	var asked time.Time
+	h := NewHandler(airQualityMapServiceStub{at: &asked, resp: &weather.AirQualityMap{
+		Time:   hour,
+		Origin: time.Date(2026, 12, 12, 0, 0, 0, 0, time.UTC),
+		Grid: &weather.FieldGrid{
+			Rows: 1, Cols: 2, MinLat: 60, MaxLat: 60, MinLon: 24, MaxLon: 24.1,
+			Values: []float32{1.405, 2.995},
+		},
+		Stations: []airquality.Reading{{
+			Station:     airquality.Station{FMISID: 100662, Name: "Helsinki Kallio 2", Lat: 60.187, Lon: 24.951},
+			Observation: airquality.Observation{Time: hour, Index: airquality.Fair},
+		}},
+	}})
+
+	rec := httptest.NewRecorder()
+	h.getAirQualityMap(rec, httptest.NewRequest(http.MethodGet, "/v1/map/air-quality?time=2026-12-12T09:00:00Z", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body %s", rec.Code, rec.Body)
+	}
+	if !asked.Equal(hour) {
+		t.Errorf("service asked for %v, want %v", asked, hour)
+	}
+	if got := rec.Header().Get("Cache-Control"); got != "public, max-age=600" {
+		t.Errorf("Cache-Control = %q", got)
+	}
+	var body struct {
+		DataTime    time.Time `json:"data_time"`
+		ForecastRun time.Time `json:"forecast_run"`
+		Grid        struct {
+			Rows   int        `json:"rows"`
+			Values []*float64 `json:"values"`
+		} `json:"grid"`
+		Stations []map[string]any `json:"stations"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if !body.DataTime.Equal(hour) || body.ForecastRun.Hour() != 0 || body.Grid.Rows != 1 {
+		t.Errorf("body = %+v", body)
+	}
+	if len(body.Grid.Values) != 2 || *body.Grid.Values[1] != 2.995 {
+		t.Errorf("grid values = %v", body.Grid.Values)
+	}
+	if len(body.Stations) != 1 || body.Stations[0]["level"] != "fair" || body.Stations[0]["index"] != 3.0 {
+		t.Errorf("stations = %v", body.Stations)
+	}
+
+	rec = httptest.NewRecorder()
+	h.getAirQualityMap(rec, httptest.NewRequest(http.MethodGet, "/v1/map/air-quality", nil))
+	if !asked.IsZero() || rec.Header().Get("Cache-Control") != "public, max-age=300" {
+		t.Errorf("without a time: asked %v, Cache-Control %q", asked, rec.Header().Get("Cache-Control"))
+	}
+}
+
+func TestGetAirQualityMapErrors(t *testing.T) {
+	tests := []struct {
+		name   string
+		url    string
+		err    error
+		status int
+	}{
+		{"bad time", "/v1/map/air-quality?time=noon", nil, http.StatusBadRequest},
+		{"disabled", "/v1/map/air-quality", weather.ErrAirQualityDisabled, http.StatusNotFound},
+		{"hour not covered", "/v1/map/air-quality?time=2027-01-01T00:00:00Z", weather.ErrAirQualityMapUnavailable, http.StatusNotFound},
+		{"store failure", "/v1/map/air-quality", errors.New("database down"), http.StatusInternalServerError},
+	}
+	for _, tt := range tests {
+		h := NewHandler(airQualityMapServiceStub{err: tt.err})
+		rec := httptest.NewRecorder()
+		h.getAirQualityMap(rec, httptest.NewRequest(http.MethodGet, tt.url, nil))
+		if rec.Code != tt.status {
+			t.Errorf("%s: status = %d, want %d", tt.name, rec.Code, tt.status)
+		}
+	}
+}

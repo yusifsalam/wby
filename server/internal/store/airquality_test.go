@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -67,6 +68,35 @@ func TestAirQualityRoundTrip(t *testing.T) {
 	}
 	if got.DistanceKm < 1.0 || got.DistanceKm > 1.3 {
 		t.Errorf("distance = %.2f km, want about 1.1", got.DistanceKm)
+	}
+
+	readings := func(from, to time.Time) map[string]airquality.Reading {
+		t.Helper()
+		all, err := s.AirQualityReadings(ctx, from, to)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]airquality.Reading{}
+		for _, r := range all {
+			if strings.HasPrefix(r.Name, "T_") {
+				out[r.Name] = r
+			}
+		}
+		return out
+	}
+	latest := readings(now.Add(-3*time.Hour), now)
+	if len(latest) != 3 || latest["T_stale"].Name != "" {
+		t.Errorf("readings of the last 3 h = %+v, want T_near, T_far and T_outside", latest)
+	}
+	if r := latest["T_near"]; r.Index != airquality.Satisfactory || !r.Time.Equal(now.Add(-time.Hour)) {
+		t.Errorf("T_near reading = %v index %d, want the newest indexed hour", r.Time, r.Index)
+	}
+	if r := latest["T_outside"]; r.Lat != lat+1 || r.Lon != lon {
+		t.Errorf("T_outside at %v, %v", r.Lat, r.Lon)
+	}
+	hour := readings(now.Add(-2*time.Hour), now.Add(-2*time.Hour))
+	if len(hour) != 1 || hour["T_near"].Index != airquality.Fair {
+		t.Errorf("readings of one hour = %+v, want T_near fair", hour)
 	}
 
 	if _, err := s.PruneAirQuality(ctx); err != nil {

@@ -48,6 +48,18 @@ type fieldGridJSON struct {
 type gridValuesJSON []float32
 
 func (v gridValuesJSON) MarshalJSON() ([]byte, error) {
+	return marshalGridValues(v, 10)
+}
+
+// fineGridValuesJSON is gridValuesJSON rounded to 0.001, for fields whose
+// small steps matter, like the air quality index.
+type fineGridValuesJSON []float32
+
+func (v fineGridValuesJSON) MarshalJSON() ([]byte, error) {
+	return marshalGridValues(v, 1000)
+}
+
+func marshalGridValues(v []float32, scale float64) ([]byte, error) {
 	buf := make([]byte, 0, 1+len(v)*6)
 	buf = append(buf, '[')
 	for i, cell := range v {
@@ -58,7 +70,7 @@ func (v gridValuesJSON) MarshalJSON() ([]byte, error) {
 			buf = append(buf, "null"...)
 			continue
 		}
-		buf = strconv.AppendFloat(buf, math.Round(float64(cell)*10)/10, 'f', -1, 64)
+		buf = strconv.AppendFloat(buf, math.Round(float64(cell)*scale)/scale, 'f', -1, 64)
 	}
 	return append(buf, ']'), nil
 }

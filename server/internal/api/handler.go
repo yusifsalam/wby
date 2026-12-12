@@ -30,6 +30,7 @@ type WeatherService interface {
 	GetWarnings(ctx context.Context, lat, lon float64) (*weather.WarningsResponse, error)
 	GetWarningsMap(ctx context.Context) (*weather.WarningsMap, error)
 	GetAirQuality(ctx context.Context, lat, lon float64) (*weather.AirQualityResponse, error)
+	GetAirQualityMap(ctx context.Context, at time.Time) (*weather.AirQualityMap, error)
 }
 
 type Handler struct {
@@ -59,6 +60,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/warnings", h.getWarnings)
 	mux.HandleFunc("GET /v1/map/warnings", h.getWarningsMap)
 	mux.HandleFunc("GET /v1/air-quality", h.getAirQuality)
+	mux.HandleFunc("GET /v1/map/air-quality", h.getAirQualityMap)
 	mux.HandleFunc("PUT /v1/push/device", h.putPushDevice)
 	mux.HandleFunc("GET /health", h.health)
 	mux.HandleFunc("GET /health/ready", h.ready)

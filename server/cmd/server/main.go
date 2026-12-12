@@ -14,6 +14,7 @@ import (
 	"time"
 	_ "time/tzdata"
 
+	"wby/internal/airquality"
 	"wby/internal/api"
 	"wby/internal/apns"
 	"wby/internal/aurora"
@@ -37,6 +38,8 @@ const (
 	maxRIndexAge      = 20 * time.Minute
 	maxWarningsAge    = 20 * time.Minute
 	maxAirQualityAge  = 45 * time.Minute
+	// maxAirQualityRunAge allows for SILAM's one run a day and its delay.
+	maxAirQualityRunAge = 36 * time.Hour
 
 	forecastPruneInterval = time.Hour
 )
@@ -163,10 +166,14 @@ func run(logger *slog.Logger) error {
 	}
 
 	var airQualityFetcher *fetcher.AirQualityFetcher
+	var airQualityGrid *airquality.GridFeed
 	if cfg.AirQualityFetchEnable {
 		svc.SetAirQuality(db, fmiClient)
 		airQualityFetcher = fetcher.NewAirQualityFetcher(fmiClient, db)
 		start("air-quality", airQualityFetcher.RunLoop)
+		airQualityGrid = &airquality.GridFeed{}
+		svc.SetAirQualityMap(airQualityGrid, db)
+		start("air-quality-grid", fetcher.NewAirQualityGridFetcher(fmiClient, airQualityGrid).RunLoop)
 	}
 
 	if notifier != nil {
@@ -178,7 +185,7 @@ func run(logger *slog.Logger) error {
 	if notifier != nil {
 		handler.SetPush(db)
 	}
-	handler.SetHealthChecks(healthChecks(cfg, db, f, svc, auroraFetcher, warningsFeed, airQualityFetcher)...)
+	handler.SetHealthChecks(healthChecks(cfg, db, f, svc, auroraFetcher, warningsFeed, airQualityFetcher, airQualityGrid)...)
 	handler.RegisterRoutes(mux)
 
 	srv := &http.Server{
@@ -241,7 +248,7 @@ func run(logger *slog.Logger) error {
 	return runErr
 }
 
-func healthChecks(cfg config.Config, db *store.Store, f *fetcher.Fetcher, svc *weather.Service, a *fetcher.AuroraFetcher, w *warnings.Feed, aq *fetcher.AirQualityFetcher) []api.HealthCheck {
+func healthChecks(cfg config.Config, db *store.Store, f *fetcher.Fetcher, svc *weather.Service, a *fetcher.AuroraFetcher, w *warnings.Feed, aq *fetcher.AirQualityFetcher, aqGrid *airquality.GridFeed) []api.HealthCheck {
 	checks := []api.HealthCheck{
 		{
 			Name:     "database",
@@ -299,6 +306,14 @@ func healthChecks(cfg config.Config, db *store.Store, f *fetcher.Fetcher, svc *w
 			Name: "air_quality",
 			Probe: func(context.Context) api.HealthResult {
 				return api.FreshnessResult(aq.FetchedAt(), maxAirQualityAge, time.Now())
+			},
+		})
+	}
+	if aqGrid != nil {
+		checks = append(checks, api.HealthCheck{
+			Name: "air_quality_model",
+			Probe: func(context.Context) api.HealthResult {
+				return api.FreshnessResult(aqGrid.Origin(), maxAirQualityRunAge, time.Now())
 			},
 		})
 	}
