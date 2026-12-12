@@ -50,6 +50,7 @@ struct MacWeatherMapView: View {
                                     .glassEffect(in: RoundedRectangle(cornerRadius: 10))
                             }
                         }
+                        .layoutPriority(1)
                     }
                     Spacer()
                     TimeScrubberView(viewModel: viewModel)
@@ -89,9 +90,19 @@ struct MacWeatherMapView: View {
     }
 
     private var layerPicker: some View {
+        ViewThatFits(in: .horizontal) {
+            segmentedLayerPicker(labelStyle: .titleAndIcon)
+            segmentedLayerPicker(labelStyle: .iconOnly)
+            layerMenu
+        }
+    }
+
+    private func segmentedLayerPicker<S: LabelStyle>(labelStyle: S) -> some View {
         Picker("Layer", selection: $layer) {
             ForEach(MapLayerKind.allCases, id: \.self) { layer in
                 Label(layer.displayName, systemImage: layer.symbolName)
+                    .labelStyle(labelStyle)
+                    .help(layer.displayName)
                     .tag(layer)
             }
         }
@@ -100,6 +111,29 @@ struct MacWeatherMapView: View {
         .fixedSize()
         .padding(6)
         .glassEffect(in: Capsule())
+    }
+
+    private var layerMenu: some View {
+        Menu {
+            Picker("Layer", selection: $layer) {
+                ForEach(MapLayerKind.allCases, id: \.self) { layer in
+                    Label(layer.displayName, systemImage: layer.symbolName)
+                        .tag(layer)
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label("Map layer", systemImage: layer.symbolName)
+                .font(.system(size: 17, weight: .medium))
+        }
+        .labelStyle(.iconOnly)
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
+        .tint(.primary)
+        .fixedSize()
     }
 
     @ViewBuilder
