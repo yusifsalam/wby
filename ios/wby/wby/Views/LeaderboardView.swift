@@ -32,6 +32,7 @@ struct LeaderboardView: View {
     @State private var errorMessage: String?
     @State private var timeframe: LeaderboardTimeframe = .now
     @State private var showsDistance = false
+    @State private var selectedType: String?
 
     private static let fallbackCoordinate = CLLocationCoordinate2D(latitude: 64.9, longitude: 25.5)
 
@@ -56,6 +57,11 @@ struct LeaderboardView: View {
             elevationMeters: 0
         )
         return isNight ? .clearNight : .clearDay
+    }
+
+    private var selectedEntry: LeaderboardEntry? {
+        guard let selectedType else { return nil }
+        return response?.leaderboard.first { $0.type == selectedType }
     }
 
     var body: some View {
@@ -94,8 +100,12 @@ struct LeaderboardView: View {
         ScrollView {
             VStack(spacing: 12) {
                 if let response, !response.leaderboard.isEmpty {
-                    ForEach(response.leaderboard) { entry in
-                        leaderboardCard(entry)
+                    if let entry = selectedEntry {
+                        detail(entry)
+                            .transition(.move(edge: .trailing).combined(with: .opacity))
+                    } else {
+                        grid(response.leaderboard)
+                            .transition(.move(edge: .leading).combined(with: .opacity))
                     }
                 } else if isLoading {
                     ProgressView("Loading leaderboard...")
@@ -122,7 +132,22 @@ struct LeaderboardView: View {
 
     private var topBar: some View {
         HStack {
-            GlassCloseButton { dismiss() }
+            if selectedEntry != nil {
+                Button("Back", systemImage: "chevron.backward") {
+                    withAnimation(.snappy) { selectedType = nil }
+                }
+                .labelStyle(.iconOnly)
+                .font(.system(size: 17, weight: .medium))
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .controlSize(.large)
+                .tint(.primary)
+                #if os(macOS)
+                .keyboardShortcut(.cancelAction)
+                #endif
+            } else {
+                GlassCloseButton { dismiss() }
+            }
 
             Spacer()
 
@@ -158,25 +183,74 @@ struct LeaderboardView: View {
         .labelsHidden()
     }
 
-    private func leaderboardCard(_ entry: LeaderboardEntry) -> some View {
-        HStack(spacing: 0) {
+    private func grid(_ entries: [LeaderboardEntry]) -> some View {
+        let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+        return VStack(spacing: 12) {
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(entries.filter { $0.type != "biggest_swing" }) { entry in
+                    tile(entry)
+                }
+            }
+            ForEach(entries.filter { $0.type == "biggest_swing" }) { entry in
+                tile(entry)
+            }
+        }
+    }
+
+    private func tile(_ entry: LeaderboardEntry) -> some View {
+        Button {
+            withAnimation(.snappy) { selectedType = entry.type }
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Label(cardTitle(for: entry.type), systemImage: cardIcon(for: entry.type))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.forward")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+
+                valueText(entry, size: 34)
+
+                Text(entry.placeName)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+
+                Text(tileSubtitle(for: entry))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .weatherCard()
+            .fixedSize(horizontal: false, vertical: true)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Shows the stations ranked next")
+    }
+
+    private func detail(_ entry: LeaderboardEntry) -> some View {
+        let ranking = [entry] + (entry.runnersUp ?? [])
+        return VStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 12) {
+                if entry.lat != nil, entry.lon != nil {
+                    RankingMap(ranking: ranking)
+                        .frame(height: 340)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+
                 Label(cardTitle(for: entry.type), systemImage: cardIcon(for: entry.type))
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                StationPlaceName(stationName: entry.stationName, lat: entry.lat, lon: entry.lon)
+                Text(entry.placeName)
                     .font(.title2.weight(.medium))
                     .foregroundStyle(.primary)
 
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(formattedValue(entry.value))
-                        .font(.system(size: 48, weight: .light))
-                        .foregroundStyle(.primary)
-                    Text(entry.unit)
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                }
+                valueText(entry, size: 48)
 
                 if let swing = swingText(for: entry) {
                     Text(swing)
@@ -188,31 +262,62 @@ struct LeaderboardView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
-            #if os(macOS)
-            .frame(width: 240, alignment: .leading)
-            #else
-            .layoutPriority(1)
-            #endif
+            .weatherCard()
+            .fixedSize(horizontal: false, vertical: true)
 
-            if let lat = entry.lat, let lon = entry.lon {
-                Spacer(minLength: 12)
-                stationMap(lat: lat, lon: lon)
+            if ranking.count > 1 {
+                VStack(spacing: 0) {
+                    ForEach(ranking.indices, id: \.self) { index in
+                        if index > 0 {
+                            Divider()
+                        }
+                        rankRow(rank: index + 1, ranking[index])
+                    }
+                }
+                .weatherCard()
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(minHeight: 180)
-        .fixedSize(horizontal: false, vertical: true)
-        .weatherCard()
     }
 
-    private func stationMap(lat: Double, lon: Double) -> some View {
-        StationMapSnapshot(lat: lat, lon: lon)
-            #if os(macOS)
-            .frame(minWidth: 150, maxWidth: .infinity)
-            #else
-            .frame(width: 150)
-            #endif
-            .frame(maxHeight: .infinity)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    private func rankRow(rank: Int, _ entry: LeaderboardEntry) -> some View {
+        HStack(spacing: 12) {
+            RankBadge(rank: rank)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.stationName)
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                Text(subtitle(for: entry))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 8)
+
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(formattedValue(entry.value))
+                    .font(.title3.weight(.medium))
+                    .monospacedDigit()
+                    .foregroundStyle(.primary)
+                Text(entry.unit)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 10)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func valueText(_ entry: LeaderboardEntry, size: CGFloat) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(formattedValue(entry.value))
+                .font(.system(size: size, weight: .light))
+                .foregroundStyle(.primary)
+            Text(entry.unit)
+                .font(size >= 40 ? .title3 : .subheadline)
+                .foregroundStyle(.secondary)
+        }
     }
 
     private func cardTitle(for type: String) -> String {
@@ -261,6 +366,11 @@ struct LeaderboardView: View {
         return "\(distText) \u{00B7} \(agoText)"
     }
 
+    private func tileSubtitle(for entry: LeaderboardEntry) -> String {
+        guard let swing = swingText(for: entry) else { return relativeTime(entry.observedAt) }
+        return "\(swing) \u{00B7} \(relativeTime(entry.observedAt))"
+    }
+
     private func relativeTime(_ date: Date) -> String {
         let seconds = Int(-date.timeIntervalSinceNow)
         if seconds < 60 { return "just now" }
@@ -280,6 +390,9 @@ struct LeaderboardView: View {
             let result = try await weatherService.fetchLeaderboard(lat: coord.latitude, lon: coord.longitude, timeframe: timeframe.rawValue)
             guard !Task.isCancelled else { return }
             response = result
+            if let selectedType, !result.leaderboard.contains(where: { $0.type == selectedType }) {
+                self.selectedType = nil
+            }
             showsDistance = userCoordinate != nil
             errorMessage = nil
             isLoading = false
@@ -293,134 +406,142 @@ struct LeaderboardView: View {
     }
 }
 
-private struct StationPlaceName: View {
-    let stationName: String
-    let lat: Double?
-    let lon: Double?
-
-    @State private var placeName: String?
-    @State private var isResolving = true
+private struct RankBadge: View {
+    let rank: Int
+    var isHighlighted = false
 
     var body: some View {
-        Text(placeName ?? stationName)
-            .redacted(reason: isResolving ? .placeholder : [])
-            .task(id: "\(stationName),\(lat ?? 0),\(lon ?? 0)") {
-                guard let lat, let lon else {
-                    placeName = nil
-                    isResolving = false
-                    return
-                }
-                if let cached = Self.cache.cachedName(lat: lat, lon: lon) {
-                    placeName = cached
-                    isResolving = false
-                    return
-                }
-                placeName = nil
-                isResolving = true
-                let name = await Self.cache.name(lat: lat, lon: lon)
-                guard !Task.isCancelled else { return }
-                placeName = name
-                isResolving = false
-            }
-    }
-
-    @MainActor
-    private static let cache = PlaceNameCache()
-}
-
-@MainActor
-private final class PlaceNameCache {
-    private var cache: [String: String] = [:]
-
-    func cachedName(lat: Double, lon: Double) -> String? {
-        cache["\(lat),\(lon)"]
-    }
-
-    func name(lat: Double, lon: Double) async -> String? {
-        let key = "\(lat),\(lon)"
-        if let cached = cache[key] { return cached }
-        guard let request = MKReverseGeocodingRequest(location: CLLocation(latitude: lat, longitude: lon)),
-              let name = (try? await request.mapItems)?.first?.areaName
-        else { return nil }
-        cache[key] = name
-        return name
+        let diameter: CGFloat = rank == 1 ? 26 : 22
+        Text("\(rank)")
+            .font(.system(size: rank == 1 ? 12 : 11, weight: .bold).monospacedDigit())
+            .foregroundStyle(.white)
+            .frame(width: diameter, height: diameter)
+            .background(rank == 1 ? Color.red : Color(white: 0.42), in: .circle)
+            .overlay { Circle().stroke(.white, lineWidth: 2) }
+            .scaleEffect(isHighlighted ? 1.25 : 1)
+            .animation(.snappy(duration: 0.2), value: isHighlighted)
     }
 }
 
-private struct StationMapSnapshot: View {
-    let lat: Double
-    let lon: Double
+private struct RankingMap: View {
+    let ranking: [LeaderboardEntry]
 
-    @State private var image: RenderedImage?
-    @State private var size: CGSize = .zero
+    @State private var highlighted: Int?
+    @State private var calloutSize: CGSize = .zero
 
-    var body: some View {
-        Group {
-            if let image {
-                image.image
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                Rectangle()
-                    .fill(.quaternary)
-            }
+    private struct Pin: Identifiable {
+        let rank: Int
+        let entry: LeaderboardEntry
+        let coordinate: CLLocationCoordinate2D
+        var id: Int { rank }
+    }
+
+    private var pins: [Pin] {
+        ranking.enumerated().compactMap { index, entry in
+            guard let lat = entry.lat, let lon = entry.lon else { return nil }
+            return Pin(rank: index + 1, entry: entry, coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon))
         }
-        .onGeometryChange(for: CGSize.self) { proxy in
-            CGSize(
-                width: (proxy.size.width / 10).rounded(.up) * 10,
-                height: (proxy.size.height / 10).rounded(.up) * 10
+    }
+
+    private var key: String {
+        pins.map { "\($0.coordinate.latitude),\($0.coordinate.longitude)" }.joined(separator: ";")
+    }
+
+    var body: some View {
+        let pins = pins
+        MapReader { proxy in
+            Map(initialPosition: .region(Self.region(fitting: pins.map(\.coordinate))), interactionModes: []) {
+                ForEach(pins.reversed()) { pin in
+                    Annotation(pin.entry.stationName, coordinate: pin.coordinate, anchor: .center) {
+                        RankBadge(rank: pin.rank, isHighlighted: highlighted == pin.rank)
+                            .contentShape(.circle)
+                            .onTapGesture {
+                                highlighted = highlighted == pin.rank ? nil : pin.rank
+                            }
+                            .onHover { hovering in
+                                if hovering {
+                                    highlighted = pin.rank
+                                } else if highlighted == pin.rank {
+                                    highlighted = nil
+                                }
+                            }
+                            .accessibilityElement()
+                            .accessibilityLabel("\(pin.rank). \(pin.entry.stationName), \(Self.valueText(pin.entry))")
+                            .accessibilityAddTraits(.isButton)
+                    }
+                    .annotationTitles(.hidden)
+                }
+            }
+            .mapStyle(.standard(pointsOfInterest: .excludingAll))
+            .overlay {
+                GeometryReader { geometry in
+                    if let rank = highlighted,
+                       let pin = pins.first(where: { $0.rank == rank }),
+                       let point = proxy.convert(pin.coordinate, to: .local) {
+                        callout(for: pin)
+                            .fixedSize()
+                            .onGeometryChange(for: CGSize.self) { $0.size } action: { calloutSize = $0 }
+                            .position(calloutCenter(pin: point, in: geometry.size))
+                            .allowsHitTesting(false)
+                            .transition(.opacity)
+                    }
+                }
+            }
+            .animation(.snappy(duration: 0.2), value: highlighted)
+        }
+        .id(key)
+    }
+
+    private func calloutCenter(pin point: CGPoint, in mapSize: CGSize) -> CGPoint {
+        let margin: CGFloat = 8
+        let gap: CGFloat = 18
+        let halfWidth = calloutSize.width / 2
+        let halfHeight = calloutSize.height / 2
+        let x = min(max(point.x, halfWidth + margin), mapSize.width - halfWidth - margin)
+        let above = point.y - gap - halfHeight
+        let y = above - halfHeight >= margin ? above : point.y + gap + halfHeight
+        return CGPoint(x: x, y: y)
+    }
+
+    private func callout(for pin: Pin) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("\(pin.rank). \(pin.entry.stationName)")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.primary)
+            Text(Self.valueText(pin.entry))
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private static func valueText(_ entry: LeaderboardEntry) -> String {
+        "\(entry.value.displayText(decimals: 1)) \(entry.unit)"
+    }
+
+    private static func region(fitting points: [CLLocationCoordinate2D]) -> MKCoordinateRegion {
+        guard let first = points.first else {
+            return MKCoordinateRegion(
+                center: CLLocationCoordinate2D(latitude: 64.9, longitude: 25.5),
+                latitudinalMeters: 1_200_000,
+                longitudinalMeters: 1_200_000
             )
-        } action: { size = $0 }
-        .task(id: "\(lat),\(lon),\(size.width),\(size.height)") {
-            guard size.width > 0, size.height > 0 else { return }
-            if let cached = Self.snapshotCache.cached(lat: lat, lon: lon, size: size) {
-                image = cached
-                return
-            }
-            if image != nil {
-                try? await Task.sleep(for: .milliseconds(200))
-                guard !Task.isCancelled else { return }
-            }
-            if let rendered = await Self.snapshotCache.snapshot(lat: lat, lon: lon, size: size),
-               !Task.isCancelled {
-                image = rendered
-            }
         }
-    }
-
-    @MainActor
-    private static let snapshotCache = MapSnapshotCache()
-}
-
-@MainActor
-private final class MapSnapshotCache {
-    private var cache: [String: (size: CGSize, image: RenderedImage)] = [:]
-
-    func cached(lat: Double, lon: Double, size: CGSize) -> RenderedImage? {
-        guard let entry = cache["\(lat),\(lon)"], entry.size == size else { return nil }
-        return entry.image
-    }
-
-    func snapshot(lat: Double, lon: Double, size: CGSize) async -> RenderedImage? {
-        if let cached = cached(lat: lat, lon: lon, size: size) { return cached }
-
-        let options = MKMapSnapshotter.Options()
-        options.region = MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: lat, longitude: lon),
-            latitudinalMeters: 800_000,
-            longitudinalMeters: 800_000
+        let lats = points.map(\.latitude)
+        let lons = points.map(\.longitude)
+        let minLat = lats.min() ?? first.latitude, maxLat = lats.max() ?? first.latitude
+        let minLon = lons.min() ?? first.longitude, maxLon = lons.max() ?? first.longitude
+        let center = CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2)
+        let metersPerDegree = 111_000.0
+        let latMeters = (maxLat - minLat) * metersPerDegree * 1.4 + 60_000
+        let lonMeters = (maxLon - minLon) * metersPerDegree * cos(center.latitude * .pi / 180) * 1.4 + 60_000
+        return MKCoordinateRegion(
+            center: center,
+            latitudinalMeters: max(250_000, latMeters),
+            longitudinalMeters: max(250_000, lonMeters)
         )
-        options.size = CGSize(width: size.width * 2, height: size.height * 2)
-        options.pointOfInterestFilter = .excludingAll
-
-        guard let snapshot = try? await MKMapSnapshotter(options: options).start(),
-              let image = MapSnapshotCompositor.compose(snapshot, draw: { canvas in
-                  let pin = canvas.point(for: CLLocationCoordinate2D(latitude: lat, longitude: lon))
-                  canvas.drawDot(at: pin, diameter: 16, fill: MapSnapshotCompositor.systemRed)
-              })
-        else { return nil }
-        cache["\(lat),\(lon)"] = (size, image)
-        return image
     }
 }
 
@@ -439,11 +560,20 @@ private final class MapSnapshotCache {
             initialResponse: LeaderboardResponse(
                 timeframe: "now",
                 leaderboard: [
-                    LeaderboardEntry(type: "warmest", stationName: "Helsinki Kaisaniemi", lat: 60.18, lon: 24.94, value: 8.1, unit: "°C", distanceKm: 12, observedAt: Date(timeIntervalSinceNow: -300)),
-                    LeaderboardEntry(type: "coldest", stationName: "Enontekiö Kilpisjärvi", lat: 69.05, lon: 20.79, value: -12.3, unit: "°C", distanceKm: 980, observedAt: Date(timeIntervalSinceNow: -600)),
-                    LeaderboardEntry(type: "wettest", stationName: "Kotka Rankki", lat: 60.38, lon: 26.96, value: 11.5, unit: "mm", distanceKm: 105, observedAt: Date(timeIntervalSinceNow: -3600)),
-                    LeaderboardEntry(type: "windiest", stationName: "Utö", lat: 59.78, lon: 21.37, value: 18.4, unit: "m/s", distanceKm: 195, observedAt: Date(timeIntervalSinceNow: -120)),
-                    LeaderboardEntry(type: "biggest_swing", stationName: "Utsjoki Kevo", lat: 69.76, lon: 27.01, value: 30.8, unit: "°C", distanceKm: 1060, observedAt: Date(timeIntervalSinceNow: -600), low: -27.2, high: 3.6, lowAt: Date(timeIntervalSinceNow: -600), highAt: Date(timeIntervalSinceNow: -4 * 86400)),
+                    LeaderboardEntry(type: "warmest", stationName: "Helsinki Kaisaniemi", municipality: "Helsinki", lat: 60.18, lon: 24.94, value: 8.1, unit: "°C", distanceKm: 12, observedAt: Date(timeIntervalSinceNow: -300)),
+                    LeaderboardEntry(
+                        type: "coldest", stationName: "Enontekiö Kilpisjärvi", municipality: "Enontekiö", lat: 69.05, lon: 20.79, value: -12.3, unit: "°C", distanceKm: 980, observedAt: Date(timeIntervalSinceNow: -600),
+                        runnersUp: [
+                            LeaderboardEntry(type: "coldest", stationName: "Utsjoki Kevo", municipality: "Utsjoki", lat: 69.76, lon: 27.01, value: -11.8, unit: "°C", distanceKm: 1060, observedAt: Date(timeIntervalSinceNow: -600)),
+                            LeaderboardEntry(type: "coldest", stationName: "Inari Kirakkajärvi", municipality: "Inari", lat: 69.58, lon: 28.89, value: -11.2, unit: "°C", distanceKm: 1050, observedAt: Date(timeIntervalSinceNow: -1200)),
+                            LeaderboardEntry(type: "coldest", stationName: "Kittilä Pokka", municipality: "Kittilä", lat: 68.17, lon: 25.78, value: -10.9, unit: "°C", distanceKm: 900, observedAt: Date(timeIntervalSinceNow: -600)),
+                            LeaderboardEntry(type: "coldest", stationName: "Salla Naruska", municipality: "Salla", lat: 67.13, lon: 29.75, value: -10.1, unit: "°C", distanceKm: 820, observedAt: Date(timeIntervalSinceNow: -600)),
+                            LeaderboardEntry(type: "coldest", stationName: "Savukoski Tulppio", municipality: "Savukoski", lat: 67.97, lon: 29.63, value: -9.7, unit: "°C", distanceKm: 900, observedAt: Date(timeIntervalSinceNow: -1800)),
+                        ]
+                    ),
+                    LeaderboardEntry(type: "wettest", stationName: "Kotka Rankki", municipality: "Kotka", lat: 60.38, lon: 26.96, value: 11.5, unit: "mm", distanceKm: 105, observedAt: Date(timeIntervalSinceNow: -3600)),
+                    LeaderboardEntry(type: "windiest", stationName: "Utö", municipality: "Utö", lat: 59.78, lon: 21.37, value: 18.4, unit: "m/s", distanceKm: 195, observedAt: Date(timeIntervalSinceNow: -120)),
+                    LeaderboardEntry(type: "biggest_swing", stationName: "Utsjoki Kevo", municipality: "Utsjoki", lat: 69.76, lon: 27.01, value: 30.8, unit: "°C", distanceKm: 1060, observedAt: Date(timeIntervalSinceNow: -600), low: -27.2, high: 3.6, lowAt: Date(timeIntervalSinceNow: -600), highAt: Date(timeIntervalSinceNow: -4 * 86400)),
                 ]
             ),
             disableAutoLoad: true
