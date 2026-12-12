@@ -66,13 +66,16 @@ struct OverlaySeed {
     let bbox: MapBBox
 }
 
-/// One precipitation or aurora timeline frame as a ready-to-apply overlay
-/// image, rendered client-side from a radar, nowcast, GRIB or OVATION grid.
+/// One precipitation, aurora or air quality timeline frame as a
+/// ready-to-apply overlay image, rendered client-side from a radar, nowcast,
+/// GRIB, OVATION or SILAM grid. Air quality frames carry the stations'
+/// measured index at that hour.
 private struct PrecipFrame {
     let image: CGImage
     let dataTime: Date?
     let bbox: MapBBox
     var clipsToFinland = false
+    var stations: [AirQualityMapStation] = []
 }
 
 @MainActor
@@ -264,7 +267,7 @@ final class WeatherMapViewModel {
         switch selectedLayer {
         case .temperature:
             scheduleSamplesRefresh()
-        case .precipitation, .precipitation24h, .aurora:
+        case .precipitation, .precipitation24h, .aurora, .airQuality:
             break
         case .warnings:
             refreshWarnings()
@@ -391,7 +394,7 @@ final class WeatherMapViewModel {
                     await fetchSamples(for: bucket)
                 }
             }
-        case .precipitation, .precipitation24h, .aurora:
+        case .precipitation, .precipitation24h, .aurora, .airQuality:
             precipPrefetchTask?.cancel()
             precipImagesByHour = precipImagesByHour.filter { validBuckets.contains($0.key) }
             precipPrefetchTask = Task { [weak self] in
@@ -421,7 +424,7 @@ final class WeatherMapViewModel {
                 guard let self else { return }
                 await fetchSamples(for: snapped)
             }
-        case .precipitation, .precipitation24h, .aurora:
+        case .precipitation, .precipitation24h, .aurora, .airQuality:
             invalidatePrecipFramesIfRampChanged()
             if let cached = precipImagesByHour[snapped] {
                 applyPrecipFrame(cached)
@@ -517,6 +520,9 @@ final class WeatherMapViewModel {
         if selectedLayer == .aurora {
             return stepped ? .auroraStepped : .aurora
         }
+        if selectedLayer == .airQuality {
+            return stepped ? .airQualityStepped : .airQuality
+        }
         return stepped ? .precipitationStepped : .precipitation
     }
 
@@ -528,17 +534,26 @@ final class WeatherMapViewModel {
         let layer = selectedLayer
         do {
             let target: Date? = isAtLiveNow(hour) ? nil : hour
-            let response: PrecipitationForecastResponse
+            let grid: TemperatureGrid?
+            let dataTime: Date
+            var stations: [AirQualityMapStation] = []
             switch layer {
             case .precipitation24h:
-                response = try await fetchPrecipForecastGrid(time: target)
+                let response = try await fetchPrecipForecastGrid(time: target)
+                (grid, dataTime) = (response.grid, response.dataTime)
             case .aurora:
-                response = try await weatherService.fetchAuroraMap()
+                let response = try await weatherService.fetchAuroraMap()
+                (grid, dataTime) = (response.grid, response.dataTime)
+            case .airQuality:
+                let response = try await weatherService.fetchAirQualityMap(time: target)
+                (grid, dataTime, stations) = (response.grid, response.dataTime, response.stations)
             default:
-                response = try await fetchNearTermPrecipGrid(time: target)
+                let response = try await fetchNearTermPrecipGrid(time: target)
+                (grid, dataTime) = (response.grid, response.dataTime)
             }
-            guard !Task.isCancelled, selectedLayer == layer, var frame = renderPrecipGridFrame(response) else { return }
-            frame.clipsToFinland = layer == .aurora
+            guard !Task.isCancelled, selectedLayer == layer, var frame = renderPrecipGridFrame(grid, dataTime: dataTime) else { return }
+            frame.clipsToFinland = layer == .aurora || layer == .airQuality
+            frame.stations = stations
             precipImagesByHour[hour] = frame
             let snappedSelected = snapToStep(selectedTime)
             if snappedSelected == hour, selectedLayer.usesGridFrames {
@@ -595,12 +610,12 @@ final class WeatherMapViewModel {
         )
     }
 
-    // Renders a precipitation or aurora grid response through the Metal
+    // Renders a precipitation, aurora or air quality grid through the Metal
     // texture path (bilinear, like the temperature grid overlay) with the
-    // selected layer's ramp. The aurora frame is clipped to Finland.
-    private func renderPrecipGridFrame(_ response: PrecipitationForecastResponse) -> PrecipFrame? {
+    // selected layer's ramp.
+    private func renderPrecipGridFrame(_ grid: TemperatureGrid?, dataTime: Date) -> PrecipFrame? {
         guard let renderer = metalRenderer,
-              let grid = response.grid,
+              let grid,
               renderer.setGrid(grid, field: precipGridField),
               let image = renderer.renderImage(
                   bounds: MercatorBounds.finland,
@@ -608,7 +623,7 @@ final class WeatherMapViewModel {
                   height: overlaySize
               )
         else { return nil }
-        return PrecipFrame(image: image, dataTime: response.dataTime, bbox: .finland)
+        return PrecipFrame(image: image, dataTime: dataTime, bbox: .finland)
     }
 
     private func applyPrecipFrame(_ frame: PrecipFrame) {
@@ -616,6 +631,35 @@ final class WeatherMapViewModel {
         guard let mapView else { return }
         meta = OverlayMeta(dataTime: frame.dataTime, minTemp: nil, maxTemp: nil)
         applyOverlay(image: frame.image, bbox: frame.bbox, clipsToFinland: frame.clipsToFinland, on: mapView)
+        if selectedLayer == .airQuality {
+            applyAirQualityStations(frame.stations, on: mapView)
+        }
+    }
+
+    /// Shows the stations of the frame, updating the dots already on the map
+    /// in place so scrubbing does not flicker.
+    private func applyAirQualityStations(_ stations: [AirQualityMapStation], on mapView: MKMapView) {
+        let existing = Dictionary(
+            mapView.airQualityStationAnnotations.map { ($0.fmisid, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let wanted = Set(stations.map(\.fmisid))
+        let stale = existing.values.filter { !wanted.contains($0.fmisid) }
+        if !stale.isEmpty {
+            mapView.removeAnnotations(stale)
+        }
+        var added: [AirQualityStationAnnotation] = []
+        for station in stations {
+            guard let annotation = existing[station.fmisid] else {
+                added.append(AirQualityStationAnnotation(station: station))
+                continue
+            }
+            annotation.update(from: station)
+            (mapView.view(for: annotation) as? AirQualityStationAnnotationView)?.configure(with: annotation)
+        }
+        if !added.isEmpty {
+            mapView.addAnnotations(added)
+        }
     }
 
     private func applyMetalFrame(from response: TemperatureSamplesResponse) {
@@ -705,7 +749,7 @@ final class WeatherMapViewModel {
         switch selectedLayer {
         case .temperature:
             scheduleSamplesRefresh()
-        case .precipitation, .precipitation24h, .aurora:
+        case .precipitation, .precipitation24h, .aurora, .airQuality:
             // Drive the same prefetch that scrubbing uses, ordered closest-to-now,
             // so the visible frame loads first and the rest of the timeline streams in.
             let now = snapToStep(Date())
@@ -726,6 +770,12 @@ final class WeatherMapViewModel {
         if !existing.isEmpty {
             mapView.removeOverlays(existing)
         }
+        if selectedLayer != .airQuality {
+            let stations = mapView.airQualityStationAnnotations
+            if !stations.isEmpty {
+                mapView.removeAnnotations(stations)
+            }
+        }
         if selectedLayer != .warnings {
             mapView.removeOverlays(mapView.overlays.filter(WarningsMapOverlay.isWarningOverlay))
             warningsAtSelectedTime = []
@@ -741,7 +791,7 @@ final class WeatherMapViewModel {
                     applyOverlay(image: seed.image, bbox: seed.bbox, clipsToFinland: true, on: mapView)
                 }
             }
-        case .precipitation, .precipitation24h, .aurora:
+        case .precipitation, .precipitation24h, .aurora, .airQuality:
             let hour = snapToStep(selectedTime)
             if let cached = precipImagesByHour[hour] {
                 applyPrecipFrame(cached)

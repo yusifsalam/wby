@@ -366,3 +366,51 @@ fragment float4 aurora_stepped_grid_fragment(
     float alpha = uniforms.baseAlpha * clamp(weight, 0.0, 1.0) * kPrecipClassAlphaFrac;
     return float4(kAuroraStops[level] * alpha, alpha);
 }
+
+// Air quality: FMI's index as a continuous value, whose whole part is the
+// level (1 good to 5 very poor). The colors are the system colors the air
+// quality card uses: green, yellow, orange, red, purple. Good covers nearly
+// all of Finland nearly always, so it is drawn fainter than the rest.
+constant float3 kAirQualityColors[5] = {
+    float3( 52.0, 199.0,  89.0) / 255.0,
+    float3(255.0, 204.0,   0.0) / 255.0,
+    float3(255.0, 149.0,   0.0) / 255.0,
+    float3(255.0,  59.0,  48.0) / 255.0,
+    float3(175.0,  82.0, 222.0) / 255.0
+};
+
+constant float kAirQualityGoodAlphaFrac = 0.45;
+
+fragment float4 air_quality_grid_fragment(
+    VertexOut in [[stage_in]],
+    constant Uniforms& uniforms [[buffer(0)]],
+    texture2d<float> field      [[texture(0)]]
+) {
+    float2 vw = sampleField(in.uv, uniforms, field);
+    float weight = vw.y;
+    if (weight <= 0.0 || vw.x < 1.0) {
+        return float4(0.0);
+    }
+    float position = clamp(vw.x - 1.5, 0.0, 4.0);
+    int lower = min(int(position), 3);
+    float3 color = mix(kAirQualityColors[lower], kAirQualityColors[lower + 1], position - float(lower));
+    float frac = mix(kAirQualityGoodAlphaFrac, kPrecipClassAlphaFrac, clamp(position, 0.0, 1.0));
+    float alpha = uniforms.baseAlpha * clamp(weight, 0.0, 1.0) * frac;
+    return float4(color * alpha, alpha);
+}
+
+fragment float4 air_quality_stepped_grid_fragment(
+    VertexOut in [[stage_in]],
+    constant Uniforms& uniforms [[buffer(0)]],
+    texture2d<float> field      [[texture(0)]]
+) {
+    float2 vw = sampleField(in.uv, uniforms, field);
+    float weight = vw.y;
+    if (weight <= 0.0 || vw.x < 1.0) {
+        return float4(0.0);
+    }
+    int level = clamp(int(vw.x) - 1, 0, 4);
+    float frac = level == 0 ? kAirQualityGoodAlphaFrac : kPrecipClassAlphaFrac;
+    float alpha = uniforms.baseAlpha * clamp(weight, 0.0, 1.0) * frac;
+    return float4(kAirQualityColors[level] * alpha, alpha);
+}

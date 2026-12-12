@@ -32,6 +32,34 @@ final class PreviewPinAnnotation: NSObject, MKAnnotation {
     }
 }
 
+/// An air quality station on the air quality layer, with its measured index
+/// at the selected hour.
+final class AirQualityStationAnnotation: NSObject, MKAnnotation {
+    let fmisid: Int
+    let coordinate: CLLocationCoordinate2D
+    let title: String?
+    @objc dynamic var subtitle: String?
+    var level: AirQualityLevel
+
+    init(station: AirQualityMapStation) {
+        fmisid = station.fmisid
+        coordinate = CLLocationCoordinate2D(latitude: station.lat, longitude: station.lon)
+        title = station.name
+        level = station.level
+        super.init()
+        subtitle = Self.subtitle(for: station)
+    }
+
+    func update(from station: AirQualityMapStation) {
+        level = station.level
+        subtitle = Self.subtitle(for: station)
+    }
+
+    private static func subtitle(for station: AirQualityMapStation) -> String {
+        "\(station.level.title), \(station.observedAt.formatted(date: .omitted, time: .shortened))"
+    }
+}
+
 func formatFallbackPlaceName(_ coordinate: CLLocationCoordinate2D) -> String {
     String(format: "%.2f, %.2f", locale: Locale(identifier: "en_US_POSIX"), coordinate.latitude, coordinate.longitude)
 }
@@ -39,6 +67,10 @@ func formatFallbackPlaceName(_ coordinate: CLLocationCoordinate2D) -> String {
 extension MKMapView {
     var favoritePinAnnotations: [FavoritePinAnnotation] {
         annotations.compactMap { $0 as? FavoritePinAnnotation }
+    }
+
+    var airQualityStationAnnotations: [AirQualityStationAnnotation] {
+        annotations.compactMap { $0 as? AirQualityStationAnnotation }
     }
 
     func favoritePinAnnotation(id: UUID) -> FavoritePinAnnotation? {

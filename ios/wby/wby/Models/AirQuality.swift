@@ -303,3 +303,41 @@ extension AirQualityResponse {
         )
     }
 }
+
+/// The SILAM model's air quality index over Finland for one hour. A grid
+/// value's whole part is the index level and its fraction how far the worst
+/// pollutant has come toward the next level.
+nonisolated struct AirQualityMapResponse: Decodable, Equatable {
+    let dataTime: Date
+    let forecastRun: Date
+    let grid: TemperatureGrid?
+    let stations: [AirQualityMapStation]
+
+    enum CodingKeys: String, CodingKey {
+        case dataTime = "data_time"
+        case forecastRun = "forecast_run"
+        case grid
+        case stations
+    }
+}
+
+/// A station's measured index at the map's hour.
+nonisolated struct AirQualityMapStation: Decodable, Equatable, Identifiable {
+    let fmisid: Int
+    let name: String
+    let lat: Double
+    let lon: Double
+    let level: AirQualityLevel
+    let observedAt: Date
+
+    var id: Int { fmisid }
+
+    enum CodingKeys: String, CodingKey {
+        case fmisid
+        case name
+        case lat
+        case lon
+        case level
+        case observedAt = "observed_at"
+    }
+}

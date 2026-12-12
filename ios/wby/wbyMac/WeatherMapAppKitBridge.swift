@@ -116,6 +116,13 @@ struct WeatherMapAppKitBridge: NSViewRepresentable {
                 view.configureFavorite(with: favorite)
                 return view
             }
+
+            if let station = annotation as? AirQualityStationAnnotation {
+                let view = mapView.dequeueReusableAnnotationView(withIdentifier: AirQualityStationAnnotationView.reuseID) as? AirQualityStationAnnotationView
+                    ?? AirQualityStationAnnotationView(annotation: station, reuseIdentifier: AirQualityStationAnnotationView.reuseID)
+                view.configure(with: station)
+                return view
+            }
             return nil
         }
 

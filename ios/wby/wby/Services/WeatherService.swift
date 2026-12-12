@@ -186,6 +186,17 @@ actor WeatherService {
         )
     }
 
+    /// The SILAM model's air quality index over Finland for one hour, with
+    /// the stations' measured index on past and current hours. A nil `time`
+    /// is the current hour.
+    func fetchAirQualityMap(time: Date?) async throws -> AirQualityMapResponse {
+        var queryItems: [URLQueryItem] = []
+        if let time {
+            queryItems.append(URLQueryItem(name: "time", value: Self.iso8601String(time)))
+        }
+        return try await fetchJSON(path: "v1/map/air-quality", queryItems: queryItems, dateDecodingStrategy: .iso8601)
+    }
+
     // MARK: - Warnings
 
     /// FMI's warnings in force or coming for a place.

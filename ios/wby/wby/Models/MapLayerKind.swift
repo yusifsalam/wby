@@ -5,6 +5,7 @@ enum MapLayerKind: String, CaseIterable {
     case precipitation
     case precipitation24h = "precipitation12h"
     case aurora
+    case airQuality
     case warnings
 
     static let storageKey = "weatherMap.layerKind"
@@ -15,6 +16,7 @@ enum MapLayerKind: String, CaseIterable {
         case .precipitation: return "Precipitation 1h"
         case .precipitation24h: return "Precipitation 24h"
         case .aurora: return "Aurora"
+        case .airQuality: return "Air Quality"
         case .warnings: return "Warnings"
         }
     }
@@ -25,6 +27,7 @@ enum MapLayerKind: String, CaseIterable {
         case .precipitation: return "cloud.heavyrain.fill"
         case .precipitation24h: return "cloud.sun.rain.fill"
         case .aurora: return "sparkles"
+        case .airQuality: return "aqi.medium"
         case .warnings: return "exclamationmark.triangle.fill"
         }
     }
@@ -47,6 +50,7 @@ enum MapLayerKind: String, CaseIterable {
         case .precipitation: return 12
         case .precipitation24h: return 0
         case .aurora: return 0
+        case .airQuality: return 12
         case .warnings: return 0
         }
     }
@@ -58,6 +62,7 @@ enum MapLayerKind: String, CaseIterable {
         case .precipitation: return 12
         case .precipitation24h: return 24
         case .aurora: return 0
+        case .airQuality: return 72
         case .warnings: return 120
         }
     }
@@ -69,6 +74,7 @@ enum MapLayerKind: String, CaseIterable {
         case .precipitation: return 300
         case .precipitation24h: return 3600
         case .aurora: return 300
+        case .airQuality: return 3600
         case .warnings: return 3600
         }
     }
