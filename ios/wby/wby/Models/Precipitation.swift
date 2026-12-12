@@ -70,4 +70,13 @@ enum PrecipitationIntensity {
         }
         return String(format: "%.1f", mm)
     }
+
+    /// Fresh snow depth in whole centimeters from liquid water, at 10–15 cm
+    /// per cm of water: "4–6", "1", "<1" ("under 1" in prose).
+    static func snowDepthText(_ mm: Double, prose: Bool = false) -> String {
+        let low = Int(mm.rounded())
+        let high = Int((mm * 1.5).rounded())
+        if low == 0 { return prose ? "under 1" : "<1" }
+        return low == high ? "\(low)" : "\(low)–\(high)"
+    }
 }

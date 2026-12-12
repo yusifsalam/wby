@@ -25,15 +25,19 @@ struct PrecipitationCard: View {
         HalfCard(
             title: "PRECIPITATION",
             icon: "drop.fill",
-            keyValue: todayAmountText,
-            keyValueUnit: "mm",
+            keyValue: todayAmount.text,
+            keyValueUnit: todayAmount.unit,
             subtitle: "Today",
             description: nextMessage
         )
     }
 
-    private var todayAmountText: String {
-        Self.amountText(precipitationAmount(for: forecasts.first) ?? 0)
+    private var todayAmount: (text: String, unit: String) {
+        let mm = precipitationAmount(for: forecasts.first) ?? 0
+        if mm >= 0.1, let today = forecasts.first, precipitationKind(for: today) == "snow" {
+            return (PrecipitationIntensity.snowDepthText(mm), "cm")
+        }
+        return (Self.amountText(mm), "mm")
     }
 
     private var nextMessage: String {
@@ -43,7 +47,11 @@ struct PrecipitationCard: View {
         else {
             return upcoming.isEmpty ? "None expected." : "None expected in the next \(upcoming.count) days."
         }
-        return "\(Self.amountText(mm)) mm of \(precipitationKind(for: next)) expected \(dayText(next.date))."
+        let kind = precipitationKind(for: next)
+        let amount = kind == "snow"
+            ? "\(PrecipitationIntensity.snowDepthText(mm, prose: true)) cm"
+            : "\(Self.amountText(mm)) mm"
+        return "\(amount.prefix(1).uppercased())\(amount.dropFirst()) of \(kind) expected \(dayText(next.date))."
     }
 
     private static func amountText(_ mm: Double) -> String {

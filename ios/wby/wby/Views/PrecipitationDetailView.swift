@@ -77,7 +77,7 @@ struct PrecipitationDetailView: View {
         }
 
         DetailSection(title: "About Precipitation") {
-            Text("Amounts are FMI's forecast of liquid water per hour, so for snow 1 mm is roughly 1 cm of fresh snow. Light precipitation is under 2.5 mm an hour, moderate up to 7.6 mm, and heavy above that.")
+            Text("Amounts are FMI's forecast of liquid water per hour. Snow totals are shown as fresh snow depth, estimated at 1–1.5 cm per mm of water. Light precipitation is under 2.5 mm an hour, moderate up to 7.6 mm, and heavy above that.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
@@ -86,26 +86,41 @@ struct PrecipitationDetailView: View {
     // MARK: - Headline
 
     private func headline(_ detail: DayDetail) -> some View {
-        let amount: Double
+        let amount: String
+        var unit: String? = "mm"
         let caption: String
         var time: String?
         if let hour = selectedHour {
-            amount = hour.precipitation1h ?? 0
-            caption = amount > 0
-                ? "\(PrecipitationIntensity.label(for: amount)) \(PrecipitationKind.of(hour).label.lowercased())"
-                : "None"
+            let mm = hour.precipitation1h ?? 0
+            let kind = PrecipitationKind.of(hour)
+            if mm > 0, kind == .snow {
+                amount = PrecipitationIntensity.label(for: mm)
+                unit = nil
+                caption = kind.label
+            } else {
+                amount = PrecipitationIntensity.amountText(mm)
+                caption = mm > 0
+                    ? "\(PrecipitationIntensity.label(for: mm)) \(kind.label.lowercased())"
+                    : "None"
+            }
             time = detail.timeLabel(hour.time)
+        } else if isSnowOnly(detail) {
+            amount = PrecipitationIntensity.snowDepthText(detail.precipitation ?? 0)
+            unit = "cm"
+            caption = "Total snowfall for the day"
         } else {
-            amount = detail.precipitation ?? 0
+            amount = PrecipitationIntensity.amountText(detail.precipitation ?? 0)
             caption = "Total for the day"
         }
         return VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(PrecipitationIntensity.amountText(amount))
+                Text(amount)
                     .font(.system(size: 34, weight: .semibold))
-                Text("mm")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                if let unit {
+                    Text(unit)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
                 if let time {
                     Text(time)
@@ -136,11 +151,18 @@ struct PrecipitationDetailView: View {
                     }
                 }
                 Spacer()
-                Text("mm/h")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                if !isSnowOnly(detail) {
+                    Text("mm/h")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
+    }
+
+    private func isSnowOnly(_ detail: DayDetail) -> Bool {
+        let wet = detail.hours.filter { ($0.precipitation1h ?? 0) >= 0.05 }
+        return (detail.precipitation ?? 0) >= 0.05 && !wet.isEmpty && wet.allSatisfy { PrecipitationKind.of($0) == .snow }
     }
 
     // MARK: - Chance
@@ -165,12 +187,17 @@ struct PrecipitationDetailView: View {
         }
         let kinds = PrecipitationKind.allCases.filter { kind in wet.contains { PrecipitationKind.of($0) == kind } }
         let kindText = kinds.map { $0.label.lowercased() }.formatted(.list(type: .and, width: .standard))
-        var text = "\(detail.summaryLead), \(PrecipitationIntensity.amountText(total)) mm of \(kindText) is expected"
+        let amount = kinds == [.snow]
+            ? "\(PrecipitationIntensity.snowDepthText(total, prose: true)) cm"
+            : "\(PrecipitationIntensity.amountText(total)) mm"
+        var text = "\(detail.summaryLead), \(amount) of \(kindText) is expected"
         if first.time == last.time {
             text += " around \(detail.timeLabel(first.time))."
         } else {
             text += " between \(detail.timeLabel(first.time)) and \(detail.timeLabel(last.time.addingTimeInterval(3600)))"
-            text += ", heaviest around \(detail.timeLabel(peak.time)) at \(PrecipitationIntensity.amountText(peakAmount)) mm an hour."
+            text += kinds == [.snow]
+                ? ", heaviest around \(detail.timeLabel(peak.time))."
+                : ", heaviest around \(detail.timeLabel(peak.time)) at \(PrecipitationIntensity.amountText(peakAmount)) mm an hour."
         }
         return text
     }
