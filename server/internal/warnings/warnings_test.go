@@ -10,10 +10,11 @@ func TestAssignRoots(t *testing.T) {
 		{ID: "c", References: []string{"x", "b", "a"}},
 		{ID: "d"},
 		{ID: "e", References: []string{"unknown"}},
+		{ID: "b", References: []string{"x"}},
 	}
 	AssignRoots(alerts, map[string]string{"a": "a", "b": "a"})
-	if alerts[0].RootID != "a" || alerts[1].RootID != "d" || alerts[2].RootID != "e" {
-		t.Errorf("roots = %q %q %q", alerts[0].RootID, alerts[1].RootID, alerts[2].RootID)
+	if alerts[0].RootID != "a" || alerts[1].RootID != "d" || alerts[2].RootID != "e" || alerts[3].RootID != "a" {
+		t.Errorf("roots = %q %q %q %q", alerts[0].RootID, alerts[1].RootID, alerts[2].RootID, alerts[3].RootID)
 	}
 }
 

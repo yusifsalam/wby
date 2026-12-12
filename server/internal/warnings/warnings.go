@@ -183,10 +183,14 @@ func SortPlace(list []PlaceWarning) {
 
 // AssignRoots sets each alert's RootID, the identifier a warning keeps while
 // FMI reissues it. known maps the identifiers seen so far to their roots; an
-// alert referencing one of them continues that warning, any other starts a
-// new one under its own identifier.
+// alert that is one of them, or references one, continues that warning, any
+// other starts a new one under its own identifier.
 func AssignRoots(alerts []Alert, known map[string]string) {
 	for i := range alerts {
+		if root, ok := known[alerts[i].ID]; ok {
+			alerts[i].RootID = root
+			continue
+		}
 		alerts[i].RootID = alerts[i].ID
 		for _, ref := range alerts[i].References {
 			if root, ok := known[ref]; ok {
