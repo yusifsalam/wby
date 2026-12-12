@@ -31,6 +31,18 @@ enum WarningsMapOverlay {
         }
     }
 
+    /// The warnings of `warnings` with an area drawn over `coordinate`, most
+    /// severe first.
+    static func warnings(_ warnings: [MapWarning], at coordinate: CLLocationCoordinate2D) -> [MapWarning] {
+        warnings
+            .filter { warning in
+                warning.areas.contains { area in
+                    area.polygons.contains { ring($0, contains: coordinate) }
+                }
+            }
+            .sorted { $0.warning.severity > $1.warning.severity }
+    }
+
     static func isWarningOverlay(_ overlay: MKOverlay) -> Bool {
         severity(of: overlay) != nil
     }
@@ -59,6 +71,26 @@ enum WarningsMapOverlay {
             index += 2
         }
         return MKPolygon(coordinates: coordinates, count: coordinates.count)
+    }
+
+    private static func ring(_ ring: [Double], contains coordinate: CLLocationCoordinate2D) -> Bool {
+        let count = ring.count / 2
+        guard count >= 3 else { return false }
+        let lat = coordinate.latitude
+        let lon = coordinate.longitude
+        var inside = false
+        var j = count - 1
+        for i in 0..<count {
+            let latI = ring[2 * i], lonI = ring[2 * i + 1]
+            let latJ = ring[2 * j], lonJ = ring[2 * j + 1]
+            if (latI > lat) != (latJ > lat),
+               lon < (lonJ - lonI) * (lat - latI) / (latJ - latI) + lonI
+            {
+                inside.toggle()
+            }
+            j = i
+        }
+        return inside
     }
 
     private static func color(_ severity: WarningSeverity) -> OverlayColor {

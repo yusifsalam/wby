@@ -26,6 +26,19 @@ struct WeatherMapUIKitBridge: UIViewRepresentable {
         longPress.delegate = context.coordinator
         mapView.addGestureRecognizer(longPress)
 
+        let doubleTap = UITapGestureRecognizer(target: nil, action: nil)
+        doubleTap.numberOfTapsRequired = 2
+        doubleTap.delegate = context.coordinator
+        mapView.addGestureRecognizer(doubleTap)
+
+        let tap = UITapGestureRecognizer(
+            target: context.coordinator,
+            action: #selector(Coordinator.handleTap(_:))
+        )
+        tap.require(toFail: doubleTap)
+        tap.delegate = context.coordinator
+        mapView.addGestureRecognizer(tap)
+
         return mapView
     }
 
@@ -124,11 +137,22 @@ struct WeatherMapUIKitBridge: UIViewRepresentable {
             previewHaptic.impactOccurred()
         }
 
+        @objc func handleTap(_ recognizer: UITapGestureRecognizer) {
+            guard recognizer.state == .ended,
+                  let mapView = recognizer.view as? MKMapView,
+                  mapView.bounds.width > 0, mapView.bounds.height > 0
+            else { return }
+            let point = recognizer.location(in: mapView)
+            viewModel.showWarnings(
+                at: mapView.convert(point, toCoordinateFrom: mapView),
+                anchor: CGPoint(x: point.x / mapView.bounds.width, y: point.y / mapView.bounds.height)
+            )
+        }
+
         func gestureRecognizer(
             _ gestureRecognizer: UIGestureRecognizer,
             shouldReceive touch: UITouch
         ) -> Bool {
-            guard gestureRecognizer is UILongPressGestureRecognizer else { return true }
             var view = touch.view
             while let candidate = view {
                 if let annotationView = candidate as? MKAnnotationView,

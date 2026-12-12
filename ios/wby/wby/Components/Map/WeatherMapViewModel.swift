@@ -93,6 +93,16 @@ final class WeatherMapViewModel {
     private(set) var warningsAtSelectedTime: [MapWarning] = []
     /// Whether the warnings layer has FMI's warnings to draw from.
     private(set) var warningsStatus: WarningsStatus = .loading
+    /// The warnings under the spot last tapped on the warnings layer, while
+    /// their detail is open.
+    var tappedWarnings: TappedWarnings?
+
+    struct TappedWarnings: Identifiable {
+        let id = UUID()
+        let warnings: [MapWarning]
+        /// The tapped spot as a fraction of the map's size, from the top left.
+        let anchor: CGPoint
+    }
 
     var scrubberPastSteps: Int { selectedLayer.scrubberPastSteps }
     var scrubberFutureSteps: Int { selectedLayer.scrubberFutureSteps }
@@ -282,6 +292,14 @@ final class WeatherMapViewModel {
     func dismissPreview(on mapView: MKMapView) {
         cancelPreviewTasks()
         removePreviewAnnotation(from: mapView)
+    }
+
+    /// Opens the warnings drawn at `coordinate` on the warnings layer.
+    func showWarnings(at coordinate: CLLocationCoordinate2D, anchor: CGPoint) {
+        guard selectedLayer == .warnings else { return }
+        let warnings = WarningsMapOverlay.warnings(warningsAtSelectedTime, at: coordinate)
+        guard !warnings.isEmpty else { return }
+        tappedWarnings = TappedWarnings(warnings: warnings, anchor: anchor)
     }
 
     func updateFavoriteAnnotations(on mapView: MKMapView, favorites: [FavoriteLocation]) {
@@ -711,6 +729,7 @@ final class WeatherMapViewModel {
         if selectedLayer != .warnings {
             mapView.removeOverlays(mapView.overlays.filter(WarningsMapOverlay.isWarningOverlay))
             warningsAtSelectedTime = []
+            tappedWarnings = nil
         }
         switch selectedLayer {
         case .temperature:

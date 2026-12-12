@@ -146,7 +146,7 @@ private struct DetailPopoverPlacement {
     }
 }
 
-private struct DetailPopover<Content: View>: View {
+struct DetailPopover<Content: View>: View {
     let title: LocalizedStringKey
     let systemImage: String
     let size: CGSize

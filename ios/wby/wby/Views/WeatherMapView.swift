@@ -108,6 +108,17 @@ struct WeatherMapView: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { safeAreaBottom = $0 }
+        .sheet(item: $viewModel.tappedWarnings) { tapped in
+            NavigationStack {
+                WarningsDetailView(
+                    warnings: tapped.warnings.map(\.warning),
+                    timeZone: TimeZone(identifier: "Europe/Helsinki") ?? .current,
+                    now: viewModel.selectedTime,
+                    footnote: "Warnings issued by the Finnish Meteorological Institute."
+                )
+            }
+            .presentationDetents([.medium, .large])
+        }
         .task {
             applyLayerFromSettings()
             viewModel.setPreferredCenter(locationService.coordinate)

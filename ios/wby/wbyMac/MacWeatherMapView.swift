@@ -15,6 +15,23 @@ struct MacWeatherMapView: View {
         ZStack {
             WeatherMapAppKitBridge(viewModel: viewModel, bottomInset: scrubberHeight + 16)
                 .ignoresSafeArea()
+                .popover(
+                    item: Bindable(viewModel).tappedWarnings,
+                    attachmentAnchor: .point(tappedWarningsAnchor)
+                ) { tapped in
+                    DetailPopover(
+                        title: "Warnings",
+                        systemImage: "exclamationmark.triangle.fill",
+                        size: CGSize(width: 400, height: 520)
+                    ) {
+                        WarningsDetailView(
+                            warnings: tapped.warnings.map(\.warning),
+                            timeZone: TimeZone(identifier: "Europe/Helsinki") ?? .current,
+                            now: viewModel.selectedTime,
+                            footnote: "Warnings issued by the Finnish Meteorological Institute."
+                        )
+                    }
+                }
 
             GlassEffectContainer(spacing: 4) {
                 VStack {
@@ -64,6 +81,11 @@ struct MacWeatherMapView: View {
         .onChange(of: model.favoritesStore.favorites) {
             viewModel.setFavoriteLocations(model.favoritesStore.favorites)
         }
+    }
+
+    private var tappedWarningsAnchor: UnitPoint {
+        guard let anchor = viewModel.tappedWarnings?.anchor else { return .center }
+        return UnitPoint(x: anchor.x, y: anchor.y)
     }
 
     private var layerPicker: some View {

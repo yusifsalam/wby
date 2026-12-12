@@ -35,6 +35,20 @@ struct WeatherMapAppKitBridge: NSViewRepresentable {
         press.delegate = context.coordinator
         mapView.addGestureRecognizer(press)
 
+        let doubleClick = NSClickGestureRecognizer(target: nil, action: nil)
+        doubleClick.numberOfClicksRequired = 2
+        doubleClick.delegate = context.coordinator
+        mapView.addGestureRecognizer(doubleClick)
+        context.coordinator.doubleClick = doubleClick
+
+        let click = NSClickGestureRecognizer(
+            target: context.coordinator,
+            action: #selector(Coordinator.handleClick(_:))
+        )
+        click.delegate = context.coordinator
+        mapView.addGestureRecognizer(click)
+        context.coordinator.click = click
+
         return mapView
     }
 
@@ -46,6 +60,8 @@ struct WeatherMapAppKitBridge: NSViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, MKMapViewDelegate, NSGestureRecognizerDelegate {
         private let viewModel: WeatherMapViewModel
+        weak var click: NSClickGestureRecognizer?
+        weak var doubleClick: NSClickGestureRecognizer?
 
         init(viewModel: WeatherMapViewModel) {
             self.viewModel = viewModel
@@ -123,6 +139,18 @@ struct WeatherMapAppKitBridge: NSViewRepresentable {
             dropPin(from: recognizer)
         }
 
+        @objc func handleClick(_ recognizer: NSClickGestureRecognizer) {
+            guard let mapView = recognizer.view as? MKMapView,
+                  mapView.bounds.width > 0, mapView.bounds.height > 0
+            else { return }
+            let point = recognizer.location(in: mapView)
+            let y = mapView.isFlipped ? point.y : mapView.bounds.height - point.y
+            viewModel.showWarnings(
+                at: mapView.convert(point, toCoordinateFrom: mapView),
+                anchor: CGPoint(x: point.x / mapView.bounds.width, y: y / mapView.bounds.height)
+            )
+        }
+
         private func dropPin(from recognizer: NSGestureRecognizer) {
             guard let mapView = recognizer.view as? MKMapView else { return }
             let point = recognizer.location(in: mapView)
@@ -146,6 +174,13 @@ struct WeatherMapAppKitBridge: NSViewRepresentable {
                 view = candidate.superview
             }
             return true
+        }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: NSGestureRecognizer,
+            shouldRequireFailureOf other: NSGestureRecognizer
+        ) -> Bool {
+            gestureRecognizer === click && other === doubleClick
         }
 
         func gestureRecognizer(
