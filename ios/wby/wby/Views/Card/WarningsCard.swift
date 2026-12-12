@@ -38,8 +38,13 @@ struct WarningsCard: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(3)
                     .multilineTextAlignment(.leading)
+                    #if !os(macOS)
                     .fixedSize(horizontal: false, vertical: true)
+                    #endif
             }
+            #if os(macOS)
+            Spacer(minLength: 0)
+            #endif
             if warnings.count > 1 {
                 Text(warnings.count == 2 ? "1 more warning" : "\(warnings.count - 1) more warnings")
                     .font(.footnote)

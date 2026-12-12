@@ -32,17 +32,20 @@ struct PrecipitationMapCard: View {
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                 }
+                #if os(iOS)
                 mapImage
-                    #if os(iOS)
                     .frame(maxWidth: .infinity)
                     .aspectRatio(
                         PrecipitationMapSnapshotLoader.size.width / PrecipitationMapSnapshotLoader.size.height,
                         contentMode: .fit
                     )
-                    #else
-                    .frame(maxWidth: .infinity, minHeight: 180, maxHeight: .infinity)
-                    #endif
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                #else
+                Color.clear
+                    .frame(maxWidth: .infinity, minHeight: 180, maxHeight: .infinity)
+                    .overlay { mapImage }
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                #endif
                 HStack {
                     if let statusText {
                         Text(statusText)
