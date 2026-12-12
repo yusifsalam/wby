@@ -126,10 +126,10 @@ struct LeaderboardView: View {
 
             Spacer()
 
-            timeframePicker
-                .frame(width: 200)
-
             #if os(macOS)
+            timeframePicker
+                .fixedSize()
+
             Button("Refresh", systemImage: "arrow.clockwise") {
                 Task { await fetchLeaderboard() }
             }
@@ -141,6 +141,9 @@ struct LeaderboardView: View {
             .tint(.primary)
             .keyboardShortcut("r")
             .disabled(disableAutoLoad)
+            #else
+            timeframePicker
+                .frame(width: 200)
             #endif
         }
     }
