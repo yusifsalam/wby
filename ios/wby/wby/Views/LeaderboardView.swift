@@ -188,6 +188,11 @@ struct LeaderboardView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
+            #if os(macOS)
+            .frame(width: 240, alignment: .leading)
+            #else
+            .layoutPriority(1)
+            #endif
 
             if let lat = entry.lat, let lon = entry.lon {
                 Spacer(minLength: 12)
@@ -201,7 +206,11 @@ struct LeaderboardView: View {
 
     private func stationMap(lat: Double, lon: Double) -> some View {
         StationMapSnapshot(lat: lat, lon: lon)
+            #if os(macOS)
+            .frame(minWidth: 150, maxWidth: .infinity)
+            #else
             .frame(width: 150)
+            #endif
             .frame(maxHeight: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
@@ -343,6 +352,7 @@ private struct StationMapSnapshot: View {
     let lon: Double
 
     @State private var image: RenderedImage?
+    @State private var size: CGSize = .zero
 
     var body: some View {
         Group {
@@ -355,8 +365,26 @@ private struct StationMapSnapshot: View {
                     .fill(.quaternary)
             }
         }
-        .task(id: "\(lat),\(lon)") {
-            image = await Self.snapshotCache.snapshot(lat: lat, lon: lon)
+        .onGeometryChange(for: CGSize.self) { proxy in
+            CGSize(
+                width: (proxy.size.width / 10).rounded(.up) * 10,
+                height: (proxy.size.height / 10).rounded(.up) * 10
+            )
+        } action: { size = $0 }
+        .task(id: "\(lat),\(lon),\(size.width),\(size.height)") {
+            guard size.width > 0, size.height > 0 else { return }
+            if let cached = Self.snapshotCache.cached(lat: lat, lon: lon, size: size) {
+                image = cached
+                return
+            }
+            if image != nil {
+                try? await Task.sleep(for: .milliseconds(200))
+                guard !Task.isCancelled else { return }
+            }
+            if let rendered = await Self.snapshotCache.snapshot(lat: lat, lon: lon, size: size),
+               !Task.isCancelled {
+                image = rendered
+            }
         }
     }
 
@@ -366,11 +394,15 @@ private struct StationMapSnapshot: View {
 
 @MainActor
 private final class MapSnapshotCache {
-    private var cache: [String: RenderedImage] = [:]
+    private var cache: [String: (size: CGSize, image: RenderedImage)] = [:]
 
-    func snapshot(lat: Double, lon: Double) async -> RenderedImage? {
-        let key = "\(lat),\(lon)"
-        if let cached = cache[key] { return cached }
+    func cached(lat: Double, lon: Double, size: CGSize) -> RenderedImage? {
+        guard let entry = cache["\(lat),\(lon)"], entry.size == size else { return nil }
+        return entry.image
+    }
+
+    func snapshot(lat: Double, lon: Double, size: CGSize) async -> RenderedImage? {
+        if let cached = cached(lat: lat, lon: lon, size: size) { return cached }
 
         let options = MKMapSnapshotter.Options()
         options.region = MKCoordinateRegion(
@@ -378,7 +410,7 @@ private final class MapSnapshotCache {
             latitudinalMeters: 800_000,
             longitudinalMeters: 800_000
         )
-        options.size = CGSize(width: 300, height: 360)
+        options.size = CGSize(width: size.width * 2, height: size.height * 2)
         options.pointOfInterestFilter = .excludingAll
 
         guard let snapshot = try? await MKMapSnapshotter(options: options).start(),
@@ -387,7 +419,7 @@ private final class MapSnapshotCache {
                   canvas.drawDot(at: pin, diameter: 16, fill: MapSnapshotCompositor.systemRed)
               })
         else { return nil }
-        cache[key] = image
+        cache["\(lat),\(lon)"] = (size, image)
         return image
     }
 }

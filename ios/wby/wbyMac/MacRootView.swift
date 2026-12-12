@@ -53,7 +53,10 @@ struct MacRootView: View {
                 weatherService: model.weatherStore.service
             )
             .scrollIndicators(.never)
-            .frame(width: 560, height: max(480, min(820, windowSize.height - 100)))
+            .frame(
+                width: max(560, min(760, windowSize.width - 120)),
+                height: max(480, windowSize.height - 100)
+            )
         }
     }
 }
