@@ -802,13 +802,20 @@ func leaderboardWindowSQL(interval string) string {
 		FROM win WHERE precip_1h IS NOT NULL
 		GROUP BY fmisid HAVING sum(precip_1h) > 0
 		ORDER BY value DESC`
+	extremeAt := func(column string) string {
+		return `(SELECT max(o.observed_at) FROM observations o
+		        WHERE o.fmisid = r.fmisid AND o.observed_at >= NOW() - INTERVAL '` + interval + `'
+		          AND o.temperature = r.` + column + `)`
+	}
 	swing := `SELECT fmisid, high - low AS value, GREATEST(low_at, high_at) AS observed_at,
 		       low, high, low_at, high_at
-		FROM (SELECT fmisid, min(temperature) AS low, max(temperature) AS high,
-		             (array_agg(observed_at ORDER BY temperature ASC, observed_at DESC))[1] AS low_at,
-		             (array_agg(observed_at ORDER BY temperature DESC, observed_at DESC))[1] AS high_at
-		      FROM win WHERE temperature IS NOT NULL GROUP BY fmisid) r
-		WHERE high > low
+		FROM (SELECT r.fmisid, r.low, r.high,
+		             ` + extremeAt("low") + ` AS low_at,
+		             ` + extremeAt("high") + ` AS high_at
+		      FROM (SELECT fmisid, min(temperature) AS low, max(temperature) AS high
+		            FROM win WHERE temperature IS NOT NULL
+		            GROUP BY fmisid HAVING max(temperature) > min(temperature)
+		            ORDER BY max(temperature) - min(temperature) DESC LIMIT 1) r) x
 		ORDER BY value DESC`
 	return `WITH win AS MATERIALIZED (
 		SELECT o.fmisid, o.temperature, o.wind_speed, o.precip_1h, o.observed_at
